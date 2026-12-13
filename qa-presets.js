@@ -332,7 +332,7 @@
     if(new URL(root.location.href).searchParams.has('qa'))return;
     const game=root.__monoidGame,flow=root.__monoidFlow;
     if(flow?.screen!=='game'||!game?.exportState)return;
-    try{root.localStorage.setItem(scopedKey(root,ACTIVE_RUN_KEY),JSON.stringify(game.exportState()))}catch(_){ }
+    try{if(typeof root.__monoidPersistActiveRun==='function'){root.__monoidPersistActiveRun();return}root.localStorage.setItem(scopedKey(root,ACTIVE_RUN_KEY),JSON.stringify(game.exportState()))}catch(_){ }
   }
   function qaUrl(root,id){
     const url=new URL(root.location.href);url.search='';url.searchParams.set('qa',id);url.searchParams.set('cb',BUILD_ID);return url.href
