@@ -7,8 +7,8 @@ import {spatialMixForMachine} from './music-spatial.js';
 import {createMachineEffects} from './audio-effects.js';
 import {createPressurePercussion} from './music-percussion.js';
 import {describePressure,isTargetReached} from './music-director.js';
-import {AUDIO_PRESET_STORAGE,normalizeAudioPreset,audioDbGain} from './audio-preset.js?v=20261026.2';
-import {loadAudioPack,saveAudioPack,deleteAudioPack} from './audio-pack.js?v=20261026.2';
+import {AUDIO_PRESET_STORAGE,normalizeAudioPreset,audioDbGain} from './audio-preset.js?v=20261213.1';
+import {loadAudioPack,saveAudioPack,deleteAudioPack} from './audio-pack.js?v=20261213.1';
 
 function installMusic(){
  const menu=document.getElementById('gameMenu');
@@ -251,6 +251,18 @@ function installMusic(){
     (health.underruns?' · '+health.underruns+' buffer underrun(s)':''));
   }
  }
+ $('musicAudioLab').addEventListener('click',async event=>{
+  event.preventDefault();
+  const link=event.currentTarget;
+  if(link.dataset.navigating==='true')return;
+  link.dataset.navigating='true';
+  try{
+   const safe=await window.__monoidCheckpointBeforeAudioLab?.();
+   if(safe===false){show('Unable to open Audio Lab: run was not saved');return}
+   location.assign(link.href);
+  }catch(error){show('Unable to secure run before Audio Lab: '+String(error?.message||error))}
+  finally{delete link.dataset.navigating}
+ });
  $('musicFolderButton').addEventListener('click',()=>folder.click());
  $('musicPackButton').addEventListener('click',()=>packFile.click());
  packFile.addEventListener('change',()=>{const file=packFile.files?.[0];packFile.value='';void importPack(file)});

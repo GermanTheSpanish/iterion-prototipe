@@ -52,6 +52,6 @@ test('a clearing cascade previews EARNED before ROUND COMPLETE appears',async({p
   await page.addInitScript(()=>{let api;Object.defineProperty(window,'IterionGame',{configurable:true,get:()=>api,set:value=>{api={...value,createGame(E,options){const g=value.createGame(E,{...options,seed:71003,TARGETS:Array(15).fill(1)});window.__cascadeRewardFixture=g;return g}}}})});
   await page.goto(BASE);await expect(page.locator('.app')).toBeVisible();await placeOpeningDouble(page);
   await expect.poll(()=>page.evaluate(()=>window.__cascadeRewardFixture.state().cleared),{timeout:15000}).toBe(true);
-  await expect(page.locator('#scoreNote .roundRewardInline')).toBeVisible({timeout:900});await expect(page.locator('#scoreNote')).toContainText('EARNED');expect(await page.locator('#scoreNote .roundRewardInlineSources .currencyMark').count()).toBeGreaterThan(0);expect(await page.locator('#scoreNote .currencyMark').count()).toBeGreaterThan(1);
+  await expect(page.locator('#scoreNote .roundRewardInline')).toBeVisible({timeout:900});await expect(page.locator('#scoreNote')).toContainText('EARNED');await expect.poll(()=>page.locator('#scoreNote .roundRewardInlineSources .currencyMark').count(),{timeout:900}).toBeGreaterThan(0);await expect.poll(()=>page.locator('#scoreNote .currencyMark').count(),{timeout:900}).toBeGreaterThan(1);
   await expect(page.locator('#overlayTitle')).toHaveText('ROUND COMPLETE',{timeout:2500})
 });
