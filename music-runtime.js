@@ -8,27 +8,28 @@ import {createMachineEffects} from './audio-effects.js';
 import {createPressurePercussion} from './music-percussion.js';
 import {describePressure,isTargetReached} from './music-director.js';
 import {createRewardLadder,REWARD_PRESET} from './music-reward.js';
-import {AUDIO_PRESET_STORAGE,normalizeAudioPreset,audioDbGain} from './audio-preset.js?v=20261219.6';
-import {loadAudioPack,saveAudioPack,deleteAudioPack} from './audio-pack.js?v=20261219.6';
+import {createProceduralMachine} from './music-procedural.js';
+import {AUDIO_PRESET_STORAGE,normalizeAudioPreset,audioDbGain} from './audio-preset.js?v=20261219.7';
+import {loadAudioPack,saveAudioPack,deleteAudioPack} from './audio-pack.js?v=20261219.7';
 
 function installMusic(){
  const menu=document.getElementById('gameMenu');
  if(!menu||document.getElementById('musicSettings'))return;
- const player=createStemPlayer(),effects=createMachineEffects(player),percussion=createPressurePercussion(player);
+ const player=createStemPlayer(),effects=createMachineEffects(player),percussion=createPressurePercussion(player),procedural=createProceduralMachine(player);
  function readPreset(){try{return normalizeAudioPreset(JSON.parse(localStorage.getItem(AUDIO_PRESET_STORAGE)||'{}'))}catch{return normalizeAudioPreset()}}
  let preset=readPreset();effects.setPreset(preset);
  const section=document.createElement('fieldset');
  section.id='musicSettings';section.className='routePreviewSetting';
  section.innerHTML=
-  '<legend>Music · Space Drift</legend>'+
-  '<p class="musicHelp">Adaptive local stems · F Drum leads the machine. Original WAVs remain on this device.</p>'+
+   '<legend>Music · Procedural / Space Drift</legend>'+
+   '<p class="musicHelp">PROCEDURAL: the machine synthesises its own music, nothing to download. SPACE DRIFT: adaptive local stems, private pack stays on this device.</p>'+
   '<div class="musicActions">'+
   '<button type="button" id="musicPackButton">PRIVATE PACK</button>'+
   '<button type="button" id="musicFilesButton">WAV FILES</button>'+
   '<button type="button" id="musicPlay">PLAY</button>'+
   '<button type="button" id="musicStop">STOP</button></div>'+
   '<label class="musicMaster">VOLUME <input type="range" id="musicVolume" min="0" max="100" value="55" step="5" aria-label="Music volume"></label>'+
-  '<div class="musicActions musicAudioFlags"><label><input type="checkbox" id="musicSpatial" checked> SPATIAL</label><label><input type="checkbox" id="musicExtraDrums" checked> EXTRA DRUMS</label><label><input type="checkbox" id="musicReward" checked> REWARD</label></div>'+
+  '<div class="musicActions musicAudioFlags"><label><input type="checkbox" id="musicSpatial" checked> SPATIAL</label><label><input type="checkbox" id="musicExtraDrums" checked> EXTRA DRUMS</label><label><input type="checkbox" id="musicReward" checked> REWARD</label><label><input type="checkbox" id="musicProcedural" checked> PROCEDURAL</label></div>'+
   '<p id="musicStatus" class="musicStatus" role="status" aria-live="polite">Off · choose your local A–F WAV stems.</p>'+ 
   '<div class="musicActions"><a href="./experiments/audio-lab/" id="musicAudioLab">AUDIO LAB</a><button type="button" id="musicPresetButton">IMPORT PRESET</button></div>'+
   '<div class="musicActions"><button type="button" id="musicFolderButton">WAV FOLDER</button><button type="button" id="musicRemovePack">FORGET PACK</button></div>'+ 
@@ -63,9 +64,9 @@ function installMusic(){
  folder.setAttribute('webkitdirectory','');folder.setAttribute('directory','');
  folder.webkitdirectory=true;
  const $=id=>section.querySelector('#'+id);
- const volume=$('musicVolume'),status=$('musicStatus'),spatialToggle=$('musicSpatial'),extraDrumsToggle=$('musicExtraDrums'),rewardToggle=$('musicReward');
+ const volume=$('musicVolume'),status=$('musicStatus'),spatialToggle=$('musicSpatial'),extraDrumsToggle=$('musicExtraDrums'),rewardToggle=$('musicReward'),proceduralToggle=$('musicProcedural');
  const show=text=>{status.textContent=text};
- let packReady=false,selectedByUser=false,enabled=false,armed=false,startPending=false,roundKey='',lastRunId='',thinkingSeconds=0,decisionPace=0,hasDecision=false,missedFirstRun='',lastSample=performance.now(),lastMix=null,lastValues=null,lastTelemetryAt=0,acousticMode='';
+ let packReady=false,selectedByUser=false,enabled=false,armed=true,startPending=false,roundKey='',lastRunId='',thinkingSeconds=0,decisionPace=0,hasDecision=false,missedFirstRun='',lastSample=performance.now(),lastMix=null,lastValues=null,lastTelemetryAt=0,acousticMode='';
  let pressure=null,lastPressureKey='',lastPressure=null,releaseUntil=0,stressedRoundKey='',releasedRoundKey='',lastLegalKey='',lastLegalMask=null;
  let spatialKey='',lastSpatial=null;
  const rewardLadder=createRewardLadder();let rewardMultipliers=null,rewardUntil=0,lastReward=null;
@@ -76,7 +77,7 @@ function installMusic(){
  }
  function stop(reason='Stopped · stems remain loaded',{preserveArmed=false}={}){
   const wasPlaying=enabled||player.isPlaying();
-  enabled=false;if(!preserveArmed)armed=false;percussion.stop();player.stop();effects.cancel();show(reason);
+  enabled=false;if(!preserveArmed)armed=false;percussion.stop();player.stop();procedural.stop();effects.cancel();show(reason);
   if(wasPlaying)diagnostic('music-stopped',{reason});
  }
  function available(){return new Set(player.loaded())}
@@ -131,7 +132,13 @@ function installMusic(){
   if(startPending||enabled&&player.isPlaying())return;
   if(!(current()?.pieces||[]).length){show('ARMED · Music and drums begin with the first placed tile.');return}
   if(flow()!=='game'){show('Start a run before playing music.');return}
-  if(!available().has('F')){show('Import the private audio pack or load F Drum WAV first.');return}
+  if(proceduralToggle.checked||!available().has('F')){
+   // Procedural is the default sound: a tester hears the machine with
+   // nothing downloaded. Uncheck PROCEDURAL for Space Drift stems A/B.
+   try{armed=true;enabled=true;update(true);procedural.start();
+    diagnostic('music-started',{mode:'procedural',volume:Number(volume.value)/100});
+    update(true);return}catch(error){stop('Music unavailable: '+String(error?.message||error));return}
+  }
   try{
    startPending=true;armed=true;enabled=true;update(true);
    show('Preparing synchronized '+(packReady?'M4A segments':'WAV stems')+'…');
@@ -246,7 +253,8 @@ function installMusic(){
     targetTempoBpm:pressure.targetBpm,actualStemTempoBpm:player.getSyncStatus().bpm,
     tempoAvailable:tempoReady});
   }
-  if(!enabled||!player.isPlaying()&&!force)return;
+  if(procedural.isRunning())procedural.update(analyseMachine(state.pieces||[]),mixForMachine(analyseMachine(state.pieces||[]),0).scene,acousticMode);
+  if(!enabled||(!player.isPlaying()&&!procedural.isRunning())&&!force)return;
   const topology=analyseMachine(state.pieces||[]),mix=mixForMachine(topology,Math.max(thinkingSeconds,decisionPace*.7));
   if(force||rewardMultipliers||!lastValues||mix.scene!==lastMix?.scene||Object.keys(mix.db).some(id=>{
    const a=mix.db[id],b=lastValues[id];
@@ -267,10 +275,10 @@ function installMusic(){
    }
   }
   if(enabled){
-   const health=player.getSyncStatus();
+   const health=procedural.isRunning()?{bpm:80,paused:false,underruns:0}:player.getSyncStatus();
    if(health.error){stop('Audio interrupted: '+health.error);return}
    show(health.paused?'PAUSED · tap the board to resume on the same audio clock':
-    'PLAYING · '+health.bpm+' BPM · '+mix.scene.toUpperCase()+' / '+mix.leadingStem+' · F Drum · '+topology.tiles+' tiles · '+Math.floor(thinkingSeconds)+'s decision time'+
+    (procedural.isRunning()?'PROCEDURAL · ':'PLAYING · ')+health.bpm+' BPM · '+mix.scene.toUpperCase()+' / '+mix.leadingStem+' · F Drum · '+topology.tiles+' tiles · '+Math.floor(thinkingSeconds)+'s decision time'+
     (health.underruns?' · '+health.underruns+' buffer underrun(s)':''));
   }
  }
@@ -310,11 +318,11 @@ function installMusic(){
    const sample=Math.min(180,thinkingSeconds);
    decisionPace=hasDecision?decisionPace*.65+sample*.35:sample;
    hasDecision=true;thinkingSeconds=0;
-   effects.cue('placement',detail);
+   effects.cue('placement',detail);procedural.object('placement');
    if(detail.first&&!armed)missedFirstRun=String(current()?.runId||'');
    // Continuing an existing run must also start on the next physical action.
-   if(armed&&!enabled&&available().has('F'))void play();
-  }else if(type==='cue'){effects.cue(kind,detail)}
+   if(armed&&!enabled&&(proceduralToggle.checked||available().has('F')))void play();
+  }else if(type==='cue'){effects.cue(kind,detail);if(kind==='op')procedural.signal(detail);else if(kind==='select')procedural.object('select')}
   else if(type==='fire'){effects.cue('core',detail)}
   else if(type==='cascade-skip'||type==='cascade-end'){effects.cancel()}
   update();
@@ -324,6 +332,7 @@ function installMusic(){
  const modalObserver=new MutationObserver(()=>update());
  modalObserver.observe(document.getElementById('overlay'),{attributes:true,attributeFilter:['class'],subtree:false});
  $('musicStop').addEventListener('click',()=>stop());
+ proceduralToggle.addEventListener('change',()=>{stop(proceduralToggle.checked?'PROCEDURAL · machine synthesises its own music, starts on first tile':'SPACE DRIFT · import the private pack or load F Drum WAV');armed=true;diagnostic('music-procedural',{enabled:proceduralToggle.checked})});
  spatialToggle.addEventListener('change',()=>{spatialKey='';update(true)});
  extraDrumsToggle.addEventListener('change',()=>{
   percussion.update(pressure,acousticMode,extraDrumsToggle.checked);
@@ -342,19 +351,19 @@ function installMusic(){
   const state=current();
   if(flow()!=='game'||document.hidden||menu.open||!state?.pieces?.length||
      document.getElementById('overlay')?.classList.contains('show'))return;
-  if(enabled&&player.getSyncStatus().paused){player.resume();return}
-  if(!armed||enabled||startPending||!available().has('F'))return;
+  if(enabled&&!procedural.isRunning()&&player.getSyncStatus().paused){player.resume();return}
+  if(!armed||enabled||startPending||(!proceduralToggle.checked&&!available().has('F')))return;
   player.activateAudio();
   void play();
  },{capture:true});
- window.addEventListener('pagehide',()=>{clearInterval(poll);modalObserver.disconnect();effects.cancel();percussion.stop();player.dispose()},{once:true});
+ window.addEventListener('pagehide',()=>{clearInterval(poll);modalObserver.disconnect();effects.cancel();percussion.stop();procedural.stop();player.dispose()},{once:true});
  window.__monoidMusic=Object.freeze({
-  snapshot:()=>({playing:enabled&&player.isPlaying(),loaded:player.loaded(),
+  snapshot:()=>({playing:enabled&&(player.isPlaying()||procedural.isRunning()),loaded:player.loaded(),
    thinkingSeconds,decisionPace,acousticMode,armed,packReady,preset,playbackSeconds:player.playbackSeconds(),effects:effects.snapshot(),topology:lastMix?.topology||null,scene:lastMix?.scene||null,leadingStem:lastMix?.leadingStem||null,db:lastMix?.db||null,
    pressure,percussion:percussion.snapshot(),reward:lastReward?{tier:lastReward.tier,release:lastReward.release,active:Boolean(rewardMultipliers)}:null,
    spatial:{enabled:spatialToggle.checked,pans:player.spatialPans(),
     features:lastSpatial?.features||null,mode:lastSpatial?.mode||'topology-stereo-v1'},
-   transport:player.getSyncStatus()}),
+   procedural:procedural.snapshot(),transport:player.getSyncStatus()}),
   stop:()=>stop()
  });
  update();
