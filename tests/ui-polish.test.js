@@ -7,12 +7,17 @@ assert.strictEqual(delays.length,6,'six title letters');
 const dur=Number(extras.match(/monoidLetterReveal ([\d.]+)s/)[1]);
 assert.ok(Math.max(...delays)+dur<1,`entry reveal too slow: ${Math.max(...delays)+dur}s`);
 // 2. Chain map in round complete
-const ui=read('ui.js');
-assert.ok(ui.includes('function chainMapHtml()'),'chain map builder exists');
+const ui=read('ui.js');const cssEarly=read('ui-theme.css');
+assert.ok(ui.includes('function chainTreeHtml()'),'chain tree builder exists');
+assert.ok(ui.includes('CHAIN MAP'),'chain map button exists');
+assert.ok(!ui.includes('chainMapSvg'),'spatial map removed');
 assert.ok(ui.includes('lastChain={events:sim.events'),'chain captured from sim events');
 assert.ok(ui.includes('signal-fork'),'bifurcations marked');
 assert.ok(ui.includes('quantum-arrival')&&ui.includes('zero-port'),'teleports marked');
-assert.ok((ui.match(/chainMapHtml\(\)/g)||[]).length>=3,'chain map rendered in outcome');
+assert.ok((ui.match(/chainMapButtonHtml\(\)/g)||[]).length>=3,'chain map button in clear and failure outcomes');
+assert.ok(ui.includes('chainBranches'),'bifurcations branch horizontally');
+assert.ok(cssEarly.includes('.chainBranches{display:flex'),'branches laid out horizontally');
+assert.ok(cssEarly.includes('overflow-y:auto'),'chain map scrolls vertically');
 // 3. Red frame on mod at risk
 const css=read('ui-theme.css');
 assert.ok(/\.piece\.topologyBreakWarning\{outline:3px solid #c0392b/.test(css),'solid red frame');
