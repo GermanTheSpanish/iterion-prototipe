@@ -7,8 +7,9 @@ import {spatialMixForMachine} from './music-spatial.js';
 import {createMachineEffects} from './audio-effects.js';
 import {createPressurePercussion} from './music-percussion.js';
 import {describePressure,isTargetReached} from './music-director.js';
-import {AUDIO_PRESET_STORAGE,normalizeAudioPreset,audioDbGain} from './audio-preset.js?v=20261219.4';
-import {loadAudioPack,saveAudioPack,deleteAudioPack} from './audio-pack.js?v=20261219.4';
+import {createRewardLadder,REWARD_PRESET} from './music-reward.js';
+import {AUDIO_PRESET_STORAGE,normalizeAudioPreset,audioDbGain} from './audio-preset.js?v=20261219.5';
+import {loadAudioPack,saveAudioPack,deleteAudioPack} from './audio-pack.js?v=20261219.5';
 
 function installMusic(){
  const menu=document.getElementById('gameMenu');
@@ -27,7 +28,7 @@ function installMusic(){
   '<button type="button" id="musicPlay">PLAY</button>'+
   '<button type="button" id="musicStop">STOP</button></div>'+
   '<label class="musicMaster">VOLUME <input type="range" id="musicVolume" min="0" max="100" value="55" step="5" aria-label="Music volume"></label>'+
-  '<div class="musicActions musicAudioFlags"><label><input type="checkbox" id="musicSpatial" checked> SPATIAL</label><label><input type="checkbox" id="musicExtraDrums" checked> EXTRA DRUMS</label></div>'+
+  '<div class="musicActions musicAudioFlags"><label><input type="checkbox" id="musicSpatial" checked> SPATIAL</label><label><input type="checkbox" id="musicExtraDrums" checked> EXTRA DRUMS</label><label><input type="checkbox" id="musicReward" checked> REWARD</label></div>'+
   '<p id="musicStatus" class="musicStatus" role="status" aria-live="polite">Off · choose your local A–F WAV stems.</p>'+ 
   '<div class="musicActions"><a href="./experiments/audio-lab/" id="musicAudioLab">AUDIO LAB</a><button type="button" id="musicPresetButton">IMPORT PRESET</button></div>'+
   '<div class="musicActions"><button type="button" id="musicFolderButton">WAV FOLDER</button><button type="button" id="musicRemovePack">FORGET PACK</button></div>'+ 
@@ -62,11 +63,12 @@ function installMusic(){
  folder.setAttribute('webkitdirectory','');folder.setAttribute('directory','');
  folder.webkitdirectory=true;
  const $=id=>section.querySelector('#'+id);
- const volume=$('musicVolume'),status=$('musicStatus'),spatialToggle=$('musicSpatial'),extraDrumsToggle=$('musicExtraDrums');
+ const volume=$('musicVolume'),status=$('musicStatus'),spatialToggle=$('musicSpatial'),extraDrumsToggle=$('musicExtraDrums'),rewardToggle=$('musicReward');
  const show=text=>{status.textContent=text};
  let packReady=false,selectedByUser=false,enabled=false,armed=false,startPending=false,roundKey='',lastRunId='',thinkingSeconds=0,decisionPace=0,hasDecision=false,missedFirstRun='',lastSample=performance.now(),lastMix=null,lastValues=null,lastTelemetryAt=0,acousticMode='';
  let pressure=null,lastPressureKey='',lastPressure=null,releaseUntil=0,stressedRoundKey='',releasedRoundKey='',lastLegalKey='',lastLegalMask=null;
  let spatialKey='',lastSpatial=null;
+ const rewardLadder=createRewardLadder();let rewardMultipliers=null,rewardUntil=0,lastReward=null;
  const current=()=>window.__monoidGame?.state?.()||null;
  const flow=()=>window.__monoidFlow?.screen||'entry';
  function diagnostic(type,detail={}){
@@ -201,6 +203,25 @@ function installMusic(){
    releasedRoundKey=key;releaseUntil=nowMs+3000;
   }
   pressure=nowMs<releaseUntil?{...nextPressure,mood:'release',intensity:Math.max(1,nextPressure.intensity)}:nextPressure;
+  // Reward ladder: fires once when a cascade resolves the round. The plan
+  // only scales stem presence; the machine never stops (F stays at 1).
+  if(state.cleared&&rewardToggle.checked){
+   const plan=rewardLadder.trigger({runId,round:state.round??0,
+    scoreExact:state.scoreExact,targetExact:game?.targetExact?.(),
+    movesLeft:nextPressure.movesLeft});
+   if(plan){
+    lastReward=plan;
+    if(plan.release)releaseUntil=Math.max(releaseUntil,nowMs+REWARD_PRESET.releaseMs);
+    const bpm=player.getSyncStatus().bpm||80,barMs=4*60000/bpm;
+    const phase=plan.phases[0];
+    rewardMultipliers=phase?phase.multipliers:null;
+    rewardUntil=phase?nowMs+phase.bars*barMs:0;
+    if(enabled)effects.rewardAccent(plan.accent,bpm);
+    diagnostic('music-reward',{tier:plan.tier,release:plan.release,movesLeft:nextPressure.movesLeft});
+    force=true;
+   }
+  }
+  if(rewardMultipliers&&nowMs>=rewardUntil){rewardMultipliers=null;force=true}
   percussion.update(pressure,acousticMode,extraDrumsToggle.checked);
   // Recompute physical audio regions only if placement positions / board size
   // changed. Works for Ouroboros moves, Undo and restore without changing game.
@@ -227,14 +248,16 @@ function installMusic(){
   }
   if(!enabled||!player.isPlaying()&&!force)return;
   const topology=analyseMachine(state.pieces||[]),mix=mixForMachine(topology,Math.max(thinkingSeconds,decisionPace*.7));
-  if(force||!lastValues||mix.scene!==lastMix?.scene||Object.keys(mix.db).some(id=>{
+  if(force||rewardMultipliers||!lastValues||mix.scene!==lastMix?.scene||Object.keys(mix.db).some(id=>{
    const a=mix.db[id],b=lastValues[id];
    return a!==b&&(!Number.isFinite(a)||!Number.isFinite(b)||Math.abs(a-b)>.35);
   })){
    // Preserve the original 80 BPM soundtrack; urgency reinforces the real F
    // drum via layered percussion, not pitch-shifting or a drifting tempo clock.
-   player.setLevels({...mix.levels,F:Math.min(1.2,mix.levels.F*Math.pow(10,(pressure.intensity*.65)/20))},
-    {smooth:true});
+   const levels={...mix.levels,F:Math.min(1.2,mix.levels.F*Math.pow(10,(pressure.intensity*.65)/20))};
+   if(rewardMultipliers)for(const id of Object.keys(levels))
+    levels[id]=Math.min(1.5,levels[id]*(rewardMultipliers[id]??1));
+   player.setLevels(levels,{smooth:true});
    lastValues={...mix.db};lastMix=mix;
    if(enabled&&now-lastTelemetryAt>15000){
     diagnostic('music-mix',{round:(Number(state.round)||0)+1,thinkingSeconds:Math.round(thinkingSeconds),
@@ -328,7 +351,7 @@ function installMusic(){
  window.__monoidMusic=Object.freeze({
   snapshot:()=>({playing:enabled&&player.isPlaying(),loaded:player.loaded(),
    thinkingSeconds,decisionPace,acousticMode,armed,packReady,preset,playbackSeconds:player.playbackSeconds(),effects:effects.snapshot(),topology:lastMix?.topology||null,scene:lastMix?.scene||null,leadingStem:lastMix?.leadingStem||null,db:lastMix?.db||null,
-   pressure,percussion:percussion.snapshot(),
+   pressure,percussion:percussion.snapshot(),reward:lastReward?{tier:lastReward.tier,release:lastReward.release,active:Boolean(rewardMultipliers)}:null,
    spatial:{enabled:spatialToggle.checked,pans:player.spatialPans(),
     features:lastSpatial?.features||null,mode:lastSpatial?.mode||'topology-stereo-v1'},
    transport:player.getSyncStatus()}),

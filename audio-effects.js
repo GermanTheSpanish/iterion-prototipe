@@ -39,10 +39,24 @@ export function createMachineEffects(player,{maxOscillators=24}={}){
   played++;
   return true;
  }
+ // Reward accent: one low relay/filament tone; exceptional tiers repeat it
+ // with decay (the excessive echo), overdrive sustains a brief filament.
+ function rewardAccent(accent={},bpm=80){
+  if(!preset||!accent)return false;
+  const ctx=activate(),beat=60/Math.max(40,Math.min(160,Number(bpm)||80));
+  const repeats=Math.max(1,Math.min(8,Math.floor(accent.repeats)||1));
+  for(let i=0;i<repeats;i++){
+   const volume=(accent.volume??.5)*preset.structure*.5*Math.pow(accent.decay??.55,i);
+   instrument.midi(36,ctx.currentTime+.012+i*beat*(accent.gapBeats||1),
+    {volume,attack:.006,release:accent.filament&&i===0?2.4:.9});
+  }
+  played++;
+  return true;
+ }
  function cancel(){
   for(const osc of active){try{osc.stop()}catch{}}
   active.clear();
  }
  function snapshot(){return {voices:active.size,played,dropped}}
- return Object.freeze({activate,cue,cancel,setPreset,snapshot});
+ return Object.freeze({activate,cue,rewardAccent,cancel,setPreset,snapshot});
 }
