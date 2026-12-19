@@ -89,7 +89,7 @@
   }
   const cascadeControl={active:false,phase:'idle',skipCascade:false,skipSummary:false,lastTap:0,renderedSteps:0,waiters:new Set()};
   const signalHudState={active:false,lanes:new Map(),rechargeTimer:0};
-  let cascadeSkipHintTimer=0,lastScoreTrace=null,lastChain=null;
+  let cascadeSkipHintTimer=0,lastChain=null;
   function clearCascadeSkipHint(){if(cascadeSkipHintTimer){clearTimeout(cascadeSkipHintTimer);cascadeSkipHintTimer=0}board.querySelector('.cascadeSkipHint')?.remove()}
   function armCascadeSkipHint(){
     clearCascadeSkipHint();if(tutorial)return;
@@ -561,16 +561,12 @@
     if(inline)return `<span class="roundRewardInline"><b>EARNED</b> ${currencyHtml(income.total,{signed:true,compactValue:true})}<span class="roundRewardInlineSources">${income.sources.map(source=>`<span class="roundRewardInlineSource">${escapeHtml(source.label)} ${currencyHtml(source.value,{signed:true})}</span>`).join('<i aria-hidden="true">·</i>')}</span></span>`;
     return `<section class="roundReward"><div class="roundRewardHeading">EARNED</div><div class="roundRewardSources">${rows}</div><div class="roundRewardTotal" style="--reward-total-delay:${totalDelay}s"><span>TOTAL</span><strong>${currencyHtml(income.total,{signed:true})}</strong></div></section>`
   }
-  function scoreTraceHtml(plan=lastScoreTrace){
-    const source=Array.isArray(plan?.lines)?plan.lines:[];if(!source.length)return'';let lines=source;if(source.length>7){const omitted=source.length-6;lines=[...source.slice(0,4),{kind:'omitted',omitted},...source.slice(-2)]}
-    return `<section class="scoreTrace" aria-label="Score trace"><div class="scoreTraceHeading">SCORE TRACE</div><div class="scoreTraceLines">${lines.map((line,index)=>line.kind==='omitted'?`<div class="scoreTraceLine scoreTraceOmitted" style="--trace-index:${index}">… ${line.omitted} MORE</div>`:`<div class="scoreTraceLine scoreTrace${escapeHtml(String(line.kind||'segment').replace(/(^|-)([a-z])/g,(_,a,b)=>b.toUpperCase()))}" style="--trace-index:${index}">${escapeHtml(V.scoreTraceLineText(line))}</div>`).join('')}</div></section>`
-  }
-
   function chainTreeHtml(){
     if(!lastChain?.events?.length)return'';
     const pieces=new Map(GAME.state().pieces.map(pc=>[pc.id,pc]));
     const tileLabel=id=>{const t=pieces.get(id)?.tile;return t?`${t.a}|${t.b}`:'?|?'};
-    const node=(id,label,cls='')=>`<div class="chainNode ${cls}"><span class="chainTile">${escapeHtml(tileLabel(id))}</span>${label?`<span class="chainOp">${escapeHtml(label)}</span>`:''}</div>`;
+    const modMarks=id=>{const t=pieces.get(id)?.tile;if(!t)return'';return tileView(t).modifiers.map(m=>`<span class="chainModMark" title="${escapeHtml(m.label)}" aria-label="mod ${escapeHtml(m.label)}">${escapeHtml(m.label)}</span>`).join('')};
+    const node=(id,label,cls='')=>`<div class="chainNode ${cls}"><span class="chainTile">${escapeHtml(tileLabel(id))}</span>${modMarks(id)}${label?`<span class="chainOp">${escapeHtml(label)}</span>`:''}</div>`;
     const edge=(label='',cls='')=>`<div class="chainEdge ${cls}">${label?`<span>${escapeHtml(label)}</span>`:''}</div>`;
     function sequence(events){
       const items=[];
@@ -604,17 +600,34 @@
     const tiles=new Set(lastChain.events.filter(e=>e.type==='op').map(e=>e.piece)).size;
     const caption=`CHAIN · ${tiles} TILES${forks?` · ${forks} SPLIT${forks>1?'S':''}`:''}${teles?` · ${teles} TELEPORT${teles>1?'S':''}`:''}`;
     const echo=plan.echo.length?`<div class="chainSplit">ECHO</div>${sequence(plan.echo)}`:'';
-    const final=lastScoreTrace?`<div class="chainConverge"></div><div class="chainNode chainFinal">SCORE ${escapeHtml(compact(lastScoreTrace.finalOutput))}</div>`:'';
-    return `<section class="chainMap" aria-label="Chain map" hidden><div class="chainMapHeading">${caption}</div><div class="chainTree">${sequence(plan.main)}${echo}${final}</div></section>`;
+    const final=lastChain.finalOutput!=null?`<div class="chainConverge"></div><div class="chainNode chainFinal">SCORE ${escapeHtml(compact(lastChain.finalOutput))}</div>`:'';
+    return `<section class="chainMap" aria-label="Signal tree" hidden><div class="chainMapHeading">${caption}</div><div class="chainZoomBar"><button type="button" class="chainZoomBtn" data-zoom="out" aria-label="Zoom out">−</button><button type="button" class="chainZoomBtn" data-zoom="fit" aria-label="Fit signal tree">FIT</button><button type="button" class="chainZoomBtn" data-zoom="in" aria-label="Zoom in">+</button></div><div class="chainViewport"><div class="chainTree">${sequence(plan.main)}${echo}${final}</div></div></section>`;
   }
   function chainMapButtonHtml(){
     if(!lastChain?.events?.length)return'';
-    return `<button type="button" class="chainMapButton" aria-expanded="false">CHAIN MAP</button>${chainTreeHtml()}`;
+    return `<button type="button" class="chainMapButton" aria-expanded="false">SIGNAL TREE</button>${chainTreeHtml()}`;
   }
   function bindChainMapButton(){
     const btn=overlayBody.querySelector('.chainMapButton'),map=overlayBody.querySelector('.chainMap');
     if(!btn||!map)return;
-    btn.onclick=()=>{map.hidden=!map.hidden;btn.setAttribute('aria-expanded',String(!map.hidden));btn.textContent=map.hidden?'CHAIN MAP':'HIDE CHAIN MAP'};
+    btn.onclick=()=>{map.hidden=!map.hidden;btn.setAttribute('aria-expanded',String(!map.hidden));btn.textContent=map.hidden?'SIGNAL TREE':'HIDE SIGNAL TREE';if(!map.hidden)bindSignalTreeZoom(map)};
+  }
+  function bindSignalTreeZoom(map){
+    if(map.dataset.zoomBound)return;map.dataset.zoomBound='1';
+    const view=map.querySelector('.chainViewport'),tree=map.querySelector('.chainTree');if(!view||!tree)return;
+    let scale=1,tx=0,ty=0;const pointers=new Map();let pinchDist=0,panStart=null;
+    const clampScale=v=>Math.min(2.5,Math.max(.3,v));
+    const apply=()=>{tree.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`};
+    const fit=()=>{const vw=view.clientWidth,vh=view.clientHeight,tw=tree.scrollWidth,th=tree.scrollHeight;if(!tw||!th)return;scale=clampScale(Math.min(vw/tw,vh/th,1));tx=(vw-tw*scale)/2;ty=Math.max(0,(vh-th*scale)/2);apply()};
+    map.querySelectorAll('.chainZoomBtn').forEach(b=>b.onclick=e=>{e.stopPropagation();const z=b.dataset.zoom;if(z==='fit')fit();else{scale=clampScale(scale*(z==='in'?1.25:.8));apply()}});
+    view.addEventListener('pointerdown',e=>{view.setPointerCapture?.(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){const [a,b]=[...pointers.values()];pinchDist=Math.hypot(a.x-b.x,a.y-b.y)}else panStart={x:e.clientX-tx,y:e.clientY-ty}});
+    view.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(pointers.size===2){const [a,b]=[...pointers.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinchDist>0)scale=clampScale(scale*d/pinchDist);pinchDist=d;apply()}
+      else if(panStart){tx=e.clientX-panStart.x;ty=e.clientY-panStart.y;apply()}});
+    const end=e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinchDist=0;if(!pointers.size)panStart=null};
+    view.addEventListener('pointerup',end);view.addEventListener('pointercancel',end);
+    view.addEventListener('wheel',e=>{e.preventDefault();scale=clampScale(scale*(e.deltaY<0?1.1:.9));apply()},{passive:false});
+    fit();
   }
   function finishRoundAdvanceAnimation(){
     const animations=modalEl.getAnimations?.({subtree:true})?.filter(animation=>animation.playState==='running')||[];
@@ -839,7 +852,7 @@
   function showClear(){
     const audioState=GAME.state(),audioWin=audioState.wins?.at(-1),audioKey=audioState.runId+':'+audioState.round;
     if(audioWin&&audioKey!==lastRoundAudioKey){lastRoundAudioKey=audioKey;emitMachineAudio('cue',{kind:'coin'})}
-    resetOverlay();const s=GAME.state(),x=GAME.snapshot(),complete=x.status==='COMPLETE',endless=!!x.endless?.active,last=[...s.wins].reverse().find(win=>!win.overflowSkipped),target=GAME.target(),display=V.scoreDisplay(s.score,target),hero=compact(s.score),exact=fmt(s.score),exactLine=hero===exact?'':`<em>${escapeHtml(exact)}</em>`,trace=scoreTraceHtml(),scoreHero=`<div class="roundClearScore${display.overdrive?' overdrive':''}"><small>SCORE</small><strong>${escapeHtml(hero)}</strong>${exactLine}<span class="roundClearTarget">TARGET ${escapeHtml(compact(target))} · ×${escapeHtml(display.multiplier)}</span>${trace}</div>`;
+    resetOverlay();const s=GAME.state(),x=GAME.snapshot(),complete=x.status==='COMPLETE',endless=!!x.endless?.active,last=[...s.wins].reverse().find(win=>!win.overflowSkipped),target=GAME.target(),display=V.scoreDisplay(s.score,target),hero=compact(s.score),exact=fmt(s.score),exactLine=hero===exact?'':`<em>${escapeHtml(exact)}</em>`,scoreHero=`<div class="roundClearScore${display.overdrive?' overdrive':''}"><small>SCORE</small><strong>${escapeHtml(hero)}</strong>${exactLine}<span class="roundClearTarget">TARGET ${escapeHtml(compact(target))} · ×${escapeHtml(display.multiplier)}</span></div>`;
     const overflow=s.ouroborosOverflow,overflowCopy=overflow?`<p class="roundAdvanceHint" data-ouroboros-overflow>OVERFLOW +${overflow.throughRound-overflow.fromRound+1} · R${overflow.fromRound+1} → R${overflow.nextRound+1} · ${overflow.markets.length} MARKET${overflow.markets.length===1?'':'S'}</p>`:'';
     modalEl.classList.add('outcomeModal');overlayTitle.textContent=complete?'CLASSIC COMPLETE':'ROUND COMPLETE';
     overlayBody.innerHTML=complete?`${scoreHero}${chainMapButtonHtml()}<p>Classic complete.</p>${summaryHtml()}<p class="shopFoot">Enter Endless with the same persistent machine. Targets continue scaling ×${D.ENDLESS_TARGET_MULTIPLIER||5} every round.</p>`:`${scoreHero}${chainMapButtonHtml()}${roundIncomeHtml(last)}${overflowCopy}`;
@@ -1189,7 +1202,7 @@
     return index
   }
   async function animate(p,trigger,sim,finalOutput=sim.output??trigger){
-    lastScoreTrace=V.scoreTracePlan(sim.events||[],trigger,sim.output??trigger,finalOutput);lastChain={events:sim.events||[],placedId:p.id};cascadeControl.phase='cascade';board.dataset.cascadePhase='cascade';renderBoard();startSignalHud(sim?.signalRuntime?.base??GAME.snapshot().signal.base);const dormantIsland=sim?.reason==='island-dormant';fx((p.rect.minx+p.rect.maxx)/2,(p.rect.miny+p.rect.maxy)/2,dormantIsland?'ISLAND':`+${compact(trigger)}`,dormantIsland?0:trigger,dormantIsland?'signal cascadeStructural coreActivationFx':'operationFlash add',0,'',false,tutorial?640:V.CASCADE.operationFlashMs);await cascadeWait(V.cascadeDelay(0),'cascade');
+    lastChain={events:sim.events||[],placedId:p.id,finalOutput};cascadeControl.phase='cascade';board.dataset.cascadePhase='cascade';renderBoard();startSignalHud(sim?.signalRuntime?.base??GAME.snapshot().signal.base);const dormantIsland=sim?.reason==='island-dormant';fx((p.rect.minx+p.rect.maxx)/2,(p.rect.miny+p.rect.maxy)/2,dormantIsland?'ISLAND':`+${compact(trigger)}`,dormantIsland?0:trigger,dormantIsland?'signal cascadeStructural coreActivationFx':'operationFlash add',0,'',false,tutorial?640:V.CASCADE.operationFlashMs);await cascadeWait(V.cascadeDelay(0),'cascade');
     const plan=V.signalPlan(sim.events||[]);let echoTask=null;
     const startEcho=(e,index)=>{if(echoTask||cascadeControl.skipCascade||(!tutorial&&fastForwardEnabled()&&cascadeControl.renderedSteps>=V.CASCADE.playbackStepLimit))return;const pp=pc(e.piece);if(pp)fx((pp.rect.minx+pp.rect.maxx)/2,(pp.rect.miny+pp.rect.maxy)/2,'ECHO',0,'signal cascadeStructural echoStart',index,'echoLane',false,V.CASCADE.structuralFxMs);echoTask=(async()=>{const lane={family:'echo',path:''};showOperation({type:'echo-copy',piece:e.piece,value:1,op:'add',add:0,after:e.startOutput},null,lane,index);await cascadeWait(V.cascadeDelay(index),'cascade');return animateSequence(plan.echo,lane,index+1)})()};
     await animateSequence(plan.main,{family:'main',path:''},0,startEcho);if(echoTask)await echoTask;

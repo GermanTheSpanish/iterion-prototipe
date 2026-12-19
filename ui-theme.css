@@ -692,7 +692,14 @@ body.endlessPalette .currencyMark,body.infinitePalette .currencyMark{color:curre
 @media(max-height:700px){.cascadeFastForwardOffer{padding:16px}.cascadeFastForwardOffer p{font-size:13px}}
 
 .chainMapButton{display:block;margin:14px auto 4px;padding:8px 18px;background:none;border:1px solid currentColor;border-radius:999px;font:inherit;font-size:11px;letter-spacing:.25em;cursor:pointer;color:inherit}
-.chainMap{margin:10px auto 4px;max-width:420px;max-height:52vh;overflow-y:auto;overflow-x:auto;padding:6px 2px 14px}
+.chainMap{margin:10px auto 4px;max-width:420px;padding:6px 2px 14px}
+.chainZoomBar{display:flex;gap:8px;justify-content:center;margin-bottom:8px}
+.chainZoomBtn{background:none;border:1px solid currentColor;border-radius:999px;font:inherit;font-size:11px;letter-spacing:.2em;padding:4px 14px;cursor:pointer;color:inherit}
+.chainViewport{max-height:52vh;overflow:hidden;touch-action:none;cursor:grab;position:relative}
+.chainViewport:active{cursor:grabbing}
+.chainTree{transform-origin:0 0}
+.chainModMark{font-size:9px;font-weight:700;letter-spacing:.08em;border:1px solid currentColor;border-radius:3px;padding:0 3px;line-height:1.5}
+@media(prefers-reduced-motion:reduce){.chainTree{transition:none!important}}
 .chainMapHeading{font-size:10px;letter-spacing:.25em;color:var(--muted,#777);text-align:center;margin-bottom:10px}
 .chainTree{display:flex;flex-direction:column;align-items:center}
 .chainSeq{display:flex;flex-direction:column;align-items:center}
