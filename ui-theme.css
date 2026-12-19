@@ -451,8 +451,8 @@ body.monoidCommerceActive .commerceModal .marketTile{transform:scale(.82);transf
 }
 
 /* Topology Mod lifecycle preview */
-.piece.topologyBreakWarning{outline:2px dashed currentColor;outline-offset:2px;z-index:8}
-.topologyBreakMark{position:absolute;left:50%;top:-17px;transform:translateX(-50%);z-index:12;white-space:nowrap;padding:2px 4px;border:1px solid currentColor;border-radius:2px;background:var(--paper,#fbfaf6);color:var(--ink,#151515);font-size:8px;font-style:normal;font-weight:800;letter-spacing:.05em;line-height:1.1;pointer-events:none}
+.piece.topologyBreakWarning{outline:3px solid #c0392b;outline-offset:2px;z-index:8;box-shadow:0 0 0 5px rgba(192,57,43,.18)}
+.topologyBreakMark{position:absolute;left:50%;top:-17px;transform:translateX(-50%);z-index:12;white-space:nowrap;padding:2px 4px;border:1px solid #c0392b;border-radius:2px;background:#c0392b;color:#fff;font-size:8px;font-style:normal;font-weight:800;letter-spacing:.05em;line-height:1.1;pointer-events:none}
 .piece.dragCandidate.breaksTopology{outline:2px dashed currentColor;outline-offset:2px}
 
 /* Ouroboros: board tiles become editable; the Hand rail becomes REBUILD/FIRE controls. */
@@ -690,3 +690,5 @@ body.endlessPalette .currencyMark,body.infinitePalette .currencyMark{color:curre
 .cascadeOfferActions .menuAction{min-height:48px;text-align:center;border:1px solid var(--line);border-radius:4px;font-size:12px;font-weight:750}
 .cascadeOfferActions #cascadeOfferEnable{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 @media(max-height:700px){.cascadeFastForwardOffer{padding:16px}.cascadeFastForwardOffer p{font-size:13px}}
+
+.chainMap{margin:14px auto 4px;max-width:320px}.chainMapHeading{font-size:10px;letter-spacing:.25em;color:var(--muted,#777);text-align:center;margin-bottom:6px}.chainMapSvg{width:100%;height:auto;display:block}.chainMapEdge{stroke:currentColor;stroke-width:.12;opacity:.55}.chainMapTeleport{stroke:currentColor;stroke-width:.12;stroke-dasharray:.35 .3;opacity:.8}.chainMapNode{fill:var(--paper,#fbfaf6);stroke:currentColor;stroke-width:.12}.chainMapNode.placed{fill:currentColor}.chainMapFork{fill:none;stroke:currentColor;stroke-width:.1;opacity:.9}

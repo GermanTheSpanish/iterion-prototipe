@@ -20,12 +20,12 @@
     .menuBuildStamp{margin:12px 0 0!important;color:var(--muted)!important;font:600 10px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace!important;letter-spacing:.04em}
     #replayTutorial,#systemsTutorial{display:none!important}
     .titleCard h1{white-space:nowrap;transform:translate(-.6vw,-5.5dvh)}
-    .titleCard h1 .titleLetter{display:inline-block;opacity:0;filter:blur(3px);animation:monoidLetterReveal .32s ease-out forwards}
-    .titleCard h1 .titleLetter:nth-child(1){animation-delay:.52s}
-    .titleCard h1 .titleLetter:nth-child(2){animation-delay:.26s}
-    .titleCard h1 .titleLetter:nth-child(3){animation-delay:1.04s}
-    .titleCard h1 .titleLetter:nth-child(4){animation-delay:1.30s}
-    .titleCard h1 .titleLetter:nth-child(5){animation-delay:.78s}
+    .titleCard h1 .titleLetter{display:inline-block;opacity:0;filter:blur(3px);animation:monoidLetterReveal .18s ease-out forwards}
+    .titleCard h1 .titleLetter:nth-child(1){animation-delay:.26s}
+    .titleCard h1 .titleLetter:nth-child(2){animation-delay:.13s}
+    .titleCard h1 .titleLetter:nth-child(3){animation-delay:.52s}
+    .titleCard h1 .titleLetter:nth-child(4){animation-delay:.65s}
+    .titleCard h1 .titleLetter:nth-child(5){animation-delay:.39s}
     .titleCard h1 .titleLetter:nth-child(6){animation-delay:0s}
     @keyframes monoidLetterReveal{to{opacity:1;filter:blur(0)}}
     .tutorialHub .tutorialHubIntro{margin:10px 0 12px;color:var(--muted);font-size:13px;line-height:1.45}
