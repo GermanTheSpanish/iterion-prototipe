@@ -566,23 +566,55 @@
     return `<section class="scoreTrace" aria-label="Score trace"><div class="scoreTraceHeading">SCORE TRACE</div><div class="scoreTraceLines">${lines.map((line,index)=>line.kind==='omitted'?`<div class="scoreTraceLine scoreTraceOmitted" style="--trace-index:${index}">… ${line.omitted} MORE</div>`:`<div class="scoreTraceLine scoreTrace${escapeHtml(String(line.kind||'segment').replace(/(^|-)([a-z])/g,(_,a,b)=>b.toUpperCase()))}" style="--trace-index:${index}">${escapeHtml(V.scoreTraceLineText(line))}</div>`).join('')}</div></section>`
   }
 
-  function chainMapHtml(){
+  function chainTreeHtml(){
     if(!lastChain?.events?.length)return'';
     const pieces=new Map(GAME.state().pieces.map(pc=>[pc.id,pc]));
-    const center=id=>{const pc=pieces.get(id);return pc?{x:(pc.rect.minx+pc.rect.maxx)/2,y:(pc.rect.miny+pc.rect.maxy)/2}:null};
-    const seq=[],forks=new Set(),teleports=[];
-    for(const e of lastChain.events){
-      if(e.type==='signal-fork'&&e.piece!=null)forks.add(e.piece);
-      if((e.type==='quantum-arrival'||e.type==='zero-port')&&e.fromPieceId!=null&&e.toPieceId!=null)teleports.push([e.fromPieceId,e.toPieceId]);
-      const id=e.piece;if(id==null||!pieces.has(id))continue;
-      if(e.type==='op'||e.type==='move'||e.type==='rebound'||e.type==='zero')seq.push(id);
+    const tileLabel=id=>{const t=pieces.get(id)?.tile;return t?`${t.a}|${t.b}`:'?|?'};
+    const node=(id,label,cls='')=>`<div class="chainNode ${cls}"><span class="chainTile">${escapeHtml(tileLabel(id))}</span>${label?`<span class="chainOp">${escapeHtml(label)}</span>`:''}</div>`;
+    const edge=(label='',cls='')=>`<div class="chainEdge ${cls}">${label?`<span>${escapeHtml(label)}</span>`:''}</div>`;
+    function sequence(events){
+      const items=[];
+      for(let i=0;i<events.length;i++){
+        const e=events[i];
+        if(e.type==='signal-fork'){
+          const block=V.forkBlock(events,i);
+          if(block){
+            items.push(`<div class="chainSplit">${escapeHtml(V.splitLabel(e))}</div>`);
+            items.push(`<div class="chainBranches">${block.branches.map(b=>`<div class="chainBranch"><div class="chainBranchLabel">${escapeHtml(V.armLabel(b.arm))}</div>${sequence(b.events)}${edge()}<div class="chainNode chainResult">${escapeHtml(compact(Number(b.end?.output)||0))}</div></div>`).join('')}</div>`);
+            const joined=Number(block.join?.output);
+            items.push(`<div class="chainConverge"></div>`);
+            items.push(`<div class="chainNode chainResult">${escapeHtml(V.joinLabel('',block.branches,!!block.merged))}${Number.isFinite(joined)?` · ${escapeHtml(compact(joined))}`:''}</div>`);
+            i=block.next-1;continue;
+          }
+        }
+        if(e.type==='op'&&e.piece!=null){items.push(edge());items.push(node(e.piece,V.scoreOperationLabel(e),e.piece===lastChain.placedId?'placed':''));continue}
+        if((e.type==='quantum-arrival'||e.type==='zero-port')&&e.toPieceId!=null){items.push(edge('⇢ TELEPORT','teleport'));items.push(node(e.toPieceId,''));continue}
+        const structural=V.scoreStructuralLabel(e);
+        if(structural&&e.piece!=null){items.push(edge(structural));items.push(node(e.piece,''))}
+      }
+      if(items.length>36){
+        const head=items.slice(0,14),tail=items.slice(-8),mid=items.slice(14,-8);
+        return `<div class="chainSeq">${head.join('')}<details class="chainMore"><summary>… ${mid.length} MORE</summary>${mid.join('')}</details>${tail.join('')}</div>`;
+      }
+      return `<div class="chainSeq">${items.join('')}</div>`;
     }
-    const nodes=[...new Set(seq)];if(nodes.length<2)return'';
-    const edges=[];for(let i=1;i<seq.length;i++)if(seq[i]!==seq[i-1])edges.push([seq[i-1],seq[i]]);
-    const line=([a,b],cls)=>{const A=center(a),B=center(b);return A&&B?`<line class="${cls}" x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}"/>`:''};
-    const forksCount=forks.size,teleCount=teleports.length;
-    const caption=`CHAIN · ${nodes.length} TILES${forksCount?` · ${forksCount} SPLIT${forksCount>1?'S':''}`:''}${teleCount?` · ${teleCount} TELEPORT${teleCount>1?'S':''}`:''}`;
-    return `<section class="chainMap" aria-label="Chain map"><div class="chainMapHeading">${caption}</div><svg class="chainMapSvg" viewBox="0 0 ${E.G} ${E.H}" aria-hidden="true">${edges.map(e=>line(e,'chainMapEdge')).join('')}${teleports.map(e=>line(e,'chainMapTeleport')).join('')}${nodes.map(id=>{const c=center(id);return c?`<circle class="chainMapNode${id===lastChain.placedId?' placed':''}" cx="${c.x}" cy="${c.y}" r=".42"/>`:''}).join('')}${[...forks].map(id=>{const c=center(id);return c?`<circle class="chainMapFork" cx="${c.x}" cy="${c.y}" r=".68"/>`:''}).join('')}</svg></section>`;
+    const plan=V.signalPlan(lastChain.events);
+    const forks=lastChain.events.filter(e=>e.type==='signal-fork').length;
+    const teles=lastChain.events.filter(e=>e.type==='quantum-arrival'||e.type==='zero-port').length;
+    const tiles=new Set(lastChain.events.filter(e=>e.type==='op').map(e=>e.piece)).size;
+    const caption=`CHAIN · ${tiles} TILES${forks?` · ${forks} SPLIT${forks>1?'S':''}`:''}${teles?` · ${teles} TELEPORT${teles>1?'S':''}`:''}`;
+    const echo=plan.echo.length?`<div class="chainSplit">ECHO</div>${sequence(plan.echo)}`:'';
+    const final=lastScoreTrace?`<div class="chainConverge"></div><div class="chainNode chainFinal">SCORE ${escapeHtml(compact(lastScoreTrace.finalOutput))}</div>`:'';
+    return `<section class="chainMap" aria-label="Chain map" hidden><div class="chainMapHeading">${caption}</div><div class="chainTree">${sequence(plan.main)}${echo}${final}</div></section>`;
+  }
+  function chainMapButtonHtml(){
+    if(!lastChain?.events?.length)return'';
+    return `<button type="button" class="chainMapButton" aria-expanded="false">CHAIN MAP</button>${chainTreeHtml()}`;
+  }
+  function bindChainMapButton(){
+    const btn=overlayBody.querySelector('.chainMapButton'),map=overlayBody.querySelector('.chainMap');
+    if(!btn||!map)return;
+    btn.onclick=()=>{map.hidden=!map.hidden;btn.setAttribute('aria-expanded',String(!map.hidden));btn.textContent=map.hidden?'CHAIN MAP':'HIDE CHAIN MAP'};
   }
   function finishRoundAdvanceAnimation(){
     const animations=modalEl.getAnimations?.({subtree:true})?.filter(animation=>animation.playState==='running')||[];
@@ -810,7 +842,8 @@
     resetOverlay();const s=GAME.state(),x=GAME.snapshot(),complete=x.status==='COMPLETE',endless=!!x.endless?.active,last=[...s.wins].reverse().find(win=>!win.overflowSkipped),target=GAME.target(),display=V.scoreDisplay(s.score,target),hero=compact(s.score),exact=fmt(s.score),exactLine=hero===exact?'':`<em>${escapeHtml(exact)}</em>`,trace=scoreTraceHtml(),scoreHero=`<div class="roundClearScore${display.overdrive?' overdrive':''}"><small>SCORE</small><strong>${escapeHtml(hero)}</strong>${exactLine}<span class="roundClearTarget">TARGET ${escapeHtml(compact(target))} · ×${escapeHtml(display.multiplier)}</span>${trace}</div>`;
     const overflow=s.ouroborosOverflow,overflowCopy=overflow?`<p class="roundAdvanceHint" data-ouroboros-overflow>OVERFLOW +${overflow.throughRound-overflow.fromRound+1} · R${overflow.fromRound+1} → R${overflow.nextRound+1} · ${overflow.markets.length} MARKET${overflow.markets.length===1?'':'S'}</p>`:'';
     modalEl.classList.add('outcomeModal');overlayTitle.textContent=complete?'CLASSIC COMPLETE':'ROUND COMPLETE';
-    overlayBody.innerHTML=complete?`${scoreHero}${chainMapHtml()}<p>Classic complete.</p>${summaryHtml()}<p class="shopFoot">Enter Endless with the same persistent machine. Targets continue scaling ×${D.ENDLESS_TARGET_MULTIPLIER||5} every round.</p>`:`${scoreHero}${chainMapHtml()}${roundIncomeHtml(last)}${overflowCopy}`;
+    overlayBody.innerHTML=complete?`${scoreHero}${chainMapButtonHtml()}<p>Classic complete.</p>${summaryHtml()}<p class="shopFoot">Enter Endless with the same persistent machine. Targets continue scaling ×${D.ENDLESS_TARGET_MULTIPLIER||5} every round.</p>`:`${scoreHero}${chainMapButtonHtml()}${roundIncomeHtml(last)}${overflowCopy}`;
+    bindChainMapButton();
     if(complete){overlay.dataset.action='enter-endless';overlayPrimary.textContent='ENTER ENDLESS';overlayPrimary.onclick=startEndless;overlaySecondary.style.display='inline-block';overlaySecondary.textContent='COPY RUN DATA';overlaySecondary.onclick=copyRun;setNewRunButton(overlayTertiary);return}
     modalEl.classList.add('roundAdvanceModal');const next=s.nextShopType,advanceLabel=next==='market'?'ENTER MARKET':overflow?`GO TO ROUND ${overflow.nextRound+1}`:endless?'CONTINUE ENDLESS':'CONTINUE';let advancing=false;
     const proceed=()=>{if(advancing)return;advancing=true;overlay.onclick=null;if(next==='none'){advanceRound();return}const beforeRound=GAME.state().round,eventCursor=GAME.state().events.length;if(GAME.openIntermission()){const state=GAME.state(),marketClosed=state.events.slice(eventCursor).some(e=>e.type==='shop-close'&&e.shop==='market'&&e.reason==='insufficient-coins');if(marketClosed&&!state.shopOpen&&state.round>beforeRound){syncPlaytestContext();persistGame();hideOverlay();handFx.fill('normal');render();armDecisionTiming();toast(`MARKET CLOSED · INSUFFICIENT FUNDS · ROUND ${state.round+1}`);announceCoreProgress(state.events.slice(eventCursor));return}PT?.openMarket({offers:[...state.shopOffers]});persistGame();render();return}advancing=false;toast('Unavailable')};
@@ -860,7 +893,8 @@
     const moveBreakdown=limit&&!stalled&&moveShortfall>0?`The next Move costs ${recovery.prices.move} coins (${M.get('move')?.cost||3} base + ${s.inflation||0} Inflation + ${s.systemStrain||0} Strain). You have ${s.coins} coins — ${moveShortfall} short. Remaining Hand tiles do not grant additional Moves.`:null;
     const reason=s.failureReason==='ouroboros-fire-limit'?`All ${Math.max(1,Number(D.OUROBOROS_FIRE_LIMIT)||3)} FIRE attempts were spent without reaching TARGET. This run has ended.`:noTiles?'The automatic POWER set could not be generated. Download the run file so this can be diagnosed.':limit?(stalled?'You used every move, but a stored or purchased Move can continue this round.':moveBreakdown||'You used every move for this round.'):noLegal?(stalled?'No legal continuation remains. Buy & use a Reroll to redraw the Hand.':'No legal continuation remains and a Reroll cannot be purchased.'):'No legal continuation remains.',inlineDownload=stalled?'<button id="downloadFailedRun" class="failureDownloadButton" type="button">DOWNLOAD RUN .TXT</button>':'';
     let summary='';try{summary=summaryHtml()}catch(error){console.error('MONOID outcome summary failed',error);summary='<p>Summary unavailable. Download the run data for diagnostics.</p>'}
-    overlayBody.innerHTML=`<p>${s.ouroborosMode?`Ouroboros · Round ${s.round+1}.<br>`:endless?`Classic complete · Endless reached Round ${s.round+1}.<br>`:''}${reason}</p>${summary}${inlineDownload}`;
+    overlayBody.innerHTML=`<p>${s.ouroborosMode?`Ouroboros · Round ${s.round+1}.<br>`:endless?`Classic complete · Endless reached Round ${s.round+1}.<br>`:''}${reason}</p>${summary}${chainMapButtonHtml()}${inlineDownload}`;
+    bindChainMapButton();
     overlayBody.querySelector('#downloadFailedRun')?.addEventListener('click',downloadRunBatch);
     let slot=0,buttons=[overlayPrimary,overlaySecondary,overlayTertiary];
     if(!stalled){const b=buttons[slot++];b.style.display='inline-block';b.textContent='DOWNLOAD RUN .TXT';b.onclick=downloadRunBatch}

@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const BUILD='20261219.1',NEXT_BUILD='20261219.2';
+const BUILD='20261219.2',NEXT_BUILD='20261219.3';
 
 async function openTutorialHub(page){const persistent=page.locator('#tutorialHubButton');if(await persistent.isVisible())await persistent.click();else await page.locator('#learnMonoid').click();await expect(page.locator('#tutorialHub')).toBeVisible()}
 async function startTutorialFromHub(page,kind){await openTutorialHub(page);await page.locator(`#tutorialHub [data-tutorial="${kind}"]`).click()}
@@ -41,7 +41,7 @@ test('title reveal follows DOMINO order without a pre-animation flash',async({pa
   const delays=await letters.evaluateAll(nodes=>nodes.map(n=>parseFloat(getComputedStyle(n).animationDelay)||0));
   const duration=await letters.first().evaluate(n=>parseFloat(getComputedStyle(n).animationDuration)||0);
   expect(delays[5]).toBeLessThan(delays[1]);expect(delays[1]).toBeLessThan(delays[0]);expect(delays[0]).toBeLessThan(delays[4]);expect(delays[4]).toBeLessThan(delays[2]);expect(delays[2]).toBeLessThan(delays[3]);
-  expect(Math.max(...delays)+duration).toBeGreaterThanOrEqual(1.55);
+  expect(Math.max(...delays)+duration).toBeGreaterThanOrEqual(0.8);expect(Math.max(...delays)+duration).toBeLessThan(1);
   const box=await title.boundingBox();expect(box).toBeTruthy();expect(box.y+box.height/2).toBeGreaterThan(844*.40);expect(box.y+box.height/2).toBeLessThan(844*.48);
   await page.locator('#titleCard').click();await expect(page.locator('#learnMonoid')).toBeVisible();await expect(page.locator('#learnMonoid')).toHaveText('TUTORIALS');await expect(page.locator('#tutorialHubButton')).toBeHidden();await expect(page.locator('#replayTutorial')).toBeHidden();await expect(page.locator('#systemsTutorial')).toBeHidden();
   await openTutorialHub(page);await expect(page.locator('#tutorialHub')).toContainText('BASICS · 2 MIN');await expect(page.locator('#tutorialHub')).toContainText('GAME MECHANICS · 3 MIN');await expect(page.locator('#tutorialHub')).toContainText('MODIFIERS · 2 MIN')
