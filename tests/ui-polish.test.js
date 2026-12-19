@@ -1,0 +1,20 @@
+const assert=require('assert');const fs=require('fs');const path=require('path');
+const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+// 1. Entry letters reveal completes quickly (max delay + duration < 1s)
+const extras=read('ui-extras.js');
+const delays=[...extras.matchAll(/titleLetter:nth-child\(\d\)\{animation-delay:([\d.]+)s\}/g)].map(m=>Number(m[1]));
+assert.strictEqual(delays.length,6,'six title letters');
+const dur=Number(extras.match(/monoidLetterReveal ([\d.]+)s/)[1]);
+assert.ok(Math.max(...delays)+dur<1,`entry reveal too slow: ${Math.max(...delays)+dur}s`);
+// 2. Chain map in round complete
+const ui=read('ui.js');
+assert.ok(ui.includes('function chainMapHtml()'),'chain map builder exists');
+assert.ok(ui.includes('lastChain={events:sim.events'),'chain captured from sim events');
+assert.ok(ui.includes('signal-fork'),'bifurcations marked');
+assert.ok(ui.includes('quantum-arrival')&&ui.includes('zero-port'),'teleports marked');
+assert.ok((ui.match(/chainMapHtml\(\)/g)||[]).length>=3,'chain map rendered in outcome');
+// 3. Red frame on mod at risk
+const css=read('ui-theme.css');
+assert.ok(/\.piece\.topologyBreakWarning\{outline:3px solid #c0392b/.test(css),'solid red frame');
+assert.ok(!/topologyBreakWarning\{outline:2px dashed/.test(css),'dashed outline removed');
+console.log('ui-polish ok');

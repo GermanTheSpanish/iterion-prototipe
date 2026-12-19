@@ -89,7 +89,7 @@
   }
   const cascadeControl={active:false,phase:'idle',skipCascade:false,skipSummary:false,lastTap:0,renderedSteps:0,waiters:new Set()};
   const signalHudState={active:false,lanes:new Map(),rechargeTimer:0};
-  let cascadeSkipHintTimer=0,lastScoreTrace=null;
+  let cascadeSkipHintTimer=0,lastScoreTrace=null,lastChain=null;
   function clearCascadeSkipHint(){if(cascadeSkipHintTimer){clearTimeout(cascadeSkipHintTimer);cascadeSkipHintTimer=0}board.querySelector('.cascadeSkipHint')?.remove()}
   function armCascadeSkipHint(){
     clearCascadeSkipHint();if(tutorial)return;
@@ -565,6 +565,25 @@
     const source=Array.isArray(plan?.lines)?plan.lines:[];if(!source.length)return'';let lines=source;if(source.length>7){const omitted=source.length-6;lines=[...source.slice(0,4),{kind:'omitted',omitted},...source.slice(-2)]}
     return `<section class="scoreTrace" aria-label="Score trace"><div class="scoreTraceHeading">SCORE TRACE</div><div class="scoreTraceLines">${lines.map((line,index)=>line.kind==='omitted'?`<div class="scoreTraceLine scoreTraceOmitted" style="--trace-index:${index}">… ${line.omitted} MORE</div>`:`<div class="scoreTraceLine scoreTrace${escapeHtml(String(line.kind||'segment').replace(/(^|-)([a-z])/g,(_,a,b)=>b.toUpperCase()))}" style="--trace-index:${index}">${escapeHtml(V.scoreTraceLineText(line))}</div>`).join('')}</div></section>`
   }
+
+  function chainMapHtml(){
+    if(!lastChain?.events?.length)return'';
+    const pieces=new Map(GAME.state().pieces.map(pc=>[pc.id,pc]));
+    const center=id=>{const pc=pieces.get(id);return pc?{x:(pc.rect.minx+pc.rect.maxx)/2,y:(pc.rect.miny+pc.rect.maxy)/2}:null};
+    const seq=[],forks=new Set(),teleports=[];
+    for(const e of lastChain.events){
+      if(e.type==='signal-fork'&&e.piece!=null)forks.add(e.piece);
+      if((e.type==='quantum-arrival'||e.type==='zero-port')&&e.fromPieceId!=null&&e.toPieceId!=null)teleports.push([e.fromPieceId,e.toPieceId]);
+      const id=e.piece;if(id==null||!pieces.has(id))continue;
+      if(e.type==='op'||e.type==='move'||e.type==='rebound'||e.type==='zero')seq.push(id);
+    }
+    const nodes=[...new Set(seq)];if(nodes.length<2)return'';
+    const edges=[];for(let i=1;i<seq.length;i++)if(seq[i]!==seq[i-1])edges.push([seq[i-1],seq[i]]);
+    const line=([a,b],cls)=>{const A=center(a),B=center(b);return A&&B?`<line class="${cls}" x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}"/>`:''};
+    const forksCount=forks.size,teleCount=teleports.length;
+    const caption=`CHAIN · ${nodes.length} TILES${forksCount?` · ${forksCount} SPLIT${forksCount>1?'S':''}`:''}${teleCount?` · ${teleCount} TELEPORT${teleCount>1?'S':''}`:''}`;
+    return `<section class="chainMap" aria-label="Chain map"><div class="chainMapHeading">${caption}</div><svg class="chainMapSvg" viewBox="0 0 ${E.G} ${E.H}" aria-hidden="true">${edges.map(e=>line(e,'chainMapEdge')).join('')}${teleports.map(e=>line(e,'chainMapTeleport')).join('')}${nodes.map(id=>{const c=center(id);return c?`<circle class="chainMapNode${id===lastChain.placedId?' placed':''}" cx="${c.x}" cy="${c.y}" r=".42"/>`:''}).join('')}${[...forks].map(id=>{const c=center(id);return c?`<circle class="chainMapFork" cx="${c.x}" cy="${c.y}" r=".68"/>`:''}).join('')}</svg></section>`;
+  }
   function finishRoundAdvanceAnimation(){
     const animations=modalEl.getAnimations?.({subtree:true})?.filter(animation=>animation.playState==='running')||[];
     if(!animations.length)return false;
@@ -791,7 +810,7 @@
     resetOverlay();const s=GAME.state(),x=GAME.snapshot(),complete=x.status==='COMPLETE',endless=!!x.endless?.active,last=[...s.wins].reverse().find(win=>!win.overflowSkipped),target=GAME.target(),display=V.scoreDisplay(s.score,target),hero=compact(s.score),exact=fmt(s.score),exactLine=hero===exact?'':`<em>${escapeHtml(exact)}</em>`,trace=scoreTraceHtml(),scoreHero=`<div class="roundClearScore${display.overdrive?' overdrive':''}"><small>SCORE</small><strong>${escapeHtml(hero)}</strong>${exactLine}<span class="roundClearTarget">TARGET ${escapeHtml(compact(target))} · ×${escapeHtml(display.multiplier)}</span>${trace}</div>`;
     const overflow=s.ouroborosOverflow,overflowCopy=overflow?`<p class="roundAdvanceHint" data-ouroboros-overflow>OVERFLOW +${overflow.throughRound-overflow.fromRound+1} · R${overflow.fromRound+1} → R${overflow.nextRound+1} · ${overflow.markets.length} MARKET${overflow.markets.length===1?'':'S'}</p>`:'';
     modalEl.classList.add('outcomeModal');overlayTitle.textContent=complete?'CLASSIC COMPLETE':'ROUND COMPLETE';
-    overlayBody.innerHTML=complete?`${scoreHero}<p>Classic complete.</p>${summaryHtml()}<p class="shopFoot">Enter Endless with the same persistent machine. Targets continue scaling ×${D.ENDLESS_TARGET_MULTIPLIER||5} every round.</p>`:`${scoreHero}${roundIncomeHtml(last)}${overflowCopy}`;
+    overlayBody.innerHTML=complete?`${scoreHero}${chainMapHtml()}<p>Classic complete.</p>${summaryHtml()}<p class="shopFoot">Enter Endless with the same persistent machine. Targets continue scaling ×${D.ENDLESS_TARGET_MULTIPLIER||5} every round.</p>`:`${scoreHero}${chainMapHtml()}${roundIncomeHtml(last)}${overflowCopy}`;
     if(complete){overlay.dataset.action='enter-endless';overlayPrimary.textContent='ENTER ENDLESS';overlayPrimary.onclick=startEndless;overlaySecondary.style.display='inline-block';overlaySecondary.textContent='COPY RUN DATA';overlaySecondary.onclick=copyRun;setNewRunButton(overlayTertiary);return}
     modalEl.classList.add('roundAdvanceModal');const next=s.nextShopType,advanceLabel=next==='market'?'ENTER MARKET':overflow?`GO TO ROUND ${overflow.nextRound+1}`:endless?'CONTINUE ENDLESS':'CONTINUE';let advancing=false;
     const proceed=()=>{if(advancing)return;advancing=true;overlay.onclick=null;if(next==='none'){advanceRound();return}const beforeRound=GAME.state().round,eventCursor=GAME.state().events.length;if(GAME.openIntermission()){const state=GAME.state(),marketClosed=state.events.slice(eventCursor).some(e=>e.type==='shop-close'&&e.shop==='market'&&e.reason==='insufficient-coins');if(marketClosed&&!state.shopOpen&&state.round>beforeRound){syncPlaytestContext();persistGame();hideOverlay();handFx.fill('normal');render();armDecisionTiming();toast(`MARKET CLOSED · INSUFFICIENT FUNDS · ROUND ${state.round+1}`);announceCoreProgress(state.events.slice(eventCursor));return}PT?.openMarket({offers:[...state.shopOffers]});persistGame();render();return}advancing=false;toast('Unavailable')};
@@ -1136,7 +1155,7 @@
     return index
   }
   async function animate(p,trigger,sim,finalOutput=sim.output??trigger){
-    lastScoreTrace=V.scoreTracePlan(sim.events||[],trigger,sim.output??trigger,finalOutput);cascadeControl.phase='cascade';board.dataset.cascadePhase='cascade';renderBoard();startSignalHud(sim?.signalRuntime?.base??GAME.snapshot().signal.base);const dormantIsland=sim?.reason==='island-dormant';fx((p.rect.minx+p.rect.maxx)/2,(p.rect.miny+p.rect.maxy)/2,dormantIsland?'ISLAND':`+${compact(trigger)}`,dormantIsland?0:trigger,dormantIsland?'signal cascadeStructural coreActivationFx':'operationFlash add',0,'',false,tutorial?640:V.CASCADE.operationFlashMs);await cascadeWait(V.cascadeDelay(0),'cascade');
+    lastScoreTrace=V.scoreTracePlan(sim.events||[],trigger,sim.output??trigger,finalOutput);lastChain={events:sim.events||[],placedId:p.id};cascadeControl.phase='cascade';board.dataset.cascadePhase='cascade';renderBoard();startSignalHud(sim?.signalRuntime?.base??GAME.snapshot().signal.base);const dormantIsland=sim?.reason==='island-dormant';fx((p.rect.minx+p.rect.maxx)/2,(p.rect.miny+p.rect.maxy)/2,dormantIsland?'ISLAND':`+${compact(trigger)}`,dormantIsland?0:trigger,dormantIsland?'signal cascadeStructural coreActivationFx':'operationFlash add',0,'',false,tutorial?640:V.CASCADE.operationFlashMs);await cascadeWait(V.cascadeDelay(0),'cascade');
     const plan=V.signalPlan(sim.events||[]);let echoTask=null;
     const startEcho=(e,index)=>{if(echoTask||cascadeControl.skipCascade||(!tutorial&&fastForwardEnabled()&&cascadeControl.renderedSteps>=V.CASCADE.playbackStepLimit))return;const pp=pc(e.piece);if(pp)fx((pp.rect.minx+pp.rect.maxx)/2,(pp.rect.miny+pp.rect.maxy)/2,'ECHO',0,'signal cascadeStructural echoStart',index,'echoLane',false,V.CASCADE.structuralFxMs);echoTask=(async()=>{const lane={family:'echo',path:''};showOperation({type:'echo-copy',piece:e.piece,value:1,op:'add',add:0,after:e.startOutput},null,lane,index);await cascadeWait(V.cascadeDelay(index),'cascade');return animateSequence(plan.echo,lane,index+1)})()};
     await animateSequence(plan.main,{family:'main',path:''},0,startEcho);if(echoTask)await echoTask;
