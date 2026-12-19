@@ -31,4 +31,12 @@ assert.ok(cssEarly.includes('overflow-y:auto'),'chain map scrolls vertically');
 const css=read('ui-theme.css');
 assert.ok(/\.piece\.topologyBreakWarning\{outline:3px solid #c0392b/.test(css),'solid red frame');
 assert.ok(!/topologyBreakWarning\{outline:2px dashed/.test(css),'dashed outline removed');
+// 4. Mod-selection banner contrast follows the palette (white on black in Endless)
+assert.ok(css.includes('#circuitChoice:not([hidden]):has(.cancelModPurchase)'),'mod banner rule present');
+assert.ok(/background:var\(--paper\)!important;color:var\(--ink\)!important/.test(css),'banner uses theme paper/ink, not fixed light background');
+assert.ok(!css.includes('background:rgba(251,250,246,.97)!important'),'fixed light banner background removed');
+// 5. No banner/card pairs a fixed light background with palette text
+assert.ok(!/\.tutorialPanel\{[^}]*rgba\(251,250,246/.test(css),'tutorial panel follows palette');
+assert.ok(!/\.boardCoachCard\{[^}]*rgba\(247,247,244/.test(css),'coach card follows palette');
+assert.ok(css.includes('body.infinitePalette .modal')&&css.includes('body.ouroborosPalette .toast'),'dark palettes cover modal/toast');
 console.log('ui-polish ok');
