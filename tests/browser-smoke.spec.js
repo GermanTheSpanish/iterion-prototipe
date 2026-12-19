@@ -215,7 +215,7 @@ test('Two phase taps skip Cascade then Summary while gameplay controls stay iner
   const toolDuring=await page.evaluate(()=>({extra:window.__frictionGame.state().extraPlacements,coins:window.__frictionGame.state().coins,events:window.__frictionGame.state().events.length}));
   expect(toolDuring).toEqual(toolBefore);await expect(page.locator('#overlay')).not.toHaveClass(/show/);
   await page.waitForFunction(()=>!window.__monoidCascade?.active,{timeout:5000});await expect(page.locator('#overlay')).not.toHaveClass(/show/);
-  await expect(page.locator('#overlayTitle')).toHaveText('ROUND COMPLETE',{timeout:2500});await expect(page.locator('.scoreTrace')).toBeVisible();const traceText=await page.locator('.scoreTraceLines').innerText();expect(traceText).toContain('SPLIT');expect(traceText).toContain('MAIN A');expect(traceText).toContain('MAIN B');expect(traceText).not.toMatch(/MAIN [A-Z]+\.[A-Z]+/);
+  await expect(page.locator('#overlayTitle')).toHaveText('ROUND COMPLETE',{timeout:2500});await expect(page.locator('.scoreTrace')).toHaveCount(0);await page.getByRole('button',{name:/SIGNAL TREE/}).click();const treeText=await page.locator('.chainTree').innerText();expect(treeText).toContain('SPLIT');expect(treeText).toContain('SCORE 94');
   const after=await page.evaluate(()=>({score:window.__frictionGame.state().score,turn:window.__frictionGame.state().turn,resolutions:window.__frictionGame.state().events.filter(e=>e.type==='signal-resolution').length,perf:window.__monoidPerformance.at(-1)}));
   expect(after.score).toBe(94);expect(after.turn).toBe(4);expect(after.resolutions).toBe(1);expect(after.perf.skip).toBe('cascade+summary')
 });
