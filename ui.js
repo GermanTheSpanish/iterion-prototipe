@@ -570,7 +570,8 @@
     if(!lastChain?.events?.length)return'';
     const pieces=new Map(GAME.state().pieces.map(pc=>[pc.id,pc]));
     const tileLabel=id=>{const t=pieces.get(id)?.tile;return t?`${t.a}|${t.b}`:'?|?'};
-    const node=(id,label,cls='')=>`<div class="chainNode ${cls}"><span class="chainTile">${escapeHtml(tileLabel(id))}</span>${label?`<span class="chainOp">${escapeHtml(label)}</span>`:''}</div>`;
+    const modMarks=id=>{const t=pieces.get(id)?.tile;if(!t)return'';return tileView(t).modifiers.map(m=>`<span class="chainModMark" title="${escapeHtml(m.label)}" aria-label="mod ${escapeHtml(m.label)}">${escapeHtml(m.label)}</span>`).join('')};
+    const node=(id,label,cls='')=>`<div class="chainNode ${cls}"><span class="chainTile">${escapeHtml(tileLabel(id))}</span>${modMarks(id)}${label?`<span class="chainOp">${escapeHtml(label)}</span>`:''}</div>`;
     const edge=(label='',cls='')=>`<div class="chainEdge ${cls}">${label?`<span>${escapeHtml(label)}</span>`:''}</div>`;
     function sequence(events){
       const items=[];
@@ -605,16 +606,33 @@
     const caption=`CHAIN · ${tiles} TILES${forks?` · ${forks} SPLIT${forks>1?'S':''}`:''}${teles?` · ${teles} TELEPORT${teles>1?'S':''}`:''}`;
     const echo=plan.echo.length?`<div class="chainSplit">ECHO</div>${sequence(plan.echo)}`:'';
     const final=lastScoreTrace?`<div class="chainConverge"></div><div class="chainNode chainFinal">SCORE ${escapeHtml(compact(lastScoreTrace.finalOutput))}</div>`:'';
-    return `<section class="chainMap" aria-label="Chain map" hidden><div class="chainMapHeading">${caption}</div><div class="chainTree">${sequence(plan.main)}${echo}${final}</div></section>`;
+    return `<section class="chainMap" aria-label="Signal tree" hidden><div class="chainMapHeading">${caption}</div><div class="chainZoomBar"><button type="button" class="chainZoomBtn" data-zoom="out" aria-label="Zoom out">−</button><button type="button" class="chainZoomBtn" data-zoom="fit" aria-label="Fit signal tree">FIT</button><button type="button" class="chainZoomBtn" data-zoom="in" aria-label="Zoom in">+</button></div><div class="chainViewport"><div class="chainTree">${sequence(plan.main)}${echo}${final}</div></div></section>`;
   }
   function chainMapButtonHtml(){
     if(!lastChain?.events?.length)return'';
-    return `<button type="button" class="chainMapButton" aria-expanded="false">CHAIN MAP</button>${chainTreeHtml()}`;
+    return `<button type="button" class="chainMapButton" aria-expanded="false">SIGNAL TREE</button>${chainTreeHtml()}`;
   }
   function bindChainMapButton(){
     const btn=overlayBody.querySelector('.chainMapButton'),map=overlayBody.querySelector('.chainMap');
     if(!btn||!map)return;
-    btn.onclick=()=>{map.hidden=!map.hidden;btn.setAttribute('aria-expanded',String(!map.hidden));btn.textContent=map.hidden?'CHAIN MAP':'HIDE CHAIN MAP'};
+    btn.onclick=()=>{map.hidden=!map.hidden;btn.setAttribute('aria-expanded',String(!map.hidden));btn.textContent=map.hidden?'SIGNAL TREE':'HIDE SIGNAL TREE';if(!map.hidden)bindSignalTreeZoom(map)};
+  }
+  function bindSignalTreeZoom(map){
+    if(map.dataset.zoomBound)return;map.dataset.zoomBound='1';
+    const view=map.querySelector('.chainViewport'),tree=map.querySelector('.chainTree');if(!view||!tree)return;
+    let scale=1,tx=0,ty=0;const pointers=new Map();let pinchDist=0,panStart=null;
+    const clampScale=v=>Math.min(2.5,Math.max(.3,v));
+    const apply=()=>{tree.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`};
+    const fit=()=>{const vw=view.clientWidth,vh=view.clientHeight,tw=tree.scrollWidth,th=tree.scrollHeight;if(!tw||!th)return;scale=clampScale(Math.min(vw/tw,vh/th,1));tx=(vw-tw*scale)/2;ty=Math.max(0,(vh-th*scale)/2);apply()};
+    map.querySelectorAll('.chainZoomBtn').forEach(b=>b.onclick=e=>{e.stopPropagation();const z=b.dataset.zoom;if(z==='fit')fit();else{scale=clampScale(scale*(z==='in'?1.25:.8));apply()}});
+    view.addEventListener('pointerdown',e=>{view.setPointerCapture?.(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){const [a,b]=[...pointers.values()];pinchDist=Math.hypot(a.x-b.x,a.y-b.y)}else panStart={x:e.clientX-tx,y:e.clientY-ty}});
+    view.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(pointers.size===2){const [a,b]=[...pointers.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinchDist>0)scale=clampScale(scale*d/pinchDist);pinchDist=d;apply()}
+      else if(panStart){tx=e.clientX-panStart.x;ty=e.clientY-panStart.y;apply()}});
+    const end=e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinchDist=0;if(!pointers.size)panStart=null};
+    view.addEventListener('pointerup',end);view.addEventListener('pointercancel',end);
+    view.addEventListener('wheel',e=>{e.preventDefault();scale=clampScale(scale*(e.deltaY<0?1.1:.9));apply()},{passive:false});
+    fit();
   }
   function finishRoundAdvanceAnimation(){
     const animations=modalEl.getAnimations?.({subtree:true})?.filter(animation=>animation.playState==='running')||[];

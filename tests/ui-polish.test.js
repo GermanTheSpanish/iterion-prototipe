@@ -9,7 +9,10 @@ assert.ok(Math.max(...delays)+dur<1,`entry reveal too slow: ${Math.max(...delays
 // 2. Chain map in round complete
 const ui=read('ui.js');const cssEarly=read('ui-theme.css');
 assert.ok(ui.includes('function chainTreeHtml()'),'chain tree builder exists');
-assert.ok(ui.includes('CHAIN MAP'),'chain map button exists');
+assert.ok(ui.includes('SIGNAL TREE'),'signal tree button exists');
+assert.ok(!ui.includes('CHAIN MAP'),'old chain map name removed');
+assert.ok(ui.includes('bindSignalTreeZoom')&&ui.includes('data-zoom="fit"'),'signal tree zoom/pan/fit exists');
+assert.ok(ui.includes('chainModMark'),'mod marks on signal tree nodes');
 assert.ok(!ui.includes('chainMapSvg'),'spatial map removed');
 assert.ok(ui.includes('lastChain={events:sim.events'),'chain captured from sim events');
 assert.ok(ui.includes('signal-fork'),'bifurcations marked');
