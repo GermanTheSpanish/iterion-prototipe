@@ -29,6 +29,8 @@ const fs=require('fs');
  assert.match(runtime,/createProceduralMachine/);
  assert.match(runtime,/procedural\.signal\(detail\)/);
  assert.match(runtime,/procedural\.object\('placement'\)/);
+ assert.match(runtime,/if\(!available\(\)\.has\('F'\)\)\{/,'procedural only without stems/pack');
+ assert.match(runtime,/if\(armed\)proceduralToggle\.checked=false/,'selecting stems disables procedural');
  // Machine object shape without a real AudioContext.
  const machine=createProceduralMachine({activateAudio(){throw new Error('no ctx in test')}});
  assert.strictEqual(machine.isRunning(),false);

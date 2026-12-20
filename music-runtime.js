@@ -9,8 +9,8 @@ import {createPressurePercussion} from './music-percussion.js';
 import {describePressure,isTargetReached} from './music-director.js';
 import {createRewardLadder,REWARD_PRESET} from './music-reward.js';
 import {createProceduralMachine} from './music-procedural.js';
-import {AUDIO_PRESET_STORAGE,normalizeAudioPreset,audioDbGain} from './audio-preset.js?v=20261219.7';
-import {loadAudioPack,saveAudioPack,deleteAudioPack} from './audio-pack.js?v=20261219.7';
+import {AUDIO_PRESET_STORAGE,normalizeAudioPreset,audioDbGain} from './audio-preset.js?v=20261219.8';
+import {loadAudioPack,saveAudioPack,deleteAudioPack} from './audio-pack.js?v=20261219.8';
 
 function installMusic(){
  const menu=document.getElementById('gameMenu');
@@ -85,7 +85,7 @@ function installMusic(){
   try{
    const stored=await loadAudioPack();
    if(!stored||selectedByUser)return;
-   player.setPack(stored);packReady=true;armed=true;
+   player.setPack(stored);packReady=true;armed=true;proceduralToggle.checked=false;
    void player.prepare().then(ok=>diagnostic('music-pack-prepared',{ready:ok}));
    show('PRIVATE PACK READY · '+stored.ids.join(', ')+' · '+stored.manifest.segmentCount+' segments · starts on first tile');
    diagnostic('music-pack-restored',{loaded:stored.ids,segments:stored.manifest.segmentCount});
@@ -99,7 +99,7 @@ function installMusic(){
   selectedByUser=true;stop();show('Validating private audio pack…');
   try{
    const pack=await saveAudioPack(file);
-   player.setPack(pack);packReady=true;armed=true;
+   player.setPack(pack);packReady=true;armed=true;proceduralToggle.checked=false;
    void player.prepare().then(ok=>diagnostic('music-pack-prepared',{ready:ok}));
    // Best-effort protection against storage eviction; not guaranteed on iOS.
    const persisted=await navigator.storage?.persist?.().catch(()=>false);
@@ -119,7 +119,7 @@ function installMusic(){
    found.set(id,file);
   }
   for(const {id} of STEMS)player.setFile(id,found.get(id)||null);
-  armed=available().has('F');
+  armed=available().has('F');if(armed)proceduralToggle.checked=false;
   const present=player.loaded(),missing=STEMS.filter(s=>!present.includes(s.id)).map(s=>s.id);
   show(present.length+'/6 stems · '+(present.join(', ')||'none')+
    (missing.length?' · missing '+missing.join(', '):'')+
@@ -132,9 +132,10 @@ function installMusic(){
   if(startPending||enabled&&player.isPlaying())return;
   if(!(current()?.pieces||[]).length){show('ARMED · Music and drums begin with the first placed tile.');return}
   if(flow()!=='game'){show('Start a run before playing music.');return}
-  if(proceduralToggle.checked||!available().has('F')){
-   // Procedural is the default sound: a tester hears the machine with
-   // nothing downloaded. Uncheck PROCEDURAL for Space Drift stems A/B.
+  if(!available().has('F')){
+   // Procedural is the default only without stems/pack: a tester hears
+   // the machine with nothing downloaded. Selected stems/pack mandate
+   // the Space Drift route (percussion, transport pause, tempo).
    try{armed=true;enabled=true;update(true);procedural.start();
     diagnostic('music-started',{mode:'procedural',volume:Number(volume.value)/100});
     update(true);return}catch(error){stop('Music unavailable: '+String(error?.message||error));return}
