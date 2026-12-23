@@ -1128,7 +1128,7 @@
       if(cascadeControl.skipSummary)break;
       setCascadeHighlight(item.pieceIds||[],item.pieceIds||[]);await cascadeWait(resolveMs,'summary');if(cascadeControl.skipSummary)break;
       const nextRunning=running+(Number(item.output)||0),crossesTarget=running<target&&nextRunning>=target,duration=crossesTarget?targetSettleMs:settleItemMs;
-      el.classList.add('cascadeToScore');note.textContent=`${item.label} · +${compact(item.output)}`;
+      el.classList.add('cascadeToScore');note.textContent=`${item.label} · +${compact(item.output)}`;emitMachineAudio('cue',{kind:'segment',multiplier:Math.max(1,(Number(item.output)||0)/Math.max(1,Math.abs(baseOutput)/Math.max(1,items.length))),label:item.label});
       if(polish?.tweenScore)polish.tweenScore(nextRunning,duration);else scoreEl.textContent=V.scoreDisplay(nextRunning,target).score;
       running=nextRunning;await cascadeWait(duration,'summary');el.remove()
     }
@@ -1137,7 +1137,7 @@
       for(const el of cards)el?.remove();running=base;polish?.snapScore?.(base);if(!polish?.snapScore)scoreEl.textContent=V.scoreDisplay(base,target).score;setCascadeHighlight(allPieceIds,allPieceIds)
     }else if(Math.abs(running-base)>tolerance){polish?.snapScore?.(base);if(!polish?.snapScore)scoreEl.textContent=V.scoreDisplay(base,target).score;running=base}
     const resolved=Number(finalOutput);if(Number.isFinite(resolved)&&Math.abs(resolved-base)>tolerance){
-      const ratio=base?resolved/base:1;note.textContent=`CIRCUIT ×${compact(ratio)}`;
+      const ratio=base?resolved/base:1;note.textContent=`CIRCUIT ×${compact(ratio)}`;emitMachineAudio('cue',{kind:'segment',multiplier:Math.max(1,ratio),label:'CIRCUIT'});
       if(cascadeControl.skipSummary){polish?.snapScore?.(resolved);if(!polish?.snapScore)scoreEl.textContent=V.scoreDisplay(resolved,target).score}
       else{setCascadeHighlight(allPieceIds,allPieceIds);if(polish?.tweenScore)polish.tweenScore(resolved,resonanceSettleMs);else scoreEl.textContent=V.scoreDisplay(resolved,target).score;await cascadeWait(resonanceSettleMs,'summary')}
     }
