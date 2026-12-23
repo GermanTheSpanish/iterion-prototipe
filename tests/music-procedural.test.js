@@ -1,29 +1,58 @@
 const assert=require('assert');
 const fs=require('fs');
 (async()=>{
- const {PROCEDURAL_PRESET,proceduralPlan,createProceduralMachine}=await import('../music-procedural.js');
- // Layers present, no assets: preset is pure synthesis parameters.
+ const {PROCEDURAL_PRESET,proceduralPlan,cascadeVoice,createProceduralMachine}=await import('../music-procedural.js');
+ // Sonic space layers, no assets: preset is pure synthesis parameters.
  assert.strictEqual(PROCEDURAL_PRESET.bpm,80);
- for(const layer of['world','drums','pads','poly','signal','objects'])
+ for(const layer of['drone','granular','marbles','heart','cascade','hangar'])
   assert.ok(PROCEDURAL_PRESET[layer],layer+' layer preset');
- assert.ok(PROCEDURAL_PRESET.harmonies.length>=2,'harmony families');
+ assert.ok(!PROCEDURAL_PRESET.pads&&!PROCEDURAL_PRESET.poly&&!PROCEDURAL_PRESET.harmonies,'generative melody removed');
+ // Germán's exact mixer preset, 23 Dec 2026.
+ assert.deepStrictEqual({...PROCEDURAL_PRESET.mix},
+  {master:47,drone:33,granular:30,marbles:40,heart:47,cascade:100,hangar:100});
+ // Grain attacks softened: fast attacks read as clicks.
+ assert.ok(PROCEDURAL_PRESET.granular.attack>=0.015&&PROCEDURAL_PRESET.marbles.attack>=0.015,'softened grain attacks');
+ assert.ok(PROCEDURAL_PRESET.cascade.attack>=0.015,'softened cascade attack');
+ // No highs: drone/granular/cascade registers stay grave.
+ assert.ok(Math.max(...PROCEDURAL_PRESET.drone.frequencies)<=98,'drone grave');
+ assert.ok(Math.max(...PROCEDURAL_PRESET.cascade.scale)<=220,'cascade grave');
+ assert.ok(Math.max(...PROCEDURAL_PRESET.cascade.powerScale)<Math.max(...PROCEDURAL_PRESET.cascade.scale),'power scale lower');
+ assert.deepStrictEqual([...PROCEDURAL_PRESET.cascade.partials],[1,2.76,5.40]);
+ assert.deepStrictEqual([...PROCEDURAL_PRESET.cascade.powerPartials],[1,2,3.02]);
  const src=fs.readFileSync('music-procedural.js','utf8');
  assert.ok(!/\.wav|\.m4a|monoidpack|fetch\(|AudioBuffer.*decode/i.test(src),'no assets or downloads');
- // Topology changes musical parameters.
+ assert.match(src,/createConvolver/,'generated hangar convolution');
+ // Topology modulates the space, never pitch choice.
  const line=proceduralPlan({tiles:6,junctions:0,turns:0,cycles:0},'line');
- const winding=proceduralPlan({tiles:6,junctions:0,turns:4,cycles:0},'winding');
  const branch=proceduralPlan({tiles:10,junctions:3,turns:1,cycles:0},'branch');
  const circuit=proceduralPlan({tiles:10,junctions:1,turns:1,cycles:2},'circuit');
- assert.ok(winding.polyDensity>line.polyDensity,'turns raise serpentine density');
- assert.ok(branch.polyVoices>line.polyVoices,'junctions split voices');
- assert.ok(circuit.corrupt>0&&line.corrupt===0,'circuits corrupt timbre');
- assert.ok(branch.drums>line.drums,'bigger machine, stronger heart');
- // Drums from the first tile; machine never ducked to zero.
- assert.ok(proceduralPlan({tiles:1},'line').drums>0,'drums from first tile');
+ assert.ok(branch.width>line.width,'junctions widen the space');
+ assert.ok(circuit.darkness>0&&line.darkness===0,'circuits darken the space');
+ assert.ok(branch.heart>line.heart,'bigger machine, stronger heart');
+ assert.ok(proceduralPlan({tiles:1},'line').heart>0,'heart from first tile');
+ assert.ok(proceduralPlan({tiles:1},'line').drone>0,'bed never zero');
  for(const mode of['game','cascade','shop','menu'])
   assert.ok(PROCEDURAL_PRESET.duck[mode]>0,mode+' never mutes the machine');
  assert.ok(PROCEDURAL_PRESET.duck.cascade<1,'cascade loses presence');
- // Runtime wiring: PROCEDURAL toggle default on, A/B against Space Drift.
+ // Cascade voice rules.
+ const base=cascadeVoice({pip:6,op:'add',digits:1});
+ const south=cascadeVoice({pip:6,op:'add',digits:1,y:0.9});
+ assert.ok(Math.abs(south.frequency/base.frequency-2)<1e-9,'south half octave up');
+ const huge=cascadeVoice({pip:6,op:'add',digits:30});
+ assert.ok(huge.frequency<base.frequency,'magnitude weighs down');
+ const mult=cascadeVoice({pip:3,op:'multiply'});
+ const add=cascadeVoice({pip:3,op:'add'});
+ assert.ok(mult.brightness>add.brightness&&mult.decay>add.decay,'multiply articulates brighter/longer');
+ const repeat=cascadeVoice({pip:3,op:'add'},3);
+ assert.ok(repeat.gain<add.gain,'repetition fades');
+ const power=cascadeVoice({pip:6,power:2});
+ assert.ok(power.power&&power.frequency<base.frequency,'power deck other scale');
+ assert.deepStrictEqual([...power.partials],[1,2,3.02]);
+ const rebound=cascadeVoice({pip:2,reverse:true});
+ assert.ok(rebound.reverse&&rebound.decay>add.decay,'rebound swells');
+ assert.strictEqual(cascadeVoice({pip:9}).pip,6,'pip clamped');
+ // Runtime wiring: PROCEDURAL toggle default on, A/B against Space Drift,
+ // stems/pack mandate over procedural (fix #208 preserved).
  const runtime=fs.readFileSync('music-runtime.js','utf8');
  assert.match(runtime,/id="musicProcedural" checked> PROCEDURAL/);
  assert.match(runtime,/createProceduralMachine/);
@@ -31,9 +60,14 @@ const fs=require('fs');
  assert.match(runtime,/procedural\.object\('placement'\)/);
  assert.match(runtime,/if\(!available\(\)\.has\('F'\)\)\{/,'procedural only without stems/pack');
  assert.match(runtime,/if\(armed\)proceduralToggle\.checked=false/,'selecting stems disables procedural');
+ // UI enriches cascade detail with spatial/operation data.
+ const ui=fs.readFileSync('ui.js','utf8');
+ assert.match(ui,/op:e\.op\|\|null/,'operation in cue detail');
+ assert.match(ui,/wall:1-Math\.min/,'wall distance in cue detail');
  // Machine object shape without a real AudioContext.
  const machine=createProceduralMachine({activateAudio(){throw new Error('no ctx in test')}});
  assert.strictEqual(machine.isRunning(),false);
- assert.deepStrictEqual(machine.snapshot().layers,['WORLD','MACHINE','SIGNAL','OBJECTS']);
+ assert.deepStrictEqual(machine.snapshot().layers,['DRONE','GRANULAR','MARBLES','HEART','CASCADE','HANGAR']);
+ assert.strictEqual(machine.snapshot().mix.cascade,100);
  console.log('music-procedural ok');
 })().catch(error=>{console.error(error);process.exit(1)});

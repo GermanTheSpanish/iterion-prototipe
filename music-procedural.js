@@ -1,34 +1,47 @@
-// Procedural machine music: the machine synthesises its own sound.
-// No assets, no stems, no downloads. Presentation/audio only: this module
-// observes topology and cascade events, it never mutates gameplay state,
-// scoring, routing or the seeded RNG (its own noise/pattern state is local).
+// Procedural sonic space: the machine is the base, the cascade is the
+// musical element. No assets, no stems, no downloads. Presentation/audio
+// only: this module observes topology and cascade events, it never mutates
+// gameplay state, scoring, routing or the seeded RNG (its own grain/pattern
+// state is local and seeded).
 //
-// Designed by exclusion (Germán's audio brief): no generic sci-fi bleeps,
-// no arcade, no continuous cinematic intensity, no over-present notes, no
-// jackpot. Physical timbres only — membrane, relay, metal, air — low/mid
-// registers, low density, silence and space. The machine never stops
-// during a cascade; it only loses presence (ducking, never mute).
+// Approved direction (Germán, 23 Dec 2026, iterated by ear in chat):
+// not a melody but a continuous sonic space that events excite. Granular
+// cloud + rolling marbles over a deep mechanical heart in a huge empty
+// hangar. No highs, no glass, no random melody, no generic bleeps.
+// The machine never stops during a cascade; it only loses presence
+// (ducking, never mute). Grain attacks are softened (15-25 ms minimum):
+// fast grain attacks read as clicks even with no waveform discontinuity.
+//
+// Mix levels are Germán's exact mixer preset of 23 Dec 2026, stored 0-100
+// as he set them and mapped to gain by level/100 in each layer (documented
+// per layer below). In that preset drone/granular/marbles/heart/hangar had
+// solo=true and cascade solo=false; that was the listening state of the
+// base, not a cascade mute, so cascade plays at its set volume 100.
 export const PROCEDURAL_PRESET=Object.freeze({
  bpm:80,
- master:0.5,
- world:{level:0.05,filterHz:220,resonanceHz:55},
- drums:{kick:0.5,relay:0.16,pulse:0.10},
- pads:{level:0.10,detuneCents:7,attack:2.4,release:3.2,barsPerChord:8},
- poly:{level:0.07,maxVoices:3},
- signal:{level:0.20,minIntervalMs:70,maxVoices:6},
- objects:{level:0.16},
- duck:{game:1,cascade:0.4,shop:0.55,menu:0.12},
- // Harmony families from the Space Drift spectral analysis (provisional,
- // listening approval pending): C/G emphasis and Bb/F movement.
- harmonies:Object.freeze([
-  Object.freeze({name:'C/G',pad:[48,55,60,64],poly:[60,62,64,67,69]}),
-  Object.freeze({name:'Bb/F',pad:[46,53,58,62],poly:[58,60,62,65,67]}),
-  Object.freeze({name:'F/Bb',pad:[41,48,53,57],poly:[53,55,57,60,62]})
- ])
+ // Mixer preset (0-100). Gain mapping: linear level/100, then a fixed
+ // per-layer trim so 100 stays below clipping when layers sum.
+ mix:Object.freeze({master:47,drone:33,granular:30,marbles:40,heart:47,cascade:100,hangar:100}),
+ drone:{frequencies:Object.freeze([49,73.42,98]),lfoHz:0.04,filterHz:420,trim:0.30},
+ granular:{tones:Object.freeze([98,130.81,164.81,196]),grainMin:0.25,grainMax:0.7,
+  attack:0.02,intervalMs:140,trim:0.16,maxVoices:14},
+ marbles:{tones:Object.freeze([392,466.16,523.25,587.33]),grainMin:0.08,grainMax:0.3,
+  attack:0.02,intervalMs:90,trim:0.05,maxVoices:10,filterHz:1400},
+ heart:{fromHz:86,toHz:34,decay:1.1,trim:0.55},
+ cascade:{scale:Object.freeze([98,110,130.81,146.83,164.81,196,220]),
+  // Extra decks / POWER tiles: lower scale, harmonic partials, other material.
+  powerScale:Object.freeze([73.42,87.31,98,116.54,130.81,146.83,174.61]),
+  partials:Object.freeze([1,2.76,5.40]),powerPartials:Object.freeze([1,2,3.02]),
+  attack:0.018,trim:0.20,minIntervalMs:55,maxVoices:10,repeatDecay:0.75},
+ hangar:{seconds:4.5,decay:2.6,tailFilterHz:900,trim:0.85},
+ objects:{level:0.10},
+ duck:{game:1,cascade:0.55,shop:0.6,menu:0.15}
 });
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-const midiHz=m=>440*Math.pow(2,(m-69)/12);
-// Pure plan: topology scene -> musical parameters. Deterministic, testable.
+const levelGain=(level,trim)=>(clamp(Number(level)||0,0,100)/100)*trim;
+// Pure plan: topology scene -> sonic-space parameters. Deterministic.
+// Topology modulates presence/density of the space, never pitch choice:
+// the cascade carries pitch, the machine carries texture.
 export function proceduralPlan(topology={},scene='line'){
  const tiles=Math.max(0,Number(topology.tiles)||0);
  const junctions=Math.max(0,Number(topology.junctions)||0);
@@ -37,27 +50,53 @@ export function proceduralPlan(topology={},scene='line'){
  const size=clamp((tiles-1)/18,0,1);
  return Object.freeze({
   scene,tiles,size,
-  // Drums are the heart from the first tile; never zero while running.
-  drums:tiles>=1?0.55+0.45*size:0,
-  world:0.35+0.65*size,
-  pads:tiles>=2?0.3+0.7*size:0,
-  // Straight = calm line, winding = serpentine, branch = splitting
-  // voices, circuit = corrupted timbre (detune + soft saturation).
-  polyDensity:scene==='branch'?clamp(0.35+junctions*0.12,0,0.9)
-   :scene==='winding'?clamp(0.3+turns*0.08,0,0.8)
-   :scene==='circuit'?0.45:0.22,
-  polyVoices:scene==='branch'?Math.min(3,1+junctions):1,
-  corrupt:scene==='circuit'?clamp(0.3+cycles*0.2,0,1):0,
-  register:scene==='circuit'?-2:scene==='winding'?2:0
+  // Heart from the first tile; never zero while running.
+  heart:tiles>=1?0.55+0.45*size:0,
+  // The bed never reaches zero once the machine exists.
+  drone:tiles>=1?0.5+0.5*size:0.25,
+  granular:tiles>=2?0.35+0.65*size:0,
+  marbles:tiles>=2?clamp(0.3+0.5*size+junctions*0.05,0,1):0,
+  // Branching widens the space; circuits darken it (more hangar, less dry).
+  width:scene==='branch'?clamp(0.4+junctions*0.15,0,1):0.3,
+  darkness:scene==='circuit'?clamp(0.3+cycles*0.2,0,1):scene==='winding'?clamp(0.15+turns*0.05,0,0.7):0
  });
 }
+// Pure cascade voice plan: one signal event -> pitch/articulation/gain.
+// Exported for tests; deterministic given the repeat count.
+export function cascadeVoice(detail={},repeats=0,preset=PROCEDURAL_PRESET){
+ const pip=clamp(Math.floor(Number(detail.pip)||0),0,6);
+ const power=Number(detail.power)>1||detail.power===true;
+ const scale=power?preset.cascade.powerScale:preset.cascade.scale;
+ let frequency=scale[pip];
+ // South half of the board sounds an octave up; north stays grave.
+ if(Number(detail.y)>0.5)frequency*=2;
+ // Magnitude weighs: huge numbers sound lower, up to half an octave.
+ const digits=clamp(Math.floor(Number(detail.digits)||1),1,30);
+ frequency*=Math.pow(2,-digits/60);
+ const op=String(detail.op||'');
+ const reverse=!!detail.reverse||op==='rebound';
+ let gain=levelGain(preset.mix.cascade,preset.cascade.trim)
+  *Math.pow(preset.cascade.repeatDecay,Math.max(0,repeats));
+ let brightness=0.4,decay=0.45;
+ if(op==='multiply'){brightness=0.55;decay=0.6;gain*=1.15}
+ else if(op==='add'){brightness=0.3;decay=0.38}
+ if(Number(detail.mod)>1){gain*=1.3;brightness=Math.max(brightness,0.6)}
+ if(reverse)decay=0.8; // swell articulation, direction reversal
+ return Object.freeze({pip,power,frequency,pan:clamp(Number(detail.pan)||0,-0.7,0.7),
+  // Distance to the nearest wall: 1 at the wall (more reflection), 0 centre.
+  wall:clamp(Number(detail.wall)||0,0,1),gain,brightness,decay,reverse,
+  partials:power?preset.cascade.powerPartials:preset.cascade.partials});
+}
 export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
- let ctx=null,out=null,timer=null,origin=0,nextStep=0,plan=proceduralPlan({},'line');
- let duck=1,running=false,noiseBuffer=null,padNodes=[],chordIndex=-1;
- let lastSignalAt=0,signalVoices=0,hits=0,notes=0,seed=0x51ab3;
+ let ctx=null,out=null,wet=null,timer=null,origin=0,nextBeat=0;
+ let plan=proceduralPlan({},'line');
+ let duck=1,running=false,noiseBuffer=null,droneNodes=[];
+ let lastSignalAt=0,signalVoices=0,granularVoices=0,marbleVoices=0;
+ let hits=0,grains=0,notes=0,seed=0x51ab3;
+ const repeats=new Map();
  const sources=new Set();
  const rnd=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)/4294967296};
- function noise(ctx){
+ function noise(){
   if(noiseBuffer)return noiseBuffer;
   noiseBuffer=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);
   const pcm=noiseBuffer.getChannelData(0);let last=0,s=0x9e3779b9;
@@ -65,160 +104,202 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
    const white=(s>>>0)/2147483648-1;last=(last+0.02*white)/1.02;pcm[i]=last*3.2;}
   return noiseBuffer;
  }
+ // Generated hangar impulse: decaying noise, darkened inside the impulse.
+ // No asset, generated once per start.
+ function hangarImpulse(){
+  const length=Math.floor(ctx.sampleRate*preset.hangar.seconds);
+  const buffer=ctx.createBuffer(2,length,ctx.sampleRate);
+  let s=0x2545f491;
+  for(let channel=0;channel<2;channel++){
+   const pcm=buffer.getChannelData(channel);let last=0;
+   for(let i=0;i<length;i++){s^=s<<13;s^=s>>>17;s^=s<<5;
+    const white=(s>>>0)/2147483648-1;
+    last+=0.18*(white-last);
+    pcm[i]=last*Math.pow(1-i/length,preset.hangar.decay)*2.4;}
+  }
+  return buffer;
+ }
+ function track(node){sources.add(node);node.onended=()=>{sources.delete(node);try{node.disconnect()}catch{}};return node}
  function env(at,peak,attack,decay,destination){
   const gain=ctx.createGain();
   gain.gain.setValueAtTime(0,at);
   gain.gain.linearRampToValueAtTime(Math.max(0.0001,peak),at+attack);
   gain.gain.exponentialRampToValueAtTime(0.00012,at+attack+decay);
-  gain.gain.linearRampToValueAtTime(0,at+attack+decay+0.01);
+  gain.gain.linearRampToValueAtTime(0,at+attack+decay+0.02);
   gain.connect(destination||out);return gain;
  }
- function track(node){sources.add(node);node.onended=()=>{sources.delete(node);try{node.disconnect()}catch{}};return node}
- function kick(at,velocity){
-  const osc=track(ctx.createOscillator());
-  osc.type='sine';
-  osc.frequency.setValueAtTime(118,at);
-  osc.frequency.exponentialRampToValueAtTime(46,at+0.11);
-  osc.connect(env(at,preset.drums.kick*velocity*plan.drums*duck,0.004,0.22));
-  osc.start(at);osc.stop(at+0.26);hits++;
+ function panNode(pan,destination){
+  if(!ctx.createStereoPanner)return destination;
+  const p=ctx.createStereoPanner();p.pan.value=clamp(pan,-0.85,0.85);
+  p.connect(destination);return p;
  }
- function relay(at,velocity,pan=0){
-  const src=track(ctx.createBufferSource());src.buffer=noise(ctx);
-  const filter=ctx.createBiquadFilter();filter.type='bandpass';
-  filter.frequency.value=2600;filter.Q.value=6;
-  let dest=env(at,preset.drums.relay*velocity*duck,0.002,0.035);
-  if(ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=pan;p.connect(dest);dest=p}
-  src.connect(filter);filter.connect(dest);
-  src.start(at,rnd()*1.5);src.stop(at+0.06);hits++;
+ function heartBeat(at,velocity){
+  const osc=track(ctx.createOscillator());osc.type='sine';
+  osc.frequency.setValueAtTime(preset.heart.fromHz,at);
+  osc.frequency.exponentialRampToValueAtTime(preset.heart.toHz,at+0.14);
+  const peak=levelGain(preset.mix.heart,preset.heart.trim)*velocity*plan.heart*duck;
+  osc.connect(env(at,peak,0.012,preset.heart.decay));
+  osc.connect(env(at,peak*0.35,0.012,preset.heart.decay,wet));
+  osc.start(at);osc.stop(at+preset.heart.decay+0.1);hits++;
  }
- function pulse(at){
-  const osc=track(ctx.createOscillator());osc.type='triangle';osc.frequency.value=55;
-  osc.connect(env(at,preset.drums.pulse*plan.drums*duck,0.01,0.3));
-  osc.start(at);osc.stop(at+0.34);
+ function grain(layer,at){
+  const cfg=preset[layer];
+  const voices=layer==='granular'?granularVoices:marbleVoices;
+  if(voices>=cfg.maxVoices)return;
+  if(layer==='granular')granularVoices++;else marbleVoices++;
+  const length=cfg.grainMin+rnd()*(cfg.grainMax-cfg.grainMin);
+  const tone=cfg.tones[Math.floor(rnd()*cfg.tones.length)];
+  const osc=track(ctx.createOscillator());osc.type='sine';osc.frequency.value=tone;
+  const filter=ctx.createBiquadFilter();filter.type='lowpass';
+  filter.frequency.value=layer==='marbles'?cfg.filterHz:900;
+  const presence=layer==='granular'?plan.granular:plan.marbles;
+  const peak=levelGain(preset.mix[layer],cfg.trim)*presence*duck*(0.6+rnd()*0.7);
+  // Hann-like window: softened attack, symmetric release. No click.
+  const gain=ctx.createGain();
+  gain.gain.setValueAtTime(0,at);
+  gain.gain.linearRampToValueAtTime(Math.max(0.0001,peak),at+Math.max(cfg.attack,length*0.35));
+  gain.gain.linearRampToValueAtTime(0,at+length);
+  const dest=panNode((rnd()*2-1)*plan.width,gain);
+  osc.connect(filter);filter.connect(dest);
+  const wetGain=ctx.createGain();wetGain.gain.value=0.5;
+  gain.connect(out);gain.connect(wetGain);wetGain.connect(wet);
+  osc.start(at);osc.stop(at+length+0.05);grains++;
+  setTimeout(()=>{if(layer==='granular')granularVoices=Math.max(0,granularVoices-1);
+   else marbleVoices=Math.max(0,marbleVoices-1)},length*1000+60);
  }
- function startWorld(){
-  const src=track(ctx.createBufferSource());src.buffer=noise(ctx);src.loop=true;
-  const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=preset.world.filterHz;
-  const gain=ctx.createGain();gain.gain.value=preset.world.level*plan.world;
-  src.connect(filter);filter.connect(gain);gain.connect(out);src.start();
-  const res=track(ctx.createOscillator());res.type='sine';res.frequency.value=preset.world.resonanceHz;
-  const rg=ctx.createGain();rg.gain.value=preset.world.level*0.35;
-  res.connect(rg);rg.connect(out);res.start();
-  padNodes.push({worldGain:gain});
+ function startDrone(){
+  const filter=ctx.createBiquadFilter();filter.type='lowpass';
+  filter.frequency.value=preset.drone.filterHz;
+  const gain=ctx.createGain();
+  gain.gain.value=levelGain(preset.mix.drone,preset.drone.trim)*plan.drone;
+  filter.connect(gain);gain.connect(out);
+  const wetGain=ctx.createGain();wetGain.gain.value=0.4;
+  gain.connect(wetGain);wetGain.connect(wet);
+  droneNodes.push({gain});
+  preset.drone.frequencies.forEach((frequency,i)=>{
+   const osc=track(ctx.createOscillator());osc.type='sine';osc.frequency.value=frequency;
+   const voice=ctx.createGain();voice.gain.value=1/(i+1.4);
+   const lfo=track(ctx.createOscillator());lfo.frequency.value=preset.drone.lfoHz*(1+i*0.37);
+   const lfoGain=ctx.createGain();lfoGain.gain.value=0.22/(i+1.4);
+   lfo.connect(lfoGain);lfoGain.connect(voice.gain);
+   osc.connect(voice);voice.connect(filter);osc.start();lfo.start();
+  });
+  // Hangar air: filtered noise floor so the space never reaches zero.
+  const src=track(ctx.createBufferSource());src.buffer=noise();src.loop=true;
+  const airFilter=ctx.createBiquadFilter();airFilter.type='lowpass';airFilter.frequency.value=220;
+  const airGain=ctx.createGain();airGain.gain.value=0.012;
+  src.connect(airFilter);airFilter.connect(airGain);airGain.connect(out);src.start();
  }
- function chordAt(bar){
-  const idx=Math.floor(bar/preset.pads.barsPerChord)%preset.harmonies.length;
-  if(idx===chordIndex||plan.pads<=0)return;chordIndex=idx;
-  const harmony=preset.harmonies[idx],now=ctx.currentTime;
-  for(const node of padNodes)if(node.padGain){
-   node.padGain.gain.cancelScheduledValues(now);
-   node.padGain.gain.setTargetAtTime(0,now,preset.pads.release/3);
-   const osc=node.osc;setTimeout(()=>{try{osc.stop()}catch{}},preset.pads.release*1200);
-  }
-  padNodes=padNodes.filter(n=>n.worldGain);
-  for(const midi of harmony.pad){
-   for(const detune of[-preset.pads.detuneCents,preset.pads.detuneCents]){
-    const osc=track(ctx.createOscillator());osc.type='triangle';
-    osc.frequency.value=midiHz(midi);osc.detune.value=detune+plan.corrupt*18;
-    const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=900;
-    const gain=ctx.createGain();gain.gain.value=0;
-    gain.gain.setTargetAtTime(preset.pads.level*plan.pads*duck/8,now,preset.pads.attack/3);
-    osc.connect(filter);filter.connect(gain);gain.connect(out);osc.start();
-    padNodes.push({osc,padGain:gain});
-   }
-  }
- }
- function polyNote(at,step,bar){
-  const harmony=preset.harmonies[Math.floor(bar/preset.pads.barsPerChord)%preset.harmonies.length];
-  const voices=Math.min(preset.poly.maxVoices,plan.polyVoices);
-  for(let v=0;v<voices;v++){
-   if(rnd()>plan.polyDensity/(v+1))continue;
-   const scale=harmony.poly;
-   const midi=scale[Math.floor(rnd()*scale.length)]+plan.register-(v*5);
-   const osc=track(ctx.createOscillator());
-   osc.type=plan.corrupt>0?'sawtooth':'sine';
-   osc.frequency.value=midiHz(midi);osc.detune.value=plan.corrupt*(rnd()*36-18);
-   const filter=ctx.createBiquadFilter();filter.type='lowpass';
-   filter.frequency.value=plan.corrupt>0?1400:1100;
-   const gain=env(at,preset.poly.level*duck/(v+1),0.02,1.4);
-   osc.connect(filter);filter.connect(gain);
-   osc.start(at);osc.stop(at+1.6);notes++;
-  }
- }
- function scheduleStep(step,at){
-  const bar=Math.floor(step/16),s=step%16;
-  if(plan.drums>0){
-   if(s===0||s===8)kick(at,1);
-   if(s===0)pulse(at);
-   if(s===4||s===12)relay(at,0.7,s===4?-0.25:0.25);
-   if(plan.size>0.45&&(s===7||s===15)&&rnd()<0.6)relay(at,0.35,0);
-  }
-  if(s===0)chordAt(bar);
-  // Sparse generative polyphony on eighth-note grid, lots of silence.
-  if(s%4===2&&plan.pads>0)polyNote(at,s,bar);
+ function scheduleBeat(beat,at){
+  if(plan.heart>0&&beat%2===0){heartBeat(at,1);heartBeat(at+0.18,0.45)}
  }
  function tick(){
   if(!running||!ctx)return;
-  const stepLength=60/preset.bpm/4,now=ctx.currentTime;
+  const beatLength=60/preset.bpm,now=ctx.currentTime;
   let safety=0;
-  while(origin+nextStep*stepLength<now+0.3&&safety++<32){
-   const at=origin+nextStep*stepLength;
-   if(at>=now+0.01)scheduleStep(nextStep,at);
-   nextStep++;
+  while(origin+nextBeat*beatLength<now+0.35&&safety++<16){
+   const at=origin+nextBeat*beatLength;
+   if(at>=now+0.01)scheduleBeat(nextBeat,at);
+   nextBeat++;
   }
+  if(plan.granular>0&&rnd()<0.85)grain('granular',now+0.03+rnd()*0.08);
+  if(plan.marbles>0&&rnd()<0.8)grain('marbles',now+0.03+rnd()*0.06);
  }
  function start(){
   if(running)return true;
   const graph=player.activateAudio();ctx=graph.context;
-  out=ctx.createGain();out.gain.value=preset.master;out.connect(graph.effects);
-  origin=ctx.currentTime+0.06;nextStep=0;chordIndex=-1;running=true;
-  startWorld();timer=setInterval(tick,90);tick();
+  out=ctx.createGain();
+  out.gain.value=levelGain(preset.mix.master,1);
+  out.connect(graph.effects);
+  // Shared hangar: everything sends into one generated space.
+  const convolver=ctx.createConvolver();convolver.buffer=hangarImpulse();
+  const tail=ctx.createBiquadFilter();tail.type='lowpass';
+  tail.frequency.value=preset.hangar.tailFilterHz;
+  wet=ctx.createGain();
+  wet.gain.value=levelGain(preset.mix.hangar,preset.hangar.trim);
+  wet.connect(convolver);convolver.connect(tail);tail.connect(out);
+  origin=ctx.currentTime+0.06;nextBeat=0;running=true;repeats.clear();
+  startDrone();timer=setInterval(tick,90);tick();
   return true;
  }
  function stop(){
   running=false;
   if(timer!==null){clearInterval(timer);timer=null}
   for(const node of[...sources]){try{node.stop()}catch{}}
-  sources.clear();padNodes=[];
+  sources.clear();droneNodes=[];repeats.clear();
+  granularVoices=0;marbleVoices=0;signalVoices=0;
   if(out){try{out.disconnect()}catch{}out=null}
+  wet=null;
  }
  function update(topology,scene,acousticMode='game'){
   plan=proceduralPlan(topology,scene);
   duck=preset.duck[acousticMode]??1;
   // Ducking lowers presence; it never mutes the machine.
   if(duck<=0)duck=preset.duck.menu;
+  for(const node of droneNodes)
+   if(node.gain&&ctx)node.gain.gain.setTargetAtTime(
+    levelGain(preset.mix.drone,preset.drone.trim)*plan.drone*duck,ctx.currentTime,0.8);
   return plan;
  }
- // SIGNAL: physical domino impacts following real cascade events.
+ // SIGNAL: the cascade is the musical element. Modal grave tone per event,
+ // pitch by pip value, pan/register/wall from board position when the
+ // detail carries it, articulation by operation, repetition fades.
  function signal(detail={}){
   if(!running||!ctx)return false;
   const now=performance.now();
-  if(now-lastSignalAt<preset.signal.minIntervalMs||signalVoices>=preset.signal.maxVoices)return false;
+  if(now-lastSignalAt<preset.cascade.minIntervalMs||signalVoices>=preset.cascade.maxVoices)return false;
   lastSignalAt=now;signalVoices++;
-  const at=ctx.currentTime+0.012,pip=clamp(Math.floor(Number(detail.pip)||0),0,6);
-  const src=track(ctx.createBufferSource());src.buffer=noise(ctx);
-  const filter=ctx.createBiquadFilter();filter.type='bandpass';
-  filter.frequency.value=1500+pip*260;filter.Q.value=4;
-  let dest=env(at,preset.signal.level*(0.7+rnd()*0.5),0.002,0.07);
-  if(ctx.createStereoPanner){const p=ctx.createStereoPanner();
-   p.pan.value=clamp(Number(detail.pan)||0,-0.7,0.7);p.connect(dest);dest=p}
-  src.connect(filter);filter.connect(dest);
-  src.start(at,rnd()*1.5);src.stop(at+0.1);
-  setTimeout(()=>{signalVoices=Math.max(0,signalVoices-1)},120);
-  hits++;return true;
+  const key=detail.piece??detail.tile??null;
+  const seen=key===null?0:(repeats.get(key)||0);
+  if(key!==null)repeats.set(key,seen+1);
+  const voice=cascadeVoice(detail,seen,preset);
+  const at=ctx.currentTime+0.012;
+  const filter=ctx.createBiquadFilter();filter.type='lowpass';
+  filter.frequency.value=500+voice.brightness*1600;
+  const dry=ctx.createGain();dry.gain.value=1-voice.wall*0.6;
+  const wetSend=ctx.createGain();wetSend.gain.value=0.35+voice.wall*0.85+plan.darkness*0.3;
+  const dest=panNode(voice.pan,filter);
+  filter.connect(dry);dry.connect(out);
+  filter.connect(wetSend);wetSend.connect(wet);
+  voice.partials.forEach((ratio,i)=>{
+   const osc=track(ctx.createOscillator());osc.type='sine';
+   osc.frequency.value=voice.frequency*ratio;
+   const peak=voice.gain*duck/(i===0?1:i===1?2.8:7);
+   const gain=ctx.createGain();
+   if(voice.reverse){
+    // Rebound: swell in, direction reversal, then decay.
+    gain.gain.setValueAtTime(0,at);
+    gain.gain.linearRampToValueAtTime(Math.max(0.0001,peak),at+0.16);
+    gain.gain.exponentialRampToValueAtTime(0.00012,at+0.16+voice.decay);
+   }else{
+    gain.gain.setValueAtTime(0,at);
+    gain.gain.linearRampToValueAtTime(Math.max(0.0001,peak),at+preset.cascade.attack);
+    gain.gain.exponentialRampToValueAtTime(0.00012,at+preset.cascade.attack+voice.decay);
+   }
+   gain.gain.linearRampToValueAtTime(0,at+voice.decay+0.25);
+   osc.connect(gain);gain.connect(dest);
+   osc.start(at);osc.stop(at+voice.decay+0.35);
+  });
+  setTimeout(()=>{signalVoices=Math.max(0,signalVoices-1)},140);
+  hits++;notes++;return true;
  }
  // OBJECTS: selection lighter, placement connects to the machine.
  function object(kind='select'){
   if(!running||!ctx)return false;
   const at=ctx.currentTime+0.01;
-  relay(at,kind==='placement'?1.4:0.55,0);
-  if(kind==='placement')kick(at,0.35);
+  const src=track(ctx.createBufferSource());src.buffer=noise();
+  const filter=ctx.createBiquadFilter();filter.type='bandpass';
+  filter.frequency.value=900;filter.Q.value=3;
+  src.connect(filter);
+  filter.connect(env(at,preset.objects.level*(kind==='placement'?1.3:0.5)*duck,0.015,0.05));
+  src.start(at,rnd()*1.5);src.stop(at+0.09);
+  if(kind==='placement')heartBeat(at,0.35);
   return true;
  }
  function snapshot(){
   return{running,bpm:preset.bpm,scene:plan.scene,plan:{...plan},duck,
-   layers:['WORLD','MACHINE','SIGNAL','OBJECTS'],hits,notes,
-   harmony:preset.harmonies[Math.max(0,chordIndex)%preset.harmonies.length].name};
+   layers:['DRONE','GRANULAR','MARBLES','HEART','CASCADE','HANGAR'],
+   mix:{...preset.mix},hits,grains,notes};
  }
  return Object.freeze({start,stop,update,signal,object,snapshot,isRunning:()=>running});
 }
