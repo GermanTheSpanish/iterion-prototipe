@@ -44,6 +44,15 @@ export const PROCEDURAL_PRESET=Object.freeze({
  // resonators with micro-amplitude modulation (mobile voice budget).
  objects:{level:1.6,woodHz:Object.freeze([110,130,150]),partials:Object.freeze([1,1.5,2.3,3.7]),
   dragSeconds:0.22,attack:0.015,filterHz:1100,wet:0.08,maxVoices:4},
+ // Segments: recap ladder (render 22 'escalera peso' approved by ear).
+ // Weight from log of the multiplier the segment contributes: bigger
+ // piece, more energy, lower register, longer tail, saturated ceiling.
+ // Never pitch ascending between segments (no slot-machine ladder).
+ segments:{level:1.5,attack:0.018,partials:Object.freeze([1,2.76,5.40]),
+  baseHz:220,minHz:82,wet:0.55,maxVoices:3,logCeiling:5},
+ // Legacy audit: split/teleport/coin/core/mod rewritten in the grave
+ // wood/metal/hangar family; rebound retired (cascade swell tells it).
+ legacy:{level:1.1,attack:0.016,wet:0.35,maxVoices:6},
  duck:{game:1,cascade:0.55,shop:0.6,menu:0.15}
 });
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -109,11 +118,36 @@ export function objectPlan(kind='select',preset=PROCEDURAL_PRESET){
  return Object.freeze({kind,...(kinds[kind]||kinds.select),
   partials:preset.objects.partials,wet:preset.objects.wet,attack:preset.objects.attack});
 }
+// Pure segment plan: multiplier -> weight. Monotone in log(multiplier),
+// saturated at logCeiling so the biggest segment weighs, not shouts.
+export function segmentPlan(multiplier=1,preset=PROCEDURAL_PRESET){
+ const cfg=preset.segments;
+ const log=Math.max(0,Math.log10(Math.max(1,Number(multiplier)||1)));
+ const weight=Math.min(1,log/cfg.logCeiling);
+ return Object.freeze({multiplier:Math.max(1,Number(multiplier)||1),log,weight,
+  energy:0.25+0.75*weight,
+  frequency:cfg.baseHz*Math.pow(cfg.minHz/cfg.baseHz,weight),
+  decay:0.7+1.5*weight,attack:cfg.attack,partials:cfg.partials,wet:cfg.wet});
+}
+// Pure legacy plan after audit. rebound:null = retired voice.
+export function legacyPlan(kind,preset=PROCEDURAL_PRESET){
+ const kinds={
+  rebound:null,
+  split:{voices:[{hz:147,pan:-0.35,delay:0},{hz:110,pan:0.35,delay:0.05}],decay:0.8,level:0.7},
+  teleport:{voices:[{hz:196,pan:0,delay:0,endHz:73}],decay:0.9,level:0.65},
+  coin:{voices:[{hz:165,pan:0,delay:0},{hz:131,pan:0,delay:0.07},{hz:98,pan:0,delay:0.15}],decay:0.35,level:0.6},
+  core:{voices:[{hz:82,pan:0,delay:0}],decay:1.4,level:0.85},
+  mod:{voices:[{hz:175,pan:0,delay:0},{hz:117,pan:0,delay:0.04}],decay:0.7,level:0.7}
+ };
+ if(!(kind in kinds))return null;
+ const plan=kinds[kind];
+ return plan?Object.freeze({kind,...plan,attack:preset.legacy.attack,wet:preset.legacy.wet}):null;
+}
 export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
  let ctx=null,out=null,wet=null,timer=null,origin=0,nextBeat=0;
  let plan=proceduralPlan({},'line');
  let duck=1,running=false,noiseBuffer=null,droneNodes=[];
- let lastSignalAt=0,signalVoices=0,granularVoices=0,marbleVoices=0,objectVoices=0;
+ let lastSignalAt=0,signalVoices=0,granularVoices=0,marbleVoices=0,objectVoices=0,segmentVoices=0,legacyVoices=0;
  let hits=0,grains=0,notes=0,seed=0x51ab3,lastObjectError='';
  const repeats=new Map();
  const sources=new Set();
@@ -239,7 +273,7 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
   if(timer!==null){clearInterval(timer);timer=null}
   for(const node of[...sources]){try{node.stop()}catch{}}
   sources.clear();droneNodes=[];repeats.clear();
-  granularVoices=0;marbleVoices=0;signalVoices=0;objectVoices=0;
+  granularVoices=0;marbleVoices=0;signalVoices=0;objectVoices=0;segmentVoices=0;legacyVoices=0;
   if(out){try{out.disconnect()}catch{}out=null}
   wet=null;
  }
@@ -389,10 +423,53 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
   setTimeout(()=>{objectVoices=Math.max(0,objectVoices-1)},450);
   hits++;return true;
  }
+ function metalHit(at,hz,energy,decay,wetSend,pan=0,endHz=null){
+  const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=1400;
+  const dest=panNode(pan,filter);
+  filter.connect(env(at,energy,preset.segments.attack,decay));
+  filter.connect(env(at,energy*wetSend,preset.segments.attack,decay,wet));
+  preset.segments.partials.forEach((ratio,i)=>{
+   const osc=track(ctx.createOscillator());osc.type='sine';
+   osc.frequency.setValueAtTime(hz*ratio,at);
+   if(endHz)osc.frequency.exponentialRampToValueAtTime(Math.max(30,endHz*ratio),at+decay*0.8);
+   const g=ctx.createGain();g.gain.value=1/(i===0?1:i===1?2.2:5.5);
+   osc.connect(g);g.connect(dest);osc.start(at);osc.stop(at+decay+0.15);
+  });
+  const src=track(ctx.createBufferSource());src.buffer=noise();
+  const nf=ctx.createBiquadFilter();nf.type='lowpass';nf.frequency.value=700;
+  src.connect(nf);nf.connect(env(at,energy*0.3,preset.segments.attack,0.04));
+  src.start(at,rnd()*1.5);src.stop(at+0.08);
+ }
+ // SEGMENTS: one metallic hit per recap segment, weight by log of the
+ // multiplier it contributes. Sounds with stems too, like objects.
+ function segment(detail={}){
+  if(segmentVoices>=preset.segments.maxVoices)return false;
+  try{ensureGraph()}catch(e){lastObjectError=String(e?.message||e);return false}
+  segmentVoices++;
+  const plan=segmentPlan(detail.multiplier,preset);
+  metalHit(ctx.currentTime+0.01,plan.frequency,
+   preset.segments.level*plan.energy*duck,plan.decay,plan.wet,
+   Math.max(-0.6,Math.min(0.6,Number(detail.pan)||0)));
+  setTimeout(()=>{segmentVoices=Math.max(0,segmentVoices-1)},500);
+  hits++;return true;
+ }
+ // LEGACY rewritten: grave metal/wood in shared hangar. rebound retired.
+ function legacy(kind,detail={}){
+  const plan=legacyPlan(kind,preset);
+  if(!plan)return false;
+  if(legacyVoices>=preset.legacy.maxVoices)return false;
+  try{ensureGraph()}catch(e){lastObjectError=String(e?.message||e);return false}
+  legacyVoices++;
+  const at=ctx.currentTime+0.01;
+  for(const v of plan.voices)
+   metalHit(at+v.delay,v.hz,preset.legacy.level*plan.level*duck,plan.decay,plan.wet,v.pan,v.endHz||null);
+  setTimeout(()=>{legacyVoices=Math.max(0,legacyVoices-1)},450);
+  hits++;return true;
+ }
  function snapshot(){
   return{running,bpm:preset.bpm,scene:plan.scene,plan:{...plan},duck,
    layers:['DRONE','GRANULAR','MARBLES','HEART','CASCADE','HANGAR'],
    mix:{...preset.mix},hits,grains,notes,objectError:lastObjectError};
  }
- return Object.freeze({start,stop,update,signal,object,snapshot,isRunning:()=>running});
+ return Object.freeze({start,stop,update,signal,object,segment,legacy,snapshot,isRunning:()=>running});
 }

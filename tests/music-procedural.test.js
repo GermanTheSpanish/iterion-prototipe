@@ -1,7 +1,7 @@
 const assert=require('assert');
 const fs=require('fs');
 (async()=>{
- const {PROCEDURAL_PRESET,proceduralPlan,cascadeVoice,objectPlan,createProceduralMachine}=await import('../music-procedural.js');
+ const {PROCEDURAL_PRESET,proceduralPlan,cascadeVoice,objectPlan,segmentPlan,legacyPlan,createProceduralMachine}=await import('../music-procedural.js');
  // Sonic space layers, no assets: preset is pure synthesis parameters.
  assert.strictEqual(PROCEDURAL_PRESET.bpm,80);
  for(const layer of['drone','granular','marbles','heart','cascade','hangar'])
@@ -97,6 +97,27 @@ const fs=require('fs');
  assert.ok(objectPlan('select').level>=0.75,'select foreground');
  assert.match(src,/lastObjectError/,'object failures recorded in snapshot');
  assert.match(src,/ctx\.resume\(\)/,'context resumed on gesture');
+ // Segments: weight monotone in log(multiplier), saturated, register falls.
+ const segSmall=segmentPlan(2),segMid=segmentPlan(100),segBig=segmentPlan(76104),segHuge=segmentPlan(1e12);
+ assert.ok(segSmall.energy<segMid.energy&&segMid.energy<segBig.energy,'segment energy grows with log multiplier');
+ assert.ok(segSmall.frequency>segMid.frequency&&segMid.frequency>segBig.frequency,'segment register falls, never slot-machine pitch');
+ assert.ok(segSmall.decay<segBig.decay,'segment tail lengthens');
+ assert.strictEqual(segHuge.energy,1,'segment energy saturated at ceiling');
+ assert.strictEqual(segHuge.frequency,PROCEDURAL_PRESET.segments.minHz,'segment register floor');
+ assert.ok(PROCEDURAL_PRESET.segments.attack>=0.015,'segment attack softened');
+ assert.deepStrictEqual([...PROCEDURAL_PRESET.segments.partials],[1,2.76,5.40]);
+ assert.match(runtime,/kind==='segment'\)\{procedural\.segment\(detail\)\}/,'segment sounds with stems too');
+ assert.match(ui,/kind:'segment',multiplier:/,'recap emits segment with multiplier');
+ // Legacy audit: rebound retired, rest rewritten grave, one voice each.
+ assert.strictEqual(legacyPlan('rebound'),null,'rebound voice retired, cascade swell tells it');
+ for(const kind of['split','teleport','coin','core','mod']){
+  const plan=legacyPlan(kind);
+  assert.ok(plan&&plan.voices.length>=1,kind+' rewritten');
+  assert.ok(plan.voices.every(v=>v.hz<=220),kind+' grave register, no highs');
+  assert.ok(plan.attack>=0.015,kind+' softened attack');
+ }
+ assert.match(runtime,/procedural\.legacy\(kind,detail\)/,'legacy routed to grave family');
+ assert.ok(!/effects\.cue\('core'/.test(runtime),'core single voice');
  // Machine object shape without a real AudioContext.
  const machine=createProceduralMachine({activateAudio(){throw new Error('no ctx in test')}});
  assert.strictEqual(machine.isRunning(),false);
