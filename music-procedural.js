@@ -34,7 +34,13 @@ export const PROCEDURAL_PRESET=Object.freeze({
   partials:Object.freeze([1,2.76,5.40]),powerPartials:Object.freeze([1,2,3.02]),
   attack:0.018,trim:0.20,minIntervalMs:55,maxVoices:10,repeatDecay:0.75},
  hangar:{seconds:4.5,decay:2.6,tailFilterHz:900,trim:0.85},
- objects:{level:0.10},
+ // Objects: tile on table. Approved model (renders 20/21): NOT filtered
+ // friction noise (rejected by ear) but micro-impacts whose density
+ // follows a velocity profile, exciting grave wood modes, low table
+ // rumble, settle tap, almost dry. Implemented as noise through wood
+ // resonators with micro-amplitude modulation (mobile voice budget).
+ objects:{level:0.5,woodHz:Object.freeze([110,130,150]),partials:Object.freeze([1,1.5,2.3,3.7]),
+  dragSeconds:0.17,attack:0.015,filterHz:1100,wet:0.08,maxVoices:4},
  duck:{game:1,cascade:0.55,shop:0.6,menu:0.15}
 });
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -87,11 +93,24 @@ export function cascadeVoice(detail={},repeats=0,preset=PROCEDURAL_PRESET){
   wall:clamp(Number(detail.wall)||0,0,1),gain,brightness,decay,reverse,
   partials:power?preset.cascade.powerPartials:preset.cascade.partials});
 }
+// Pure object plan: kind -> physical gesture parameters. Exported for tests.
+export function objectPlan(kind='select',preset=PROCEDURAL_PRESET){
+ const kinds={
+  select:{drag:preset.objects.dragSeconds,drop:0,wood:130,level:0.55},
+  placement:{drag:0.12,drop:1,wood:120,level:1},
+  rotate:{drag:0,drop:0,wood:150,level:0.4,relays:2},
+  illegal:{drag:0,drop:0.7,wood:90,level:0.6},
+  reroll:{drag:0.3,drop:0,wood:140,level:0.7,drags:3},
+  undo:{drag:0.18,drop:0,wood:115,level:0.55,reverse:true}
+ };
+ return Object.freeze({kind,...(kinds[kind]||kinds.select),
+  partials:preset.objects.partials,wet:preset.objects.wet,attack:preset.objects.attack});
+}
 export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
  let ctx=null,out=null,wet=null,timer=null,origin=0,nextBeat=0;
  let plan=proceduralPlan({},'line');
  let duck=1,running=false,noiseBuffer=null,droneNodes=[];
- let lastSignalAt=0,signalVoices=0,granularVoices=0,marbleVoices=0;
+ let lastSignalAt=0,signalVoices=0,granularVoices=0,marbleVoices=0,objectVoices=0;
  let hits=0,grains=0,notes=0,seed=0x51ab3;
  const repeats=new Map();
  const sources=new Set();
@@ -207,17 +226,7 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
  }
  function start(){
   if(running)return true;
-  const graph=player.activateAudio();ctx=graph.context;
-  out=ctx.createGain();
-  out.gain.value=levelGain(preset.mix.master,1);
-  out.connect(graph.effects);
-  // Shared hangar: everything sends into one generated space.
-  const convolver=ctx.createConvolver();convolver.buffer=hangarImpulse();
-  const tail=ctx.createBiquadFilter();tail.type='lowpass';
-  tail.frequency.value=preset.hangar.tailFilterHz;
-  wet=ctx.createGain();
-  wet.gain.value=levelGain(preset.mix.hangar,preset.hangar.trim);
-  wet.connect(convolver);convolver.connect(tail);tail.connect(out);
+  ensureGraph(); // Shared hangar: one generated space for every layer.
   origin=ctx.currentTime+0.06;nextBeat=0;running=true;repeats.clear();
   startDrone();timer=setInterval(tick,90);tick();
   return true;
@@ -227,7 +236,7 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
   if(timer!==null){clearInterval(timer);timer=null}
   for(const node of[...sources]){try{node.stop()}catch{}}
   sources.clear();droneNodes=[];repeats.clear();
-  granularVoices=0;marbleVoices=0;signalVoices=0;
+  granularVoices=0;marbleVoices=0;signalVoices=0;objectVoices=0;
   if(out){try{out.disconnect()}catch{}out=null}
   wet=null;
  }
@@ -283,18 +292,95 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
   setTimeout(()=>{signalVoices=Math.max(0,signalVoices-1)},140);
   hits++;notes++;return true;
  }
- // OBJECTS: selection lighter, placement connects to the machine.
- function object(kind='select'){
-  if(!running||!ctx)return false;
-  const at=ctx.currentTime+0.01;
+ // OBJECTS: tile dragged on the table. Micro-impacts (noise through
+ // grave wood resonators, density following a velocity profile) plus
+ // low table rumble and a settle tap; almost dry, minimal hangar.
+ function ensureGraph(){
+  if(ctx&&out)return true;
+  const graph=player.activateAudio();ctx=graph.context;
+  out=ctx.createGain();out.gain.value=levelGain(preset.mix.master,1);
+  out.connect(graph.effects);
+  const convolver=ctx.createConvolver();convolver.buffer=hangarImpulse();
+  const tail=ctx.createBiquadFilter();tail.type='lowpass';
+  tail.frequency.value=preset.hangar.tailFilterHz;
+  wet=ctx.createGain();wet.gain.value=levelGain(preset.mix.hangar,preset.hangar.trim);
+  wet.connect(convolver);convolver.connect(tail);tail.connect(out);
+  return true;
+ }
+ function dragSound(at,duration,wood,level,reverse=false){
+  const cfg=preset.objects;
+  // Velocity profile: accelerate then stop (reverse for undo).
+  const points=48,curve=new Float32Array(points);
+  for(let i=0;i<points;i++){
+   const phase=i/(points-1),velocity=Math.pow(Math.sin(Math.PI*phase),0.8);
+   // Micro-impact density: irregular amplitude at impact rate.
+   const micro=0.55+0.45*Math.abs(Math.sin(phase*duration*(reverse?260:340)+rnd()*2));
+   curve[i]=Math.max(0.0001,level*velocity*micro);
+  }
+  if(reverse)curve.reverse();
+  const src=track(ctx.createBufferSource());src.buffer=noise();src.loop=true;
+  const shape=ctx.createGain();shape.gain.setValueCurveAtTime(curve,at,duration);
+  src.connect(shape);
+  cfg.partials.forEach((ratio,i)=>{
+   const filter=ctx.createBiquadFilter();filter.type='bandpass';
+   filter.frequency.value=wood*ratio;filter.Q.value=7-i;
+   const gain=ctx.createGain();gain.gain.value=cfg.level/(i+1.6);
+   shape.connect(filter);filter.connect(gain);gain.connect(out);
+   const wetGain=ctx.createGain();wetGain.gain.value=cfg.wet;
+   gain.connect(wetGain);wetGain.connect(wet);
+  });
+  // Low table rumble following the same velocity.
+  const rumbleFilter=ctx.createBiquadFilter();rumbleFilter.type='lowpass';
+  rumbleFilter.frequency.value=140;
+  const rumbleGain=ctx.createGain();rumbleGain.gain.value=cfg.level*0.8;
+  shape.connect(rumbleFilter);rumbleFilter.connect(rumbleGain);rumbleGain.connect(out);
+  src.start(at,rnd()*1.5);src.stop(at+duration+0.03);
+  // Settle tap at the end of the drag.
+  dropSound(at+duration-0.01,wood*1.3,level*0.35,0.05);
+ }
+ function dropSound(at,wood,level,decay=0.22){
+  const cfg=preset.objects;
+  [[1,1],[1.5,0.5]].forEach(([ratio,amp])=>{
+   const osc=track(ctx.createOscillator());osc.type='sine';
+   osc.frequency.value=wood*ratio;
+   const filter=ctx.createBiquadFilter();filter.type='lowpass';
+   filter.frequency.value=cfg.filterHz;
+   osc.connect(filter);
+   filter.connect(env(at,cfg.level*level*amp*duck,cfg.attack,decay));
+   const wetEnv=env(at,cfg.level*level*amp*cfg.wet*duck,cfg.attack,decay,wet);
+   filter.connect(wetEnv);
+   osc.start(at);osc.stop(at+decay+0.1);
+  });
+  const src=track(ctx.createBufferSource());src.buffer=noise();
+  const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=700;
+  src.connect(filter);
+  filter.connect(env(at,cfg.level*level*0.35*duck,cfg.attack,0.035));
+  src.start(at,rnd()*1.5);src.stop(at+0.07);
+ }
+ function relayClick(at,level){
   const src=track(ctx.createBufferSource());src.buffer=noise();
   const filter=ctx.createBiquadFilter();filter.type='bandpass';
-  filter.frequency.value=900;filter.Q.value=3;
+  filter.frequency.value=1100;filter.Q.value=4;
   src.connect(filter);
-  filter.connect(env(at,preset.objects.level*(kind==='placement'?1.3:0.5)*duck,0.015,0.05));
-  src.start(at,rnd()*1.5);src.stop(at+0.09);
-  if(kind==='placement')heartBeat(at,0.35);
-  return true;
+  filter.connect(env(at,preset.objects.level*level*duck,preset.objects.attack,0.03));
+  src.start(at,rnd()*1.5);src.stop(at+0.06);
+ }
+ function object(kind='select'){
+  if(objectVoices>=preset.objects.maxVoices)return false;
+  try{ensureGraph()}catch{return false}
+  objectVoices++;
+  const plan=objectPlan(kind,preset),at=ctx.currentTime+0.01;
+  const level=plan.level*duck;
+  if(plan.relays){relayClick(at,level);relayClick(at+0.09,level*0.7)}
+  else if(plan.drags){
+   for(let i=0;i<plan.drags;i++)
+    dragSound(at+i*0.13,0.2,plan.wood+(i-1)*12,level*0.8);
+  }else{
+   if(plan.drag>0)dragSound(at,plan.drag,plan.wood,level,plan.reverse);
+   if(plan.drop>0)dropSound(at+(plan.drag||0)+0.02,plan.wood,level*plan.drop);
+  }
+  setTimeout(()=>{objectVoices=Math.max(0,objectVoices-1)},450);
+  hits++;return true;
  }
  function snapshot(){
   return{running,bpm:preset.bpm,scene:plan.scene,plan:{...plan},duck,
