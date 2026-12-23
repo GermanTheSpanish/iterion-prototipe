@@ -75,7 +75,7 @@ const fs=require('fs');
   assert.strictEqual(plan.kind,kind);
   assert.ok(plan.wood>=90&&plan.wood<=150,kind+' wood register grave');
  }
- assert.ok(objectPlan('select').drag>=0.13&&objectPlan('select').drag<=0.22,'select brief drag');
+ assert.ok(objectPlan('select').drag>=0.2&&objectPlan('select').drag<=0.26,'select drag long enough to perceive');
  assert.ok(objectPlan('placement').drag>0&&objectPlan('placement').drop>0,'placement drag settles into drop');
  assert.strictEqual(objectPlan('rotate').relays,2,'rotate double relay');
  assert.ok(objectPlan('illegal').wood<objectPlan('placement').wood,'illegal duller, no punishment');
@@ -85,10 +85,18 @@ const fs=require('fs');
  // Double-cascade fix: procedural mode suppresses legacy op note and
  // placement slap; stems route keeps previous behaviour.
  assert.match(runtime,/kind==='op'&&proceduralActive\(\)\)procedural\.signal\(detail\)/,'spatial cascade only voice in procedural');
- assert.match(runtime,/if\(proceduralActive\(\)\)procedural\.object\('placement'\);else effects\.cue\('placement',detail\)/,'one placement voice');
+ assert.match(runtime,/procedural\.object\('placement'\);/,'placement object always sounds');
+ assert.ok(!/effects\.cue\('placement'/.test(runtime),'legacy slap never doubles placement');
+ assert.match(runtime,/type==='object'\)\{procedural\.object\(kind\)\}/,'objects sound with pack/stems too');
+ assert.ok(!/type==='object'[^}]*proceduralActive/.test(runtime),'object gate not tied to procedural mode');
  assert.match(runtime,/type==='object'/,'object events routed');
  for(const kind of['select','rotate','illegal','reroll','undo'])
   assert.match(ui,new RegExp("emitMachineAudio\\('object',\\{kind:'"+kind+"'\\}\\)"),kind+' hook in ui');
+ // Audibility fix: foreground level, error recorded not swallowed.
+ assert.ok(PROCEDURAL_PRESET.objects.level>=1.4,'object level audible on phone speaker');
+ assert.ok(objectPlan('select').level>=0.75,'select foreground');
+ assert.match(src,/lastObjectError/,'object failures recorded in snapshot');
+ assert.match(src,/ctx\.resume\(\)/,'context resumed on gesture');
  // Machine object shape without a real AudioContext.
  const machine=createProceduralMachine({activateAudio(){throw new Error('no ctx in test')}});
  assert.strictEqual(machine.isRunning(),false);

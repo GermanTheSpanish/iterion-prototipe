@@ -40,7 +40,7 @@ test('in-game music is opt-in and starts with locally selected F Drum',async({pa
  await expect.poll(()=>page.evaluate(()=>window.__monoidGame.state().pieces.length)).toBe(1);
  await expect.poll(()=>page.evaluate(()=>window.__monoidMusic.snapshot().playing)).toBe(true);
  const now=await page.evaluate(()=>window.__monoidMusic.snapshot());
- expect(now.effects.played).toBeGreaterThan(0);
+ expect(now.procedural.hits).toBeGreaterThan(0); // placement object voice sounds with stems too
  expect(['cascade','game']).toContain(now.acousticMode);
  expect(now.playing).toBe(true);expect(now.loaded).toEqual(['F']);
  expect(now.db.F).toBeGreaterThan(-20);

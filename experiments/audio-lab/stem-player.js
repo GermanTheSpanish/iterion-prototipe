@@ -109,7 +109,7 @@ export function createStemPlayer(_legacyElements={}, {makeContext=()=>new (windo
   if(active.state!=='running'){
    suspended=false;
    const resumed=active.resume();
-   if(resumed?.catch)resumed.catch(()=>{});
+   if(resumed?.catch)resumed.catch(error=>{lastError=String(error?.message||error)});
   }
   return {context:active,effects};
  }

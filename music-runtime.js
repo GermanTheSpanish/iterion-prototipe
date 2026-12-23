@@ -9,8 +9,8 @@ import {createPressurePercussion} from './music-percussion.js';
 import {describePressure,isTargetReached} from './music-director.js';
 import {createRewardLadder,REWARD_PRESET} from './music-reward.js';
 import {createProceduralMachine} from './music-procedural.js';
-import {AUDIO_PRESET_STORAGE,normalizeAudioPreset,audioDbGain} from './audio-preset.js?v=20261223.2';
-import {loadAudioPack,saveAudioPack,deleteAudioPack} from './audio-pack.js?v=20261223.2';
+import {AUDIO_PRESET_STORAGE,normalizeAudioPreset,audioDbGain} from './audio-preset.js?v=20261223.3';
+import {loadAudioPack,saveAudioPack,deleteAudioPack} from './audio-pack.js?v=20261223.3';
 
 function installMusic(){
  const menu=document.getElementById('gameMenu');
@@ -320,19 +320,20 @@ function installMusic(){
    const sample=Math.min(180,thinkingSeconds);
    decisionPace=hasDecision?decisionPace*.65+sample*.35:sample;
    hasDecision=true;thinkingSeconds=0;
-   // One physical voice per event: in procedural mode the tile-on-table
-   // object sound replaces the legacy slap; with stems it is unchanged.
-   if(proceduralActive())procedural.object('placement');else effects.cue('placement',detail);
+   // One physical voice per event in both modes: the tile-on-table
+   // object sound always plays (objects are gestures, not procedural
+   // music); the legacy slap never doubles it, stems or not.
+   procedural.object('placement');
    if(detail.first&&!armed)missedFirstRun=String(current()?.runId||'');
    // Continuing an existing run must also start on the next physical action.
    if(armed&&!enabled&&(proceduralToggle.checked||available().has('F')))void play();
-  }else if(type==='object'){if(proceduralActive())procedural.object(kind)}
+  }else if(type==='object'){procedural.object(kind)}
   else if(type==='cue'){
    // Double-cascade fix: in procedural mode the spatial cascade is the
    // only cascade voice; the legacy note-per-pip is suppressed. With
    // stems/Space Drift the previous behaviour is intact.
    if(kind==='op'&&proceduralActive())procedural.signal(detail);
-   else if(kind==='select'){if(proceduralActive())procedural.object('select')}
+   else if(kind==='select'){procedural.object('select')}
    else effects.cue(kind,detail);
   }
   else if(type==='fire'){effects.cue('core',detail)}
