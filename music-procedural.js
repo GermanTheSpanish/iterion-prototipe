@@ -37,10 +37,13 @@ export const PROCEDURAL_PRESET=Object.freeze({
  // Objects: tile on table. Approved model (renders 20/21): NOT filtered
  // friction noise (rejected by ear) but micro-impacts whose density
  // follows a velocity profile, exciting grave wood modes, low table
- // rumble, settle tap, almost dry. Implemented as noise through wood
+ // rumble, settle tap, almost dry. Level trim 1.6 (23 Dec fix): at 0.5
+ // with master 47 and plan 0.55 the drag sat ~-30 dB under the bed and
+ // was inaudible on a phone speaker; objects are foreground gestures.
+ // Implemented as noise through wood
  // resonators with micro-amplitude modulation (mobile voice budget).
- objects:{level:0.5,woodHz:Object.freeze([110,130,150]),partials:Object.freeze([1,1.5,2.3,3.7]),
-  dragSeconds:0.17,attack:0.015,filterHz:1100,wet:0.08,maxVoices:4},
+ objects:{level:1.6,woodHz:Object.freeze([110,130,150]),partials:Object.freeze([1,1.5,2.3,3.7]),
+  dragSeconds:0.22,attack:0.015,filterHz:1100,wet:0.08,maxVoices:4},
  duck:{game:1,cascade:0.55,shop:0.6,menu:0.15}
 });
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -96,12 +99,12 @@ export function cascadeVoice(detail={},repeats=0,preset=PROCEDURAL_PRESET){
 // Pure object plan: kind -> physical gesture parameters. Exported for tests.
 export function objectPlan(kind='select',preset=PROCEDURAL_PRESET){
  const kinds={
-  select:{drag:preset.objects.dragSeconds,drop:0,wood:130,level:0.55},
+  select:{drag:preset.objects.dragSeconds,drop:0,wood:130,level:0.8},
   placement:{drag:0.12,drop:1,wood:120,level:1},
   rotate:{drag:0,drop:0,wood:150,level:0.4,relays:2},
   illegal:{drag:0,drop:0.7,wood:90,level:0.6},
   reroll:{drag:0.3,drop:0,wood:140,level:0.7,drags:3},
-  undo:{drag:0.18,drop:0,wood:115,level:0.55,reverse:true}
+  undo:{drag:0.22,drop:0,wood:115,level:0.8,reverse:true}
  };
  return Object.freeze({kind,...(kinds[kind]||kinds.select),
   partials:preset.objects.partials,wet:preset.objects.wet,attack:preset.objects.attack});
@@ -111,7 +114,7 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
  let plan=proceduralPlan({},'line');
  let duck=1,running=false,noiseBuffer=null,droneNodes=[];
  let lastSignalAt=0,signalVoices=0,granularVoices=0,marbleVoices=0,objectVoices=0;
- let hits=0,grains=0,notes=0,seed=0x51ab3;
+ let hits=0,grains=0,notes=0,seed=0x51ab3,lastObjectError='';
  const repeats=new Map();
  const sources=new Set();
  const rnd=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)/4294967296};
@@ -296,8 +299,12 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
  // grave wood resonators, density following a velocity profile) plus
  // low table rumble and a settle tap; almost dry, minimal hangar.
  function ensureGraph(){
-  if(ctx&&out)return true;
+  if(ctx&&out){
+   if(ctx.state!=='running')ctx.resume()?.catch?.(e=>{lastObjectError=String(e?.message||e)});
+   return true;
+  }
   const graph=player.activateAudio();ctx=graph.context;
+  if(ctx.state!=='running')ctx.resume()?.catch?.(e=>{lastObjectError=String(e?.message||e)});
   out=ctx.createGain();out.gain.value=levelGain(preset.mix.master,1);
   out.connect(graph.effects);
   const convolver=ctx.createConvolver();convolver.buffer=hangarImpulse();
@@ -367,7 +374,7 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
  }
  function object(kind='select'){
   if(objectVoices>=preset.objects.maxVoices)return false;
-  try{ensureGraph()}catch{return false}
+  try{ensureGraph()}catch(e){lastObjectError=String(e?.message||e);return false}
   objectVoices++;
   const plan=objectPlan(kind,preset),at=ctx.currentTime+0.01;
   const level=plan.level*duck;
@@ -385,7 +392,7 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
  function snapshot(){
   return{running,bpm:preset.bpm,scene:plan.scene,plan:{...plan},duck,
    layers:['DRONE','GRANULAR','MARBLES','HEART','CASCADE','HANGAR'],
-   mix:{...preset.mix},hits,grains,notes};
+   mix:{...preset.mix},hits,grains,notes,objectError:lastObjectError};
  }
  return Object.freeze({start,stop,update,signal,object,snapshot,isRunning:()=>running});
 }
