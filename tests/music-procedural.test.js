@@ -1,7 +1,7 @@
 const assert=require('assert');
 const fs=require('fs');
 (async()=>{
- const {PROCEDURAL_PRESET,proceduralPlan,cascadeVoice,createProceduralMachine}=await import('../music-procedural.js');
+ const {PROCEDURAL_PRESET,proceduralPlan,cascadeVoice,objectPlan,createProceduralMachine}=await import('../music-procedural.js');
  // Sonic space layers, no assets: preset is pure synthesis parameters.
  assert.strictEqual(PROCEDURAL_PRESET.bpm,80);
  for(const layer of['drone','granular','marbles','heart','cascade','hangar'])
@@ -64,6 +64,31 @@ const fs=require('fs');
  const ui=fs.readFileSync('ui.js','utf8');
  assert.match(ui,/op:e\.op\|\|null/,'operation in cue detail');
  assert.match(ui,/wall:1-Math\.min/,'wall distance in cue detail');
+ // Objects: tile on table, micro-impact model, grave wood, almost dry.
+ assert.deepStrictEqual([...PROCEDURAL_PRESET.objects.partials],[1,1.5,2.3,3.7]);
+ assert.ok(Math.max(...PROCEDURAL_PRESET.objects.woodHz)<=150,'wood modes grave');
+ assert.ok(PROCEDURAL_PRESET.objects.attack>=0.015,'softened object attacks, no clicks');
+ assert.ok(PROCEDURAL_PRESET.objects.wet<=0.1,'objects almost dry, minimal hangar');
+ assert.ok(PROCEDURAL_PRESET.objects.maxVoices<=4,'object voice budget for mobile');
+ for(const kind of['select','placement','rotate','illegal','reroll','undo']){
+  const plan=objectPlan(kind);
+  assert.strictEqual(plan.kind,kind);
+  assert.ok(plan.wood>=90&&plan.wood<=150,kind+' wood register grave');
+ }
+ assert.ok(objectPlan('select').drag>=0.13&&objectPlan('select').drag<=0.22,'select brief drag');
+ assert.ok(objectPlan('placement').drag>0&&objectPlan('placement').drop>0,'placement drag settles into drop');
+ assert.strictEqual(objectPlan('rotate').relays,2,'rotate double relay');
+ assert.ok(objectPlan('illegal').wood<objectPlan('placement').wood,'illegal duller, no punishment');
+ assert.strictEqual(objectPlan('reroll').drags,3,'reroll shuffles bone');
+ assert.ok(objectPlan('undo').reverse,'undo reversed drag');
+ assert.match(src,/micro-impact/i,'micro-impact model, not filtered friction');
+ // Double-cascade fix: procedural mode suppresses legacy op note and
+ // placement slap; stems route keeps previous behaviour.
+ assert.match(runtime,/kind==='op'&&proceduralActive\(\)\)procedural\.signal\(detail\)/,'spatial cascade only voice in procedural');
+ assert.match(runtime,/if\(proceduralActive\(\)\)procedural\.object\('placement'\);else effects\.cue\('placement',detail\)/,'one placement voice');
+ assert.match(runtime,/type==='object'/,'object events routed');
+ for(const kind of['select','rotate','illegal','reroll','undo'])
+  assert.match(ui,new RegExp("emitMachineAudio\\('object',\\{kind:'"+kind+"'\\}\\)"),kind+' hook in ui');
  // Machine object shape without a real AudioContext.
  const machine=createProceduralMachine({activateAudio(){throw new Error('no ctx in test')}});
  assert.strictEqual(machine.isRunning(),false);

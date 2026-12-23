@@ -9,8 +9,8 @@ import {createPressurePercussion} from './music-percussion.js';
 import {describePressure,isTargetReached} from './music-director.js';
 import {createRewardLadder,REWARD_PRESET} from './music-reward.js';
 import {createProceduralMachine} from './music-procedural.js';
-import {AUDIO_PRESET_STORAGE,normalizeAudioPreset,audioDbGain} from './audio-preset.js?v=20261223.1';
-import {loadAudioPack,saveAudioPack,deleteAudioPack} from './audio-pack.js?v=20261223.1';
+import {AUDIO_PRESET_STORAGE,normalizeAudioPreset,audioDbGain} from './audio-preset.js?v=20261223.2';
+import {loadAudioPack,saveAudioPack,deleteAudioPack} from './audio-pack.js?v=20261223.2';
 
 function installMusic(){
  const menu=document.getElementById('gameMenu');
@@ -312,6 +312,7 @@ function installMusic(){
   catch(e){show('Preset rejected: '+String(e.message||e))}
   finally{presetFile.value=''}
  });
+ const proceduralActive=()=>procedural.isRunning()||(proceduralToggle.checked&&!available().has('F'));
  window.addEventListener('monoid:audio',event=>{
   const {type,kind,...detail}=event.detail||{};
   if(type==='placement'){
@@ -319,11 +320,21 @@ function installMusic(){
    const sample=Math.min(180,thinkingSeconds);
    decisionPace=hasDecision?decisionPace*.65+sample*.35:sample;
    hasDecision=true;thinkingSeconds=0;
-   effects.cue('placement',detail);procedural.object('placement');
+   // One physical voice per event: in procedural mode the tile-on-table
+   // object sound replaces the legacy slap; with stems it is unchanged.
+   if(proceduralActive())procedural.object('placement');else effects.cue('placement',detail);
    if(detail.first&&!armed)missedFirstRun=String(current()?.runId||'');
    // Continuing an existing run must also start on the next physical action.
    if(armed&&!enabled&&(proceduralToggle.checked||available().has('F')))void play();
-  }else if(type==='cue'){effects.cue(kind,detail);if(kind==='op')procedural.signal(detail);else if(kind==='select')procedural.object('select')}
+  }else if(type==='object'){if(proceduralActive())procedural.object(kind)}
+  else if(type==='cue'){
+   // Double-cascade fix: in procedural mode the spatial cascade is the
+   // only cascade voice; the legacy note-per-pip is suppressed. With
+   // stems/Space Drift the previous behaviour is intact.
+   if(kind==='op'&&proceduralActive())procedural.signal(detail);
+   else if(kind==='select'){if(proceduralActive())procedural.object('select')}
+   else effects.cue(kind,detail);
+  }
   else if(type==='fire'){effects.cue('core',detail)}
   else if(type==='cascade-skip'||type==='cascade-end'){effects.cancel()}
   update();
