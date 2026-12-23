@@ -9,8 +9,8 @@ import {createPressurePercussion} from './music-percussion.js';
 import {describePressure,isTargetReached} from './music-director.js';
 import {createRewardLadder,REWARD_PRESET} from './music-reward.js';
 import {createProceduralMachine} from './music-procedural.js';
-import {AUDIO_PRESET_STORAGE,normalizeAudioPreset,audioDbGain} from './audio-preset.js?v=20261219.8';
-import {loadAudioPack,saveAudioPack,deleteAudioPack} from './audio-pack.js?v=20261219.8';
+import {AUDIO_PRESET_STORAGE,normalizeAudioPreset,audioDbGain} from './audio-preset.js?v=20261223.1';
+import {loadAudioPack,saveAudioPack,deleteAudioPack} from './audio-pack.js?v=20261223.1';
 
 function installMusic(){
  const menu=document.getElementById('gameMenu');

@@ -1153,7 +1153,8 @@
       if(['op','rebound','signal-fork','zero-port','core-activate','core-relay','island-link'].includes(e.type)){
         const kind=e.type==='op'?'op':e.type==='signal-fork'?'split':e.type==='zero-port'?'teleport':e.type.startsWith('core-')||e.type==='island-link'?'core':e.type;
         const piece=pc(e.piece),pip=e.type==='op'?(piece?.cubes?.find(c=>c.half===e.exitHalf)?.v??piece?.cubes?.[0]?.v??0):0;
-        emitMachineAudio('cue',{kind,pip,reverse:!!e.reverse,pan:lane.family==='echo'?.35:lane.path.endsWith('B')?.45:-.15});
+        const bs=E.getBoardSize?E.getBoardSize():{G:E.G,H:E.H},cx=piece?.cubes?.length?piece.cubes.reduce((a,c)=>a+c.x+1,0)/piece.cubes.length:bs.G/2,cy=piece?.cubes?.length?piece.cubes.reduce((a,c)=>a+c.y+1,0)/piece.cubes.length:bs.H/2;
+        emitMachineAudio('cue',{kind,pip,reverse:!!e.reverse,piece:e.piece??null,op:e.op||null,mod:Number(e.modMultiplier)||1,power:piece?powerMultiplier(piece.tile):1,digits:e.afterExact?String(e.afterExact).replace('-','').length:1,x:bs.G?cx/bs.G:.5,y:bs.H?cy/bs.H:.5,wall:1-Math.min(cx,bs.G-cx,cy,bs.H-cy)/Math.max(1,Math.min(bs.G,bs.H)/2),pan:piece&&bs.G?Math.max(-.7,Math.min(.7,(cx/bs.G-.5)*1.4)):(lane.family==='echo'?.35:lane.path.endsWith('B')?.45:-.15)});
         if(e.type==='op'&&Number(e.modMultiplier)>1)emitMachineAudio('cue',{kind:'mod'});
       }
       if(e.type==='op'||['signal-fork','rebound','zero-port','core-activate','core-relay','peak-ridge','island-dormant','island-link','signal-depleted','diode-block','return','hinge-move','hinge-blocked','toll-spend'].includes(e.type))cascadeControl.renderedSteps++;
