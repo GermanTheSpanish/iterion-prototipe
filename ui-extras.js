@@ -109,7 +109,10 @@
 
   function animateTitle(){
     const h1=titleCard?.querySelector('h1');if(!h1||h1.dataset.monoidAnimated)return;
-    h1.dataset.monoidAnimated='true';h1.setAttribute('aria-label','MONOID');h1.innerHTML='MONOID'.split('').map(letter=>`<span class="titleLetter" aria-hidden="true">${letter}</span>`).join('')
+    h1.dataset.monoidAnimated='true';h1.setAttribute('aria-label','MONOID');h1.innerHTML='MONOID'.split('').map(letter=>`<span class="titleLetter" aria-hidden="true">${letter}</span>`).join('');
+    // Each letter sounds as it appears (delays match the CSS reveal
+    // order D,O,I,M,N,O); soft modal tone, heavy hangar, never annoying.
+    [5,1,4,0,2,3].forEach((index,order)=>setTimeout(()=>window.dispatchEvent(new CustomEvent('monoid:audio',{detail:{type:'ui',kind:'letter',index}})),order*130))
   }
 
   function tuneGameplayChrome(){const menu=$('menuButton');if(menu){menu.textContent='MONOID';menu.setAttribute('aria-label','Open game menu')}}

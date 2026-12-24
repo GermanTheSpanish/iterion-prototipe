@@ -113,7 +113,9 @@
     function render(trackX=0){
       const mode=MODES[selected],available=modeAvailable(mode);frame.dataset.mode=mode.id;frame.dataset.modeAvailable=String(available);name.textContent=available?mode.name:'LOCKED';description.textContent=available?mode.description:'Progress to unlock';startRun.disabled=!available;
       slides.forEach((slide,i)=>{const item=MODES[i],itemAvailable=modeAvailable(item),offset=cyclicOffset(i,selected),abs=Math.abs(offset),x=offset*SPACING+trackX,progress=Math.min(1,Math.abs(x)/SPACING),scale=1-.18*progress,opacity=1-.22*progress;slide.classList.toggle('isSelected',offset===0);slide.classList.toggle('isNeighbor',abs===1);slide.classList.toggle('isRemote',abs>1);slide.classList.toggle('isLocked',!itemAvailable);slide.setAttribute('aria-label',`${itemAvailable?item.name:'Locked game mode'}. ${offset===0&&item.kind!=='locked'?'Tap to inspect.':'Tap to select.'}`);slide.setAttribute('aria-disabled',item.kind==='locked'?'true':'false');slide.setAttribute('aria-pressed',offset===0?'true':'false');slide.tabIndex=abs<=1?0:-1;slide.style.opacity=String(opacity);slide.style.setProperty('--mode-x',`${x}px`);slide.style.setProperty('--tile-scale',String(scale))});
-      root.__monoidSelectedMode=mode.id;if(root.__monoidModes)root.__monoidModes.selected=mode.id
+      root.__monoidSelectedMode=mode.id;if(root.__monoidModes)root.__monoidModes.selected=mode.id;
+      if(render.lastMode!==mode.id){const first=render.lastMode===undefined;render.lastMode=mode.id;
+       if(!first)root.dispatchEvent?.(new CustomEvent('monoid:audio',{detail:{type:'ui',kind:available?'mode':'mode-locked',index:selected,mode:mode.id}}))}
     }
     function cancelInspectHold(){
       if(inspectHold?.timer)root.clearTimeout(inspectHold.timer);
@@ -179,7 +181,7 @@
     }
     viewport.addEventListener('pointerup',finishDrag);viewport.addEventListener('pointercancel',e=>{finishInspectHold(e);if(!drag||e.pointerId!==drag.id)return;const startShift=drag.visualX;drag=null;viewport.classList.remove('isDragging');settle(selected,startShift,0)});
     frame.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();settle(stepIndex(selected,1),0,-SPACING)}else if(e.key==='ArrowLeft'){e.preventDefault();settle(stepIndex(selected,-1),0,SPACING)}});
-    startRun.onclick=function(event){stopSettling(true);const mode=MODES[selected];if(!modeAvailable(mode))return false;root.__monoidSelectedMode=mode.id;return originalStart?.call(this,event)}
+    startRun.onclick=function(event){stopSettling(true);const mode=MODES[selected];if(!modeAvailable(mode)){root.dispatchEvent?.(new CustomEvent('monoid:audio',{detail:{type:'ui',kind:'locked',index:selected}}));return false}root.dispatchEvent?.(new CustomEvent('monoid:audio',{detail:{type:'ui',kind:'confirm',index:selected}}));root.__monoidSelectedMode=mode.id;return originalStart?.call(this,event)}
     if(continueRun)continueRun.onclick=function(event){stopSettling(true);return originalContinue?.call(this,event)};
     root.__monoidModes={modes:MODES,selected:MODES[selected].id,get active(){return root.localStorage?.getItem(activeModeKey)||'classic'},isAvailable:id=>{const mode=MODES.find(item=>item.id===id);return!!mode&&modeAvailable(mode)},select};
     render();return true

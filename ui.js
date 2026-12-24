@@ -166,7 +166,7 @@
     if(local)recoveryDetail={source:'invalid',runId:local.state.runId};
   }
   function selectedMode(saved=null){return normalizeMode(saved?.state?.gameMode||window.__monoidSelectedMode||localStorage.getItem(ACTIVE_MODE_KEY)||'classic')}
-  function queueProgressionReward(detail){
+  function queueProgressionReward(detail){emitMachineAudio('ui',{kind:'unlock'});
     if(!detail?.unlockedModes?.length&&!detail?.completedModes?.length)return;
     queueMicrotask(()=>{if(typeof window.MonoidLatePolish?.enqueueProgressionReward==='function')window.MonoidLatePolish.enqueueProgressionReward(detail);else(window.__monoidProgressionRewardQueue||(window.__monoidProgressionRewardQueue=[])).push(detail)})
   }
@@ -534,7 +534,7 @@
   }
   function openPermanentShop(){shopRevealTile=null;if(!GAME.openShop()){const availability=GAME.shopPurchaseAvailability?.();if(availability?.blockedByCoins){showShopClosed();persistGame();return}toast('Tile Shop unavailable');persistGame();return}persistGame();render()}
   function openToolPurchase(id,options={}){
-    if(!GAME.canBuyTool(id)){toast(`${M.get(id)?.name||'Tool'} purchase unavailable`);return}
+    if(!GAME.canBuyTool(id)){emitMachineAudio('ui',{kind:'cant-afford'});toast(`${M.get(id)?.name||'Tool'} purchase unavailable`);return}
     returnFocus=id==='move'?moveBtn:id==='reroll'?rerollBtn:undoBtn;press.cancel();auxOverlay={type:'tool-buy',id,quantity:1,preferUse:!!options.preferUse};renderAuxOverlay()
   }
   function activateMove(){if(GAME.canUseMove())useMove();else if(GAME.canBuyTool('move'))openToolPurchase('move');else toast('Move unavailable')}
@@ -902,7 +902,7 @@
     overlayPrimary.textContent='START REBUILDING';overlayPrimary.onclick=()=>{hideOverlay();render()};
   }
 
-  function showFailed(){
+  function showFailed(){if(!showFailed.audioDone){showFailed.audioDone=true;emitMachineAudio('ui',{kind:'defeat'})}
     resetOverlay();modalEl.classList.add('outcomeModal');const s=GAME.state(),x=GAME.snapshot(),endless=!!x.endless?.active,noTiles=s.failureReason==='no-tiles',limit=s.failureReason==='placement-limit',noLegal=s.failureReason==='no-legal-moves',recovery=GAME.recoveryOptions(),stalled=!!recovery.recoverable;
     overlayTitle.textContent=stalled?(limit?'ROUND STALLED':'MACHINE STALLED'):s.ouroborosMode?'OUROBOROS OVER':endless?'ENDLESS OVER':noTiles?'SUPPLY ERROR':'ROUND FAILED';
     if(!stalled)PT?.finalizeCurrent(s.ouroborosMode?'failed':s.standardComplete?'completed':'failed',{reason:s.failureReason||'run-ended'});

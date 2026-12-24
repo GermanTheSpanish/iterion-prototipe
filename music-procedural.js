@@ -25,8 +25,8 @@ export const PROCEDURAL_PRESET=Object.freeze({
  drone:{frequencies:Object.freeze([49,73.42,98]),lfoHz:0.04,filterHz:420,trim:0.30},
  granular:{tones:Object.freeze([98,130.81,164.81,196]),grainMin:0.25,grainMax:0.7,
   attack:0.02,intervalMs:140,trim:0.16,maxVoices:14},
- marbles:{tones:Object.freeze([392,466.16,523.25,587.33]),grainMin:0.08,grainMax:0.3,
-  attack:0.02,intervalMs:90,trim:0.05,maxVoices:10,filterHz:1400},
+ marbles:{tones:Object.freeze([196,233.08,261.63,293.66]),grainMin:0.08,grainMax:0.3,
+  attack:0.02,intervalMs:90,trim:0.035,maxVoices:10,filterHz:900},
  heart:{fromHz:86,toHz:34,decay:1.1,trim:0.55},
  cascade:{scale:Object.freeze([98,110,130.81,146.83,164.81,196,220]),
   // Extra decks / POWER tiles: lower scale, harmonic partials, other material.
@@ -66,14 +66,30 @@ export const PROCEDURAL_PRESET=Object.freeze({
  // hit stays underneath at reduced level, full only for huge segments.
  neon:{level:0.9,attack:0.006,tones:Object.freeze([523.25,587.33,659.25,783.99,880]),
   pattern:Object.freeze([0,0.18,0.34,0.40,0.46]),humHz:100,wet:0.25,metalUnder:0.45},
- duck:{game:1,cascade:0.55,shop:0.6,menu:0.15}
+ // Evolution by round (24 Dec plan): silence, heart, drone, granular
+ // after first Market, marbles buried R7+, POWER widens the space.
+ evolution:{fadeSeconds:6,granularFromMarket:1,marblesFromRound:7},
+ // Density like the approved 2+6 demo: sparse events, real silences.
+ density:{granularBase:0.12,granularPerTile:0.012,granularMax:0.45,
+  marblesBase:0.08,marblesPerJunction:0.04,marblesMax:0.4},
+ // Tap: fingertip, below objects, never identical twice in a row.
+ tap:{level:0.35,attack:0.006,baseHz:190,variation:0.22},
+ // Muffled overlays: machine in the next room, back in ~300 ms.
+ muffled:{lowpassHz:650,level:0.55,recoverMs:300},
+ // Title letters (render 47) and mode selector neon (render 46).
+ title:{level:0.32,attack:0.03,decay:0.9,wet:0.9,
+  tones:Object.freeze([98,130.81,146.83,164.81,196,220])},
+ selector:{level:0.7,attack:0.006,wet:0.3,
+  tones:Object.freeze([523.25,587.33,659.25,698.46,783.99,880,987.77])},
+ ui:{level:0.55,attack:0.006,wet:0.12},
+ duck:{game:1,cascade:0.55,shop:0.6,menu:0.15,overlay:0.55}
 });
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const levelGain=(level,trim)=>(clamp(Number(level)||0,0,100)/100)*trim;
 // Pure plan: topology scene -> sonic-space parameters. Deterministic.
 // Topology modulates presence/density of the space, never pitch choice:
 // the cascade carries pitch, the machine carries texture.
-export function proceduralPlan(topology={},scene='line'){
+export function proceduralPlan(topology={},scene='line',evolution=null){
  const tiles=Math.max(0,Number(topology.tiles)||0);
  const junctions=Math.max(0,Number(topology.junctions)||0);
  const turns=Math.max(0,Number(topology.turns)||0);
@@ -84,9 +100,11 @@ export function proceduralPlan(topology={},scene='line'){
   // Heart from the first tile; never zero while running.
   heart:tiles>=1?0.55+0.45*size:0,
   // The bed never reaches zero once the machine exists.
-  drone:tiles>=1?0.5+0.5*size:0.25,
-  granular:tiles>=2?0.35+0.65*size:0,
-  marbles:tiles>=2?clamp(0.3+0.5*size+junctions*0.05,0,1):0,
+  drone:evolution?!evolution.drone?0:0.35+0.65*size:(tiles>=1?0.5+0.5*size:0.25),
+  granular:evolution?!evolution.granular?0:0.15+0.85*size:(tiles>=2?0.35+0.65*size:0),
+  marbles:evolution?!evolution.marbles?0:clamp(0.2+0.6*size+junctions*0.05,0,1):(tiles>=2?clamp(0.3+0.5*size+junctions*0.05,0,1):0),
+  evolution:evolution?evolution.phase:'full',
+  density:densityPlan(topology,evolution),
   // Branching widens the space; circuits darken it (more hangar, less dry).
   width:scene==='branch'?clamp(0.4+junctions*0.15,0,1):0.3,
   darkness:scene==='circuit'?clamp(0.3+cycles*0.2,0,1):scene==='winding'?clamp(0.15+turns*0.05,0,0.7):0
@@ -185,12 +203,66 @@ export function neonPlan(branch=0,preset=PROCEDURAL_PRESET){
  return Object.freeze({branch,tone:tones[index%tones.length],pattern:preset.neon.pattern,
   humHz:preset.neon.humHz,attack:preset.neon.attack,wet:preset.neon.wet});
 }
+
+// Pure evolution plan: round/market/generation -> which layers exist.
+// Round is 1-based as shown to the player.
+export function evolutionPlan(detail={},preset=PROCEDURAL_PRESET){
+ const round=Math.max(1,Number(detail.round)||1);
+ const markets=Math.max(0,Number(detail.marketCount)||0);
+ const generation=Math.max(1,Number(detail.generation)||1);
+ const tiles=Math.max(0,Number(detail.tiles)||0);
+ const phase=tiles<1?'silence':round<2?'heart':round<4?'drone':
+  markets<preset.evolution.granularFromMarket?'drone':
+  round<preset.evolution.marblesFromRound?'granular':'full';
+ return Object.freeze({round,markets,generation,phase,
+  heart:tiles>=1,drone:phase!=='silence'&&phase!=='heart',
+  granular:phase==='granular'||phase==='full',
+  marbles:phase==='full',power:generation>1,
+  width:generation>1?1:0.6,hangar:generation>1?1.25:1,
+  fadeSeconds:preset.evolution.fadeSeconds});
+}
+// Pure density plan: grain probability per tick, demo-sparse with silences.
+export function densityPlan(topology={},evolution=null,preset=PROCEDURAL_PRESET){
+ const tiles=Math.max(0,Number(topology.tiles)||0);
+ const junctions=Math.max(0,Number(topology.junctions)||0);
+ const d=preset.density;
+ const granular=evolution&&!evolution.granular?0:
+  Math.min(d.granularMax,d.granularBase+tiles*d.granularPerTile);
+ const marbles=evolution&&!evolution.marbles?0:
+  Math.min(d.marblesMax,d.marblesBase+junctions*d.marblesPerJunction);
+ return Object.freeze({granular,marbles,silence:granular<0.5&&marbles<0.5});
+}
+// Pure tap plan: deterministic variation by tap count, never identical
+// twice in a row (pitch/body/noise all move).
+export function tapPlan(count=0,preset=PROCEDURAL_PRESET){
+ const n=Math.max(0,Math.floor(Number(count)||0));
+ const wave=Math.sin(n*2.399963); // golden angle: never repeats nearby
+ return Object.freeze({count:n,
+  hz:preset.tap.baseHz*(1+wave*preset.tap.variation),
+  body:0.75+0.25*Math.cos(n*1.7),noise:0.5+0.5*Math.abs(Math.sin(n*0.9+1)),
+  level:preset.tap.level,attack:preset.tap.attack});
+}
+export function muffledPlan(on=false,preset=PROCEDURAL_PRESET){
+ return Object.freeze({on:!!on,lowpassHz:on?preset.muffled.lowpassHz:20000,
+  level:on?preset.muffled.level:1,recoverMs:preset.muffled.recoverMs});
+}
+export function titleLetterPlan(index=0,preset=PROCEDURAL_PRESET){
+ const i=clamp(Math.floor(Number(index)||0),0,preset.title.tones.length-1);
+ return Object.freeze({index:i,hz:preset.title.tones[i],level:preset.title.level,
+  attack:preset.title.attack,decay:preset.title.decay,wet:preset.title.wet});
+}
+export function selectorPlan(index=0,available=true,preset=PROCEDURAL_PRESET){
+ const i=Math.abs(Math.floor(Number(index)||0))%preset.selector.tones.length;
+ return Object.freeze({index:i,available:!!available,
+  hz:available?preset.selector.tones[i]:90,level:preset.selector.level,
+  attack:preset.selector.attack,wet:preset.selector.wet});
+}
 export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
  let ctx=null,out=null,wet=null,timer=null,origin=0,nextBeat=0;
  let plan=proceduralPlan({},'line');
  let duck=1,running=false,noiseBuffer=null,droneNodes=[];
  let lastSignalAt=0,signalVoices=0,granularVoices=0,marbleVoices=0,objectVoices=0,segmentVoices=0,legacyVoices=0,scoreVoices=0;
- let hits=0,grains=0,notes=0,seed=0x51ab3,lastObjectError='';
+ let hits=0,grains=0,notes=0,seed=0x51ab3,lastObjectError='',tapCount=0,muffleFilter=null,muffleGain=null,defeated=false;
  const repeats=new Map();
  const sources=new Set();
  const rnd=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)/4294967296};
@@ -300,8 +372,8 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
    if(at>=now+0.01)scheduleBeat(nextBeat,at);
    nextBeat++;
   }
-  if(plan.granular>0&&rnd()<0.85)grain('granular',now+0.03+rnd()*0.08);
-  if(plan.marbles>0&&rnd()<0.8)grain('marbles',now+0.03+rnd()*0.06);
+  if(plan.granular>0&&rnd()<(plan.density?.granular??0.3))grain('granular',now+0.03+rnd()*0.08);
+  if(plan.marbles>0&&rnd()<(plan.density?.marbles??0.25))grain('marbles',now+0.03+rnd()*0.06);
  }
  function start(){
   if(running)return true;
@@ -319,14 +391,14 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
   if(out){try{out.disconnect()}catch{}out=null}
   wet=null;
  }
- function update(topology,scene,acousticMode='game'){
-  plan=proceduralPlan(topology,scene);
+ function update(topology,scene,acousticMode='game',evolution=null){
+  plan=proceduralPlan(topology,scene,evolution);
   duck=preset.duck[acousticMode]??1;
   // Ducking lowers presence; it never mutes the machine.
   if(duck<=0)duck=preset.duck.menu;
   for(const node of droneNodes)
    if(node.gain&&ctx)node.gain.gain.setTargetAtTime(
-    levelGain(preset.mix.drone,preset.drone.trim)*plan.drone*duck,ctx.currentTime,0.8);
+    levelGain(preset.mix.drone,preset.drone.trim)*plan.drone*duck,ctx.currentTime,preset.evolution.fadeSeconds/3);
   return plan;
  }
  // SIGNAL: the cascade is the musical element. Modal grave tone per event,
@@ -382,7 +454,11 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
   const graph=player.activateAudio();ctx=graph.context;
   if(ctx.state!=='running')ctx.resume()?.catch?.(e=>{lastObjectError=String(e?.message||e)});
   out=ctx.createGain();out.gain.value=levelGain(preset.mix.master,1);
-  out.connect(graph.effects);
+  muffleFilter=ctx.createBiquadFilter();muffleFilter.type='lowpass';
+  muffleFilter.frequency.value=20000;
+  muffleGain=ctx.createGain();muffleGain.gain.value=1;
+  out.connect(muffleFilter);muffleFilter.connect(muffleGain);
+  muffleGain.connect(graph.effects);
   const convolver=ctx.createConvolver();convolver.buffer=hangarImpulse();
   const tail=ctx.createBiquadFilter();tail.type='lowpass';
   tail.frequency.value=preset.hangar.tailFilterHz;
@@ -573,10 +649,61 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
   noiseHit(at,preset.mod.level*0.6*duck,plan.attack,0.05,900,plan.wet);
   hits++;return true;
  }
+
+ function setMuffled(on){
+  const plan=muffledPlan(on,preset);
+  if(!ctx||!muffleFilter)return plan;
+  const t=ctx.currentTime,tc=plan.recoverMs/3000;
+  muffleFilter.frequency.setTargetAtTime(plan.lowpassHz,t,tc);
+  muffleGain.gain.setTargetAtTime(plan.level,t,tc);
+  return plan;
+ }
+ // TAP + UI family: one sound per gesture, variation guaranteed.
+ function ui(kind,detail={}){
+  try{ensureGraph()}catch(e){lastObjectError=String(e?.message||e);return false}
+  const at=ctx.currentTime+0.004;
+  if(kind==='tap'){
+   const plan=tapPlan(tapCount++,preset);
+   toneHit(at,plan.hz,plan.level*plan.body*duck,plan.attack,0.09,0.05);
+   noiseHit(at,plan.level*0.5*plan.noise*duck,plan.attack,0.03,900,0.03);
+  }else if(kind==='letter'){
+   const plan=titleLetterPlan(detail.index,preset);
+   [1,2,2.76].forEach((r,i)=>toneHit(at,plan.hz*r,plan.level*duck/(i+1),plan.attack,plan.decay,plan.wet));
+  }else if(kind==='mode'||kind==='mode-locked'){
+   const plan=selectorPlan(detail.index,kind==='mode',preset);
+   toneHit(at,plan.hz,plan.level*0.6*duck,plan.attack,0.12,plan.wet);
+   noiseHit(at,plan.level*0.4*duck,plan.attack,0.04,2200,plan.wet);
+   if(kind==='mode')toneHit(at,100,plan.level*0.3*duck,0.01,0.2,plan.wet);
+  }else if(kind==='confirm'){
+   noiseHit(at,preset.ui.level*0.8*duck,preset.ui.attack,0.04,1500,preset.ui.wet);
+   toneHit(at,98,preset.ui.level*0.5*duck,0.012,0.35,preset.ui.wet);
+  }else if(kind==='toggle'){
+   const hz=detail.on?880:620;
+   noiseHit(at,preset.ui.level*0.6*duck,preset.ui.attack,0.03,1800,preset.ui.wet);
+   noiseHit(at+0.055,preset.ui.level*0.75*duck,preset.ui.attack,0.03,hz*2,preset.ui.wet);
+  }else if(kind==='market-reroll'){
+   for(let i=0;i<3;i++)noiseHit(at+i*0.09,preset.ui.level*0.55*duck,preset.ui.attack,0.06,1100,0.05);
+  }else if(kind==='cant-afford'||kind==='locked'){
+   toneHit(at,90,preset.ui.level*0.8*duck,0.014,0.22,0.05);
+  }else if(kind==='unlock'){
+   [98,146.83,196].forEach((hz,i)=>toneHit(at+i*0.14,hz,preset.ui.level*0.7*duck,0.03,0.9,0.7));
+  }else if(kind==='defeat'){
+   if(defeated)return false;defeated=true;
+   // Machine loses presence; heart stops in one last thump, then silence.
+   heartBeat(at,1);
+   if(ctx&&muffleFilter){muffleFilter.frequency.setTargetAtTime(400,at+0.4,0.8);
+    muffleGain.gain.setTargetAtTime(0.25,at+0.4,0.8)}
+   setTimeout(()=>{defeated=false;setMuffled(false)},4000);
+  }else{ // click: one discreet mechanical click for menus/settings
+   noiseHit(at,preset.ui.level*0.55*duck,preset.ui.attack,0.03,1600,preset.ui.wet);
+   toneHit(at,240,preset.ui.level*0.25*duck,preset.ui.attack,0.05,preset.ui.wet);
+  }
+  hits++;return true;
+ }
  function snapshot(){
   return{running,bpm:preset.bpm,scene:plan.scene,plan:{...plan},duck,
    layers:['DRONE','GRANULAR','MARBLES','HEART','CASCADE','HANGAR'],
    mix:{...preset.mix},hits,grains,notes,objectError:lastObjectError};
  }
- return Object.freeze({start,stop,update,signal,object,segment,legacy,score,core,mod,snapshot,isRunning:()=>running});
+ return Object.freeze({start,stop,update,signal,object,segment,legacy,score,core,mod,ui,setMuffled,snapshot,isRunning:()=>running});
 }
