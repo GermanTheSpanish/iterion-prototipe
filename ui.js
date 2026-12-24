@@ -1129,11 +1129,15 @@
       setCascadeHighlight(item.pieceIds||[],item.pieceIds||[]);await cascadeWait(resolveMs,'summary');if(cascadeControl.skipSummary)break;
       const nextRunning=running+(Number(item.output)||0),crossesTarget=running<target&&nextRunning>=target,duration=crossesTarget?targetSettleMs:settleItemMs;
       el.classList.add('cascadeToScore');note.textContent=`${item.label} · +${compact(item.output)}`;
+      // Neon blink on visual landing: the card flight animation
+      // (cascadeScoreOut, CASCADE.cardFlightMs=220) ends long before the
+      // logical settle wait (620/780 ms); emitting after the wait put the
+      // blink ~400 ms after the card had already settled (24 Dec video).
+      const segmentDetail={kind:'segment',multiplier:Math.max(1,(Number(item.output)||0)/Math.max(1,Math.abs(baseOutput)/Math.max(1,items.length))),label:item.label,branch:index};
+      setTimeout(()=>{if(!cascadeControl.skipSummary)emitMachineAudio('cue',segmentDetail)},Math.min(V.CASCADE.cardFlightMs,duration));
       emitMachineAudio('cue',{kind:'score-cards',from:running,to:nextRunning,durationMs:duration});
       if(polish?.tweenScore)polish.tweenScore(nextRunning,duration);else scoreEl.textContent=V.scoreDisplay(nextRunning,target).score;
       running=nextRunning;await cascadeWait(duration,'summary');
-      // Segment accent lands the same tick the card settles visually.
-      emitMachineAudio('cue',{kind:'segment',multiplier:Math.max(1,(Number(item.output)||0)/Math.max(1,Math.abs(baseOutput)/Math.max(1,items.length))),label:item.label,branch:index});
       el.remove()
     }
     const base=Number(baseOutput)||0,tolerance=Math.max(1,Math.abs(base))*1e-9;
@@ -1220,7 +1224,12 @@
     return{skippedCascade:!!cascadeControl.skipCascade,skippedSummary:!!cascadeControl.skipSummary}
   }
 
-  async function doReroll(){if(uiBusy||!GAME.canUseReroll())return;emitMachineAudio('object',{kind:'reroll'});uiBusy=true;hideOverlay();handFx.fill('hidden');renderHand();await wait(90);const r=GAME.reroll();if(!r.ok){uiBusy=false;handFx.fill('normal');render();return}persistGame();handFx.fill('back');renderHand();await wait(D.REROLL_BLACK_MS);for(let i=0;i<GAME.state().hand.length;i++){if(GAME.state().hand[i])handFx[i]='reveal';renderHand();await wait(D.HAND_REVEAL_STAGGER_MS)}await wait(300);handFx.fill('normal');uiBusy=false;if(GAME.state().blocked)armOutcomeDelay();render();if(r.autoRerolls)toast(`NO LEGAL MOVES · AUTO REROLL${r.autoRerolls>1?` ×${r.autoRerolls}`:''}`)}
+  async function doReroll(){if(uiBusy||!GAME.canUseReroll())return;uiBusy=true;hideOverlay();handFx.fill('hidden');renderHand();await wait(90);const r=GAME.reroll();if(!r.ok){uiBusy=false;handFx.fill('normal');render();return}persistGame();handFx.fill('back');renderHand();await wait(D.REROLL_BLACK_MS);
+// Reroll sound on the visual frame: hand hides (90 ms), backs hold
+      // black (REROLL_BLACK_MS=500), then tiles deal/reveal staggered.
+      // Emitting at tap put the drags ~590 ms before any tile moved
+      // (Germán, 24 Dec); emit as the first reveal frame renders.
+      emitMachineAudio('object',{kind:'reroll'});for(let i=0;i<GAME.state().hand.length;i++){if(GAME.state().hand[i])handFx[i]='reveal';renderHand();await wait(D.HAND_REVEAL_STAGGER_MS)}await wait(300);handFx.fill('normal');uiBusy=false;if(GAME.state().blocked)armOutcomeDelay();render();if(r.autoRerolls)toast(`NO LEGAL MOVES · AUTO REROLL${r.autoRerolls>1?` ×${r.autoRerolls}`:''}`)}
 
   function rootCamera(){return window.MonoidBoardCamera}
   function recordPerformance(sim,searchMs,animationMs,animationMeta={}){

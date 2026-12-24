@@ -127,9 +127,17 @@ const fs=require('fs');
  assert.match(src,/Double relay, second click commands/,'score final double relay');
  assert.match(ui,/kind:'score-cards',from:running,to:nextRunning/,'rolodex tied to displayed tween');
  assert.match(ui,/kind:'score-final'/,'final relay emitted');
- // Recap sync: segment accent after the settle wait, same tick as remove.
- const settleBlock=ui.slice(ui.indexOf('cascadeToScore'),ui.indexOf('cascadeToScore')+900);
- assert.ok(settleBlock.indexOf('await cascadeWait(duration')<settleBlock.indexOf("kind:'segment'"),'segment accent on settle tick, not flight start');
+ // Neon sync (24 Dec video): card flight is 220 ms but the logical
+ // settle wait is 620/780 ms; the blink must fire at visual landing
+ // (flight end), not after the wait (~400 ms late on device).
+ const presentation=fs.readFileSync('presentation.js','utf8');
+ assert.match(presentation,/cardFlightMs:220/,'card flight duration is a named constant');
+ assert.match(presentation,/cascadeScoreOut \$\{CASCADE\.cardFlightMs\}ms/,'CSS flight uses the same constant');
+ const settleBlock=ui.slice(ui.indexOf('cascadeToScore'),ui.indexOf('cascadeToScore')+1400);
+ assert.match(settleBlock,/setTimeout\(\(\)=>\{if\(!cascadeControl\.skipSummary\)emitMachineAudio\('cue',segmentDetail\)\},Math\.min\(V\.CASCADE\.cardFlightMs,duration\)\)/,
+  'neon offset = card flight duration, capped by settle duration');
+ assert.ok(settleBlock.indexOf("kind:'segment'")<settleBlock.indexOf('await cascadeWait(duration'),
+  'segment detail prepared at flight start, emitted at landing');
  // Coins dry small room, total heavier; scheduled on CSS line delays.
  assert.ok(coinPlan(false).wet<0.1&&coinPlan(true).level>coinPlan(false).level,'coins dry, total weighs more');
  assert.match(ui,/760\+index\*240/,'coin lines on visual delays');
@@ -178,5 +186,52 @@ const fs=require('fs');
  assert.strictEqual(machine.isRunning(),false);
  assert.deepStrictEqual(machine.snapshot().layers,['DRONE','GRANULAR','MARBLES','HEART','CASCADE','HANGAR']);
  assert.strictEqual(machine.snapshot().mix.cascade,100);
+ // Splash unlock: no graph/autoplay before a gesture; pre-gesture sounds
+ // dropped+recorded (no suspended-clock burst); unlock is gesture-driven.
+ assert.strictEqual(machine.isUnlocked(),false,'locked before first gesture');
+ assert.strictEqual(machine.ui('letter',{index:0}),false,'letter before gesture dropped, not scheduled');
+ assert.strictEqual(machine.object('placement'),false,'object before gesture dropped');
+ assert.strictEqual(machine.snapshot().audio.lockedDrops,2,'locked drops recorded in snapshot');
+ assert.strictEqual(machine.snapshot().audio.state,'none','no AudioContext created before gesture');
+ assert.match(runtime,/addEventListener\('pointerdown',\(\)=>unlockAudio\('pointerdown'\),\{capture:true\}\)/,'unlock on first entry tap');
+ assert.match(runtime,/addEventListener\('keydown',\(\)=>unlockAudio\('keydown'\),\{capture:true\}\)/,'unlock on first key');
+ assert.match(runtime,/missedLetters/,'missed letters tracked for entry signature');
+ assert.match(runtime,/order\*130/,'letter replay spaced, never a backlog burst');
+ assert.match(runtime,/music-unlock/,'unlock state in diagnostics');
+ // Peaks: master ceiling 0.89 soft-knee after limiter.
+ const {MASTER_CEILING,ceilingCurve}=await import('../experiments/audio-lab/stem-player.js');
+ assert.strictEqual(MASTER_CEILING,0.89,'documented ceiling -1 dBFS');
+ const curve=ceilingCurve(2048);
+ assert.ok(Math.max(...curve)<=0.89&&Math.min(...curve)>=-0.89,'curve never exceeds ceiling');
+ const at=(x)=>curve[Math.round((x+1)/2*(curve.length-1))];
+ assert.ok(Math.abs(at(0.5)-0.5)<0.01,'linear below knee, mix untouched');
+ assert.ok(at(1)<0.89&&at(1)>0.85,'full-scale sum compressed under ceiling');
+ const stemSrc=fs.readFileSync('experiments/audio-lab/stem-player.js','utf8');
+ assert.match(stemSrc,/limiter\.connect\(ceiling\);ceiling\.connect\(context\.destination\)/,'ceiling last before destination');
+ // Heart R1 presence: floor + harmonic, mix 47 intact.
+ assert.ok(proceduralPlan({tiles:1},'line',evolutionPlan({round:1,tiles:1})).heart>=0.85,'heart presence floor from first tile');
+ const heartPeak=(PROCEDURAL_PRESET.mix.heart/100)*PROCEDURAL_PRESET.heart.trim*0.85*(PROCEDURAL_PRESET.mix.master/100);
+ assert.ok(heartPeak>0.11,'heart peak audible on phone speaker, was ~0.067');
+ assert.ok(PROCEDURAL_PRESET.heart.harmonic>0,'octave harmonic carries heartbeat on small speakers');
+ assert.strictEqual(PROCEDURAL_PRESET.mix.heart,47,'approved heart mix level intact');
+ // EARNED: dry foreground, no hangar, no muffle, no duck.
+ assert.strictEqual(PROCEDURAL_PRESET.coins.wet,0,'coins no hangar wet');
+ assert.ok(PROCEDURAL_PRESET.coins.level>=1.5,'coins foreground level');
+ assert.strictEqual(coinPlan(true).wet,0,'coin total dry');
+ assert.match(src,/fg\.connect\(graph\.effects\)/,'foreground bus bypasses overlay muffle');
+ assert.match(src,/preset\.coins\.level\*plan\.level\*0\.5,preset\.coins\.attack,0\.07,0,fg/,'coin tone dry on fg, unducked');
+ // Reroll sync: sound at first reveal frame, not at tap. Measured
+ // offset: 90 ms hidden + REROLL_BLACK_MS 500 black hold = 590 ms
+ // before the hand actually moves (dealIn reveal, staggered 75 ms).
+ const rerollBlock=ui.slice(ui.indexOf('async function doReroll'),ui.indexOf('async function doReroll')+900);
+ assert.ok(!rerollBlock.startsWith("async function doReroll(){if(uiBusy||!GAME.canUseReroll())return;emitMachineAudio"),
+  'reroll sound not emitted at tap/logical tick');
+ assert.ok(rerollBlock.indexOf('await wait(D.REROLL_BLACK_MS)')<rerollBlock.indexOf("kind:'reroll'"),
+  'reroll emitted after black hold, on reveal frame');
+ assert.ok(rerollBlock.indexOf("kind:'reroll'")<rerollBlock.indexOf("handFx[i]='reveal'"),
+  'reroll emitted as first reveal renders, before stagger loop');
+ const data=fs.readFileSync('data.js','utf8');
+ assert.match(data,/REROLL_BLACK_MS:500/,'black hold constant measured');
+ assert.match(rerollBlock,/await wait\(90\)/,'hidden phase measured: total offset 590 ms');
  console.log('music-procedural ok');
 })().catch(error=>{console.error(error);process.exit(1)});
