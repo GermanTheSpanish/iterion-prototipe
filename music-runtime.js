@@ -8,9 +8,9 @@ import {createMachineEffects} from './audio-effects.js';
 import {createPressurePercussion} from './music-percussion.js';
 import {describePressure,isTargetReached} from './music-director.js';
 import {createRewardLadder,REWARD_PRESET} from './music-reward.js';
-import {createProceduralMachine} from './music-procedural.js';
-import {AUDIO_PRESET_STORAGE,normalizeAudioPreset,audioDbGain} from './audio-preset.js?v=20261224.1';
-import {loadAudioPack,saveAudioPack,deleteAudioPack} from './audio-pack.js?v=20261224.1';
+import {createProceduralMachine,evolutionPlan} from './music-procedural.js';
+import {AUDIO_PRESET_STORAGE,normalizeAudioPreset,audioDbGain} from './audio-preset.js?v=20261224.2';
+import {loadAudioPack,saveAudioPack,deleteAudioPack} from './audio-pack.js?v=20261224.2';
 
 function installMusic(){
  const menu=document.getElementById('gameMenu');
@@ -157,14 +157,15 @@ function installMusic(){
   const modal=document.querySelector('#overlay.show .modal');
   const shopping=Boolean(state?.shopOpen||modal?.classList.contains('commerceModal')||modal?.querySelector('.toolPurchase'));
   const cascade=Boolean(document.getElementById('board')?.dataset.cascadePhase||state?.running||state?.cleared);
-  const mode=menu.open?'menu':shopping?'shop':cascade?'cascade':'game';
+  const overlayOpen=Boolean(document.getElementById('overlay')?.classList.contains('show'));
+  const mode=menu.open?'menu':shopping?'shop':overlayOpen?'overlay':cascade?'cascade':'game';
   if(mode===acousticMode)return;
   acousticMode=mode;percussion.update(pressure,mode,extraDrumsToggle.checked);
   const options=mode==='menu'?{level:0,lowpass:20000,fadeMs:preset.menuFadeMs}:
-   mode==='shop'?{level:audioDbGain(preset.shopDuckDb),lowpass:preset.shopLowpassHz,fadeMs:preset.shopFadeMs}:
+   mode==='shop'||mode==='overlay'?{level:audioDbGain(preset.shopDuckDb),lowpass:preset.shopLowpassHz,fadeMs:300}:
    mode==='cascade'?{level:audioDbGain(preset.cascadeDuckDb),lowpass:20000,fadeMs:preset.cascadeFadeMs}:
    {level:1,lowpass:20000,fadeMs:preset.recoveryMs};
-  player.setAcoustics(options);
+  player.setAcoustics(options);procedural.setMuffled(mode==='shop'||mode==='overlay'||mode==='menu');
   diagnostic('music-acoustics',{mode});
  }
  function canCountTime(state){
@@ -254,7 +255,8 @@ function installMusic(){
     targetTempoBpm:pressure.targetBpm,actualStemTempoBpm:player.getSyncStatus().bpm,
     tempoAvailable:tempoReady});
   }
-  if(procedural.isRunning())procedural.update(analyseMachine(state.pieces||[]),mixForMachine(analyseMachine(state.pieces||[]),0).scene,acousticMode);
+  if(procedural.isRunning())procedural.update(analyseMachine(state.pieces||[]),mixForMachine(analyseMachine(state.pieces||[]),0).scene,acousticMode,
+   evolutionPlan({round:(Number(state.round)||0)+1,marketCount:state.marketCount,generation:state.setGeneration,tiles:(state.pieces||[]).length}));
   if(!enabled||(!player.isPlaying()&&!procedural.isRunning())&&!force)return;
   const topology=analyseMachine(state.pieces||[]),mix=mixForMachine(topology,Math.max(thinkingSeconds,decisionPace*.7));
   if(force||rewardMultipliers||!lastValues||mix.scene!==lastMix?.scene||Object.keys(mix.db).some(id=>{
@@ -345,6 +347,7 @@ function installMusic(){
    else effects.cue(kind,detail);
   }
   else if(type==='fire'){procedural.core(detail)}
+  else if(type==='ui'){procedural.ui(kind,detail)}
   else if(type==='cascade-skip'||type==='cascade-end'){effects.cancel()}
   update();
  });
@@ -361,6 +364,23 @@ function installMusic(){
  });
  volume.addEventListener('input',()=>{player.setMaster(Number(volume.value)/100)});
  player.setMaster(Number(volume.value)/100);
+ // Tap: exactly on the gesture, one sound, never identical twice.
+ // Interactive elements keep their own voice (select/placement/click),
+ // so a tap never doubles them.
+ window.addEventListener('pointerdown',event=>{
+  const target=event.target;
+  if(target?.closest?.('button,input,select,textarea,a,[role="button"],.handTile,.modeSlide,#board .piece'))return;
+  procedural.ui('tap');
+ },{capture:true});
+ document.addEventListener('click',event=>{
+  const button=event.target?.closest?.('button');
+  if(!button||button.disabled)return;
+  if(button.closest('#modeCarouselFrame'))return; // selector has its own voice
+  procedural.ui('click');
+ });
+ document.addEventListener('change',event=>{
+  if(event.target?.type==='checkbox')procedural.ui('toggle',{on:event.target.checked});
+ });
  const poll=setInterval(()=>update(),250);
  document.addEventListener('visibilitychange',()=>{
   lastSample=performance.now();

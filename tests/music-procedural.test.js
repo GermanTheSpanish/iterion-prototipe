@@ -1,7 +1,7 @@
 const assert=require('assert');
 const fs=require('fs');
 (async()=>{
- const {PROCEDURAL_PRESET,proceduralPlan,cascadeVoice,objectPlan,segmentPlan,legacyPlan,scoreCardPlan,coinPlan,corePlan,modPlan,neonPlan,createProceduralMachine}=await import('../music-procedural.js');
+ const {PROCEDURAL_PRESET,proceduralPlan,cascadeVoice,objectPlan,segmentPlan,legacyPlan,scoreCardPlan,coinPlan,corePlan,modPlan,neonPlan,evolutionPlan,densityPlan,tapPlan,muffledPlan,titleLetterPlan,selectorPlan,createProceduralMachine}=await import('../music-procedural.js');
  // Sonic space layers, no assets: preset is pure synthesis parameters.
  assert.strictEqual(PROCEDURAL_PRESET.bpm,80);
  for(const layer of['drone','granular','marbles','heart','cascade','hangar'])
@@ -146,6 +146,33 @@ const fs=require('fs');
  assert.deepStrictEqual([...neonPlan(0).pattern],[0,0.18,0.34,0.40,0.46],'ta ta tatasa pattern');
  assert.strictEqual(neonPlan(0).humHz,100,'fluorescent hum tail');
  assert.match(ui,/branch:index/,'segment carries branch identity');
+
+ // Evolution by round: silence -> heart -> drone -> granular -> full.
+ assert.strictEqual(evolutionPlan({round:1,tiles:0}).phase,'silence');
+ assert.strictEqual(evolutionPlan({round:1,tiles:1}).phase,'heart');
+ assert.ok(!evolutionPlan({round:1,tiles:1}).drone,'heart alone first');
+ assert.strictEqual(evolutionPlan({round:2,tiles:4}).phase,'drone');
+ assert.strictEqual(evolutionPlan({round:5,tiles:10,marketCount:0}).phase,'drone','granular waits for first Market');
+ assert.strictEqual(evolutionPlan({round:5,tiles:10,marketCount:1}).phase,'granular');
+ assert.strictEqual(evolutionPlan({round:7,tiles:16,marketCount:2}).phase,'full');
+ assert.ok(evolutionPlan({round:9,tiles:20,marketCount:3,generation:2}).power,'POWER widens');
+ // Density demo-sparse with real silences, marbles grave and buried.
+ const dens=densityPlan({tiles:20,junctions:4},evolutionPlan({round:9,tiles:20,marketCount:3}));
+ assert.ok(dens.granular<0.5&&dens.marbles<0.5&&dens.silence,'grains sparse, silences real');
+ assert.strictEqual(densityPlan({tiles:4},evolutionPlan({round:2,tiles:4})).granular,0,'no granular before Market');
+ assert.ok(Math.max(...PROCEDURAL_PRESET.marbles.tones)<=300,'marbles grave register');
+ // Tap variation: consecutive taps never identical.
+ for(let i=0;i<12;i++)assert.notStrictEqual(tapPlan(i).hz,tapPlan(i+1).hz,'tap varies');
+ assert.ok(tapPlan(0).level<PROCEDURAL_PRESET.objects.level,'tap below objects');
+ // Muffled overlays recover in ~300ms.
+ assert.ok(muffledPlan(true).lowpassHz<1000&&muffledPlan(true).recoverMs<=350);
+ assert.strictEqual(muffledPlan(false).lowpassHz,20000);
+ // Title letters ascending grave, selector tone per mode, locked dull.
+ const letterTones=[0,1,2,3,4,5].map(i=>titleLetterPlan(i).hz);
+ assert.ok(letterTones.every((hz,i)=>i===0||hz>letterTones[i-1]),'letters ascend');
+ assert.ok(Math.max(...letterTones)<=220&&titleLetterPlan(0).wet>=0.8,'letters grave, heavy hangar');
+ assert.strictEqual(new Set([0,1,2,3,4,5,6].map(i=>selectorPlan(i).hz)).size,7,'mode tone each');
+ assert.strictEqual(selectorPlan(3,false).hz,90,'locked dull');
  // Machine object shape without a real AudioContext.
  const machine=createProceduralMachine({activateAudio(){throw new Error('no ctx in test')}});
  assert.strictEqual(machine.isRunning(),false);
