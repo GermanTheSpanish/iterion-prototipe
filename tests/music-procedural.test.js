@@ -1,7 +1,7 @@
 const assert=require('assert');
 const fs=require('fs');
 (async()=>{
- const {PROCEDURAL_PRESET,proceduralPlan,cascadeVoice,objectPlan,segmentPlan,legacyPlan,createProceduralMachine}=await import('../music-procedural.js');
+ const {PROCEDURAL_PRESET,proceduralPlan,cascadeVoice,objectPlan,segmentPlan,legacyPlan,scoreCardPlan,coinPlan,corePlan,modPlan,neonPlan,createProceduralMachine}=await import('../music-procedural.js');
  // Sonic space layers, no assets: preset is pure synthesis parameters.
  assert.strictEqual(PROCEDURAL_PRESET.bpm,80);
  for(const layer of['drone','granular','marbles','heart','cascade','hangar'])
@@ -118,6 +118,34 @@ const fs=require('fs');
  }
  assert.match(runtime,/procedural\.legacy\(kind,detail\)/,'legacy routed to grave family');
  assert.ok(!/effects\.cue\('core'/.test(runtime),'core single voice');
+ // Score rolodex: accelerating cards, capped, dead stop; final relay.
+ const cards=scoreCardPlan(0,627000000,600);
+ assert.ok(cards.count>2&&cards.count<=PROCEDURAL_PRESET.score.maxCards,'rolodex density capped');
+ const gaps=cards.times.slice(1).map((t,i)=>t-cards.times[i]);
+ assert.ok(gaps[1]<=gaps[0]+1e-9,'rolodex accelerates, no braking');
+ assert.strictEqual(scoreCardPlan(100,100,600).count,0,'no growth, no cards');
+ assert.match(src,/Double relay, second click commands/,'score final double relay');
+ assert.match(ui,/kind:'score-cards',from:running,to:nextRunning/,'rolodex tied to displayed tween');
+ assert.match(ui,/kind:'score-final'/,'final relay emitted');
+ // Recap sync: segment accent after the settle wait, same tick as remove.
+ const settleBlock=ui.slice(ui.indexOf('cascadeToScore'),ui.indexOf('cascadeToScore')+900);
+ assert.ok(settleBlock.indexOf('await cascadeWait(duration')<settleBlock.indexOf("kind:'segment'"),'segment accent on settle tick, not flight start');
+ // Coins dry small room, total heavier; scheduled on CSS line delays.
+ assert.ok(coinPlan(false).wet<0.1&&coinPlan(true).level>coinPlan(false).level,'coins dry, total weighs more');
+ assert.match(ui,/760\+index\*240/,'coin lines on visual delays');
+ assert.match(ui,/kind:'coin-total'/,'coin total emitted');
+ // Core sustained hum vs mod gear ratchet: distinct families.
+ assert.strictEqual(corePlan().hz,65);assert.ok(corePlan().sustained&&corePlan().decay>1,'core hum stays');
+ assert.ok(modPlan().ratchet&&modPlan().accelerating&&modPlan().teeth>=5,'mod gear ratchet');
+ assert.match(runtime,/kind==='core'\)\{procedural\.core/,'core routed distinctive');
+ assert.match(runtime,/kind==='mod'\)\{procedural\.mod/,'mod routed distinctive');
+ // Neon blink: tone distinct per branch, contained, pattern ta ta tatasa.
+ const neonTones=[0,1,2,3,4].map(b=>neonPlan(b).tone);
+ assert.strictEqual(new Set(neonTones).size,5,'each branch its own neon tone');
+ assert.ok(Math.min(...neonTones)>=500&&Math.max(...neonTones)<=900,'neon tone contained');
+ assert.deepStrictEqual([...neonPlan(0).pattern],[0,0.18,0.34,0.40,0.46],'ta ta tatasa pattern');
+ assert.strictEqual(neonPlan(0).humHz,100,'fluorescent hum tail');
+ assert.match(ui,/branch:index/,'segment carries branch identity');
  // Machine object shape without a real AudioContext.
  const machine=createProceduralMachine({activateAudio(){throw new Error('no ctx in test')}});
  assert.strictEqual(machine.isRunning(),false);
