@@ -27,7 +27,9 @@ export const PROCEDURAL_PRESET=Object.freeze({
   attack:0.02,intervalMs:140,trim:0.16,maxVoices:14},
  marbles:{tones:Object.freeze([196,233.08,261.63,293.66]),grainMin:0.08,grainMax:0.3,
   attack:0.02,intervalMs:90,trim:0.035,maxVoices:10,filterHz:900},
- heart:{fromHz:86,toHz:34,decay:1.1,trim:0.55},
+ // Trim 0.55->0.70 + presence floor below (24 Dec video: heart inaudible
+ // between R1 plays, RMS~0; mix 47 unchanged, safety/presence trim only).
+ heart:{fromHz:86,toHz:34,decay:1.1,trim:0.70,presenceFloor:0.85,harmonic:0.35},
  cascade:{scale:Object.freeze([98,110,130.81,146.83,164.81,196,220]),
   // Extra decks / POWER tiles: lower scale, harmonic partials, other material.
   powerScale:Object.freeze([73.42,87.31,98,116.54,130.81,146.83,174.61]),
@@ -57,7 +59,9 @@ export const PROCEDURAL_PRESET=Object.freeze({
  // with displayed growth, dead stop, double-relay final. Coins dry small
  // room (28), core sustained hum (26), mod gear ratchet (29).
  score:{level:1.2,attack:0.008,maxCards:26,minIntervalMs:38,wet:0.12},
- coins:{level:1.1,attack:0.008,wet:0.04},
+ // EARNED dry foreground: level up, zero hangar wet, routed around the
+ // overlay muffle (video: inaudible under the reward modal).
+ coins:{level:1.5,attack:0.008,wet:0},
  core:{level:1.0,hz:65,attack:0.18,decay:1.6,wet:0.4},
  mod:{level:1.1,attack:0.008,teeth:6,wet:0.15},
  // Neon blink per recap segment (render 42 approved): ta, ta, tatasa
@@ -98,7 +102,7 @@ export function proceduralPlan(topology={},scene='line',evolution=null){
  return Object.freeze({
   scene,tiles,size,
   // Heart from the first tile; never zero while running.
-  heart:tiles>=1?0.55+0.45*size:0,
+  heart:tiles>=1?0.85+0.15*size:0, // presence floor: audible between R1 plays
   // The bed never reaches zero once the machine exists.
   drone:evolution?!evolution.drone?0:0.35+0.65*size:(tiles>=1?0.5+0.5*size:0.25),
   granular:evolution?!evolution.granular?0:0.15+0.85*size:(tiles>=2?0.35+0.65*size:0),
@@ -263,6 +267,7 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
  let duck=1,running=false,noiseBuffer=null,droneNodes=[];
  let lastSignalAt=0,signalVoices=0,granularVoices=0,marbleVoices=0,objectVoices=0,segmentVoices=0,legacyVoices=0,scoreVoices=0;
  let hits=0,grains=0,notes=0,seed=0x51ab3,lastObjectError='',tapCount=0,muffleFilter=null,muffleGain=null,defeated=false;
+ let unlocked=false,unlockSource='',lockedDrops=0,lastLockedKind='',fg=null;
  const repeats=new Map();
  const sources=new Set();
  const rnd=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)/4294967296};
@@ -311,6 +316,13 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
   osc.connect(env(at,peak,0.012,preset.heart.decay));
   osc.connect(env(at,peak*0.35,0.012,preset.heart.decay,wet));
   osc.start(at);osc.stop(at+preset.heart.decay+0.1);hits++;
+  // 2nd harmonic: phone speakers barely reproduce 34-86 Hz; the octave
+  // carries the heartbeat between plays without raising the mix.
+  const harm=track(ctx.createOscillator());harm.type='sine';
+  harm.frequency.setValueAtTime(preset.heart.fromHz*2,at);
+  harm.frequency.exponentialRampToValueAtTime(preset.heart.toHz*2,at+0.14);
+  harm.connect(env(at,peak*preset.heart.harmonic,0.012,preset.heart.decay*0.7));
+  harm.start(at);harm.stop(at+preset.heart.decay*0.7+0.1);
  }
  function grain(layer,at){
   const cfg=preset[layer];
@@ -361,7 +373,7 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
   src.connect(airFilter);airFilter.connect(airGain);airGain.connect(out);src.start();
  }
  function scheduleBeat(beat,at){
-  if(plan.heart>0&&beat%2===0){heartBeat(at,1);heartBeat(at+0.18,0.45)}
+  if(plan.heart>0&&beat%2===0){heartBeat(at,1);heartBeat(at+0.18,0.6)}
  }
  function tick(){
   if(!running||!ctx)return;
@@ -377,6 +389,7 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
  }
  function start(){
   if(running)return true;
+  unlocked=true;if(!unlockSource)unlockSource='start';
   ensureGraph(); // Shared hangar: one generated space for every layer.
   origin=ctx.currentTime+0.06;nextBeat=0;running=true;repeats.clear();
   startDrone();timer=setInterval(tick,90);tick();
@@ -389,7 +402,7 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
   sources.clear();droneNodes=[];repeats.clear();
   granularVoices=0;marbleVoices=0;signalVoices=0;objectVoices=0;segmentVoices=0;legacyVoices=0;
   if(out){try{out.disconnect()}catch{}out=null}
-  wet=null;
+  wet=null;fg=null;
  }
  function update(topology,scene,acousticMode='game',evolution=null){
   plan=proceduralPlan(topology,scene,evolution);
@@ -446,6 +459,20 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
  // OBJECTS: tile dragged on the table. Micro-impacts (noise through
  // grave wood resonators, density following a velocity profile) plus
  // low table rumble and a settle tap; almost dry, minimal hangar.
+ // Splash unlock: the graph is created/resumed only inside a real user
+ // gesture (runtime pointerdown/keydown). Sounds requested before that
+ // are dropped and recorded, never scheduled into a suspended clock
+ // (which would burst out on resume) and never fake-autoplayed.
+ function gate(kind){
+  if(unlocked)return true;
+  lockedDrops++;lastLockedKind=kind;return false;
+ }
+ function unlock(source='gesture'){
+  try{ensureGraph()}catch(e){lastObjectError=String(e?.message||e);return false}
+  unlocked=true;unlockSource=source;
+  if(ctx.state!=='running')ctx.resume()?.catch?.(e=>{lastObjectError=String(e?.message||e)});
+  return true;
+ }
  function ensureGraph(){
   if(ctx&&out){
    if(ctx.state!=='running')ctx.resume()?.catch?.(e=>{lastObjectError=String(e?.message||e)});
@@ -459,6 +486,10 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
   muffleGain=ctx.createGain();muffleGain.gain.value=1;
   out.connect(muffleFilter);muffleFilter.connect(muffleGain);
   muffleGain.connect(graph.effects);
+  // Dry foreground bus (EARNED coins): same master level, bypasses the
+  // overlay muffle so the counter stays clearly audible, no hangar.
+  fg=ctx.createGain();fg.gain.value=levelGain(preset.mix.master,1);
+  fg.connect(graph.effects);
   const convolver=ctx.createConvolver();convolver.buffer=hangarImpulse();
   const tail=ctx.createBiquadFilter();tail.type='lowpass';
   tail.frequency.value=preset.hangar.tailFilterHz;
@@ -525,6 +556,7 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
   src.start(at,rnd()*1.5);src.stop(at+0.06);
  }
  function object(kind='select'){
+  if(!gate('object'))return false;
   if(objectVoices>=preset.objects.maxVoices)return false;
   try{ensureGraph()}catch(e){lastObjectError=String(e?.message||e);return false}
   objectVoices++;
@@ -561,6 +593,7 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
  // SEGMENTS: one metallic hit per recap segment, weight by log of the
  // multiplier it contributes. Sounds with stems too, like objects.
  function segment(detail={}){
+  if(!gate('segment'))return false;
   if(segmentVoices>=preset.segments.maxVoices)return false;
   try{ensureGraph()}catch(e){lastObjectError=String(e?.message||e);return false}
   segmentVoices++;
@@ -581,6 +614,7 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
  }
  // LEGACY rewritten: grave metal/wood in shared hangar. rebound retired.
  function legacy(kind,detail={}){
+  if(!gate('legacy'))return false;
   const plan=legacyPlan(kind,preset);
   if(!plan)return false;
   if(legacyVoices>=preset.legacy.maxVoices)return false;
@@ -592,21 +626,22 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
   setTimeout(()=>{legacyVoices=Math.max(0,legacyVoices-1)},450);
   hits++;return true;
  }
- function noiseHit(at,level,attack,decay,filterHz,wetSend){
+ function noiseHit(at,level,attack,decay,filterHz,wetSend,dest){
   const src=track(ctx.createBufferSource());src.buffer=noise();
   const filter=ctx.createBiquadFilter();filter.type='bandpass';filter.frequency.value=filterHz;filter.Q.value=0.8;
-  src.connect(filter);filter.connect(env(at,level,attack,decay));
+  src.connect(filter);filter.connect(env(at,level,attack,decay,dest));
   if(wetSend>0)filter.connect(env(at,level*wetSend,attack,decay,wet));
   src.start(at,rnd()*1.5);src.stop(at+decay+0.08);
  }
- function toneHit(at,hz,level,attack,decay,wetSend=0){
+ function toneHit(at,hz,level,attack,decay,wetSend=0,dest){
   const osc=track(ctx.createOscillator());osc.type='sine';osc.frequency.value=hz;
-  osc.connect(env(at,level,attack,decay));
+  osc.connect(env(at,level,attack,decay,dest));
   if(wetSend>0)osc.connect(env(at,level*wetSend,attack,decay,wet));
   osc.start(at);osc.stop(at+decay+0.1);
  }
  // SCORE rolodex: cards tied to the displayed tween; final double relay.
  function score(kind,detail={}){
+  if(!gate('score'))return false;
   try{ensureGraph()}catch(e){lastObjectError=String(e?.message||e);return false}
   const at=ctx.currentTime+0.005;
   if(kind==='cards'){
@@ -621,16 +656,19 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
    toneHit(at+0.07,110,preset.score.level*0.35*duck,0.012,0.35,preset.score.wet);
   }else if(kind==='coin-line'||kind==='coin-total'){
    const plan=coinPlan(kind==='coin-total',preset);
+   // Dry foreground (fg bus): no hangar wet, no overlay muffle, and no
+   // duck -- EARNED must read clearly over the reward modal.
    for(let i=0;i<plan.clicks;i++){
-    toneHit(at+i*0.08,340,preset.coins.level*plan.level*0.5*duck,preset.coins.attack,0.07,plan.wet);
-    noiseHit(at+i*0.08,preset.coins.level*plan.level*0.4*duck,preset.coins.attack,0.035,1200,plan.wet);
+    toneHit(at+i*0.08,340,preset.coins.level*plan.level*0.5,preset.coins.attack,0.07,0,fg);
+    noiseHit(at+i*0.08,preset.coins.level*plan.level*0.4,preset.coins.attack,0.035,1200,0,fg);
    }
-   if(plan.total)toneHit(at,98,preset.coins.level*0.5*duck,0.012,0.4,plan.wet);
+   if(plan.total)toneHit(at,98,preset.coins.level*0.5,0.012,0.4,0,fg);
   }
   hits++;return true;
  }
  // CORE: sustained modal hum switches on and stays (render 26).
  function core(){
+  if(!gate('core'))return false;
   try{ensureGraph()}catch(e){lastObjectError=String(e?.message||e);return false}
   const plan=corePlan(preset),at=ctx.currentTime+0.01;
   plan.partials.forEach((ratio,i)=>toneHit(at,plan.hz*ratio,preset.core.level*duck/(i+1),plan.attack,plan.decay,plan.wet));
@@ -638,6 +676,7 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
  }
  // MOD: gear ratchet, teeth engaging accelerating + bolt (render 29).
  function mod(){
+  if(!gate('mod'))return false;
   try{ensureGraph()}catch(e){lastObjectError=String(e?.message||e);return false}
   const plan=modPlan(preset);let at=ctx.currentTime+0.01,interval=0.09;
   for(let i=0;i<plan.teeth;i++){
@@ -660,6 +699,7 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
  }
  // TAP + UI family: one sound per gesture, variation guaranteed.
  function ui(kind,detail={}){
+  if(!gate('ui'))return false;
   try{ensureGraph()}catch(e){lastObjectError=String(e?.message||e);return false}
   const at=ctx.currentTime+0.004;
   if(kind==='tap'){
@@ -703,7 +743,8 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
  function snapshot(){
   return{running,bpm:preset.bpm,scene:plan.scene,plan:{...plan},duck,
    layers:['DRONE','GRANULAR','MARBLES','HEART','CASCADE','HANGAR'],
-   mix:{...preset.mix},hits,grains,notes,objectError:lastObjectError};
+   mix:{...preset.mix},hits,grains,notes,objectError:lastObjectError,
+   audio:{unlocked,state:ctx?ctx.state:'none',unlockSource,lockedDrops,lastLockedKind}};
  }
- return Object.freeze({start,stop,update,signal,object,segment,legacy,score,core,mod,ui,setMuffled,snapshot,isRunning:()=>running});
+ return Object.freeze({start,stop,update,signal,object,segment,legacy,score,core,mod,ui,setMuffled,snapshot,unlock,isUnlocked:()=>unlocked,isRunning:()=>running});
 }

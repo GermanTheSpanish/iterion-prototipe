@@ -5,6 +5,19 @@
 import {STEMS} from './stem-scenes.js';
 import {readPcmHeader,decodePcmSegment} from './pcm-wav-stream.js';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+// Master ceiling (24 Dec video: 0.99 peak on first placement). Soft-knee
+// curve after the limiter: linear to 0.70, asymptotic to 0.89 (-1 dBFS),
+// so object+heart+cascade sums can never reach full scale. Safety trim
+// only; the approved mix levels upstream are untouched.
+export const MASTER_CEILING=0.89;
+export function ceilingCurve(samples=1024){
+ const curve=new Float32Array(samples),knee=0.70,span=MASTER_CEILING-knee;
+ for(let i=0;i<samples;i++){
+  const x=i/(samples-1)*2-1,ax=Math.abs(x);
+  curve[i]=Math.sign(x)*(ax<=knee?ax:knee+span*Math.tanh((ax-knee)/span));
+ }
+ return curve;
+}
 export function createStemPlayer(_legacyElements={}, {makeContext=()=>new (window.AudioContext||window.webkitAudioContext)()}={}) {
  const tracks=new Map(STEMS.map(({id})=>[id,{id,file:null,header:null,gain:null,panNode:null,spatialPan:0,level:0,muted:false,solo:false}]));
  const sources=new Set();
@@ -24,7 +37,10 @@ export function createStemPlayer(_legacyElements={}, {makeContext=()=>new (windo
   acoustic=context.createGain();acoustic.gain.value=acousticLevel;
   effects=context.createGain();effects.gain.value=1;
   master.connect(lowpass);lowpass.connect(acoustic);acoustic.connect(limiter);
-  effects.connect(limiter);limiter.connect(context.destination);
+  effects.connect(limiter);
+  const ceiling=context.createWaveShaper();ceiling.curve=ceilingCurve();
+  ceiling.oversample='2x';
+  limiter.connect(ceiling);ceiling.connect(context.destination);
   for(const track of tracks.values()){
    track.gain=context.createGain();
    track.gain.gain.value=audibleLevel(track);

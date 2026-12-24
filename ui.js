@@ -1129,11 +1129,15 @@
       setCascadeHighlight(item.pieceIds||[],item.pieceIds||[]);await cascadeWait(resolveMs,'summary');if(cascadeControl.skipSummary)break;
       const nextRunning=running+(Number(item.output)||0),crossesTarget=running<target&&nextRunning>=target,duration=crossesTarget?targetSettleMs:settleItemMs;
       el.classList.add('cascadeToScore');note.textContent=`${item.label} · +${compact(item.output)}`;
+      // Neon blink on visual landing: the card flight animation
+      // (cascadeScoreOut, CASCADE.cardFlightMs=220) ends long before the
+      // logical settle wait (620/780 ms); emitting after the wait put the
+      // blink ~400 ms after the card had already settled (24 Dec video).
+      const segmentDetail={kind:'segment',multiplier:Math.max(1,(Number(item.output)||0)/Math.max(1,Math.abs(baseOutput)/Math.max(1,items.length))),label:item.label,branch:index};
+      setTimeout(()=>{if(!cascadeControl.skipSummary)emitMachineAudio('cue',segmentDetail)},Math.min(V.CASCADE.cardFlightMs,duration));
       emitMachineAudio('cue',{kind:'score-cards',from:running,to:nextRunning,durationMs:duration});
       if(polish?.tweenScore)polish.tweenScore(nextRunning,duration);else scoreEl.textContent=V.scoreDisplay(nextRunning,target).score;
       running=nextRunning;await cascadeWait(duration,'summary');
-      // Segment accent lands the same tick the card settles visually.
-      emitMachineAudio('cue',{kind:'segment',multiplier:Math.max(1,(Number(item.output)||0)/Math.max(1,Math.abs(baseOutput)/Math.max(1,items.length))),label:item.label,branch:index});
       el.remove()
     }
     const base=Number(baseOutput)||0,tolerance=Math.max(1,Math.abs(base))*1e-9;

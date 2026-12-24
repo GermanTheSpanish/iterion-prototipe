@@ -9,8 +9,8 @@ import {createPressurePercussion} from './music-percussion.js';
 import {describePressure,isTargetReached} from './music-director.js';
 import {createRewardLadder,REWARD_PRESET} from './music-reward.js';
 import {createProceduralMachine,evolutionPlan} from './music-procedural.js';
-import {AUDIO_PRESET_STORAGE,normalizeAudioPreset,audioDbGain} from './audio-preset.js?v=20261224.2';
-import {loadAudioPack,saveAudioPack,deleteAudioPack} from './audio-pack.js?v=20261224.2';
+import {AUDIO_PRESET_STORAGE,normalizeAudioPreset,audioDbGain} from './audio-preset.js?v=20261224.3';
+import {loadAudioPack,saveAudioPack,deleteAudioPack} from './audio-pack.js?v=20261224.3';
 
 function installMusic(){
  const menu=document.getElementById('gameMenu');
@@ -69,6 +69,7 @@ function installMusic(){
  let packReady=false,selectedByUser=false,enabled=false,armed=true,startPending=false,roundKey='',lastRunId='',thinkingSeconds=0,decisionPace=0,hasDecision=false,missedFirstRun='',lastSample=performance.now(),lastMix=null,lastValues=null,lastTelemetryAt=0,acousticMode='';
  let pressure=null,lastPressureKey='',lastPressure=null,releaseUntil=0,stressedRoundKey='',releasedRoundKey='',lastLegalKey='',lastLegalMask=null;
  let spatialKey='',lastSpatial=null;
+ let missedLetters=[],lastMissedLetterAt=0,lettersVoiced=0,lettersReplayed=false,audioUnlocked=false;
  const rewardLadder=createRewardLadder();let rewardMultipliers=null,rewardUntil=0,lastReward=null;
  const current=()=>window.__monoidGame?.state?.()||null;
  const flow=()=>window.__monoidFlow?.screen||'entry';
@@ -347,7 +348,13 @@ function installMusic(){
    else effects.cue(kind,detail);
   }
   else if(type==='fire'){procedural.core(detail)}
-  else if(type==='ui'){procedural.ui(kind,detail)}
+  else if(type==='ui'){
+   // Title letters fired before the first gesture are dropped by the
+   // procedural gate (no suspended-clock burst); remember them so the
+   // unlock gesture can voice the entry signature (see unlockAudio).
+   if(kind==='letter'&&!procedural.isUnlocked()){missedLetters.push(detail.index);lastMissedLetterAt=performance.now()}
+   else if(kind==='letter')lettersVoiced++;
+   procedural.ui(kind,detail)}
   else if(type==='cascade-skip'||type==='cascade-end'){effects.cancel()}
   update();
  });
@@ -364,6 +371,32 @@ function installMusic(){
  });
  volume.addEventListener('input',()=>{player.setMaster(Number(volume.value)/100)});
  player.setMaster(Number(volume.value)/100);
+ // Splash unlock: first real gesture anywhere in entry (SELECT PROFILE
+ // tap, title tap, selector) creates/resumes the AudioContext
+ // synchronously inside the gesture, so letters/selector sound from
+ // there. No fake gestures, no autoplay attempt before it. If the
+ // letter sequence already passed silently (profile tap reloads the
+ // page, letters animate before any gesture), voice it once, spaced
+ // 130 ms as animated -- never as a backlog burst. If the gesture lands
+ // mid-sequence, only the remaining letters sound.
+ function unlockAudio(source){
+  if(audioUnlocked)return;
+  audioUnlocked=true;
+  player.activateAudio();
+  const ok=procedural.unlock(source);
+  diagnostic('music-unlock',{source,ok,state:procedural.snapshot().audio.state,
+   missedLetters:missedLetters.length,lettersVoiced});
+  const entryScreen=['boot','title','selection','entry'].includes(flow());
+  const sequenceDone=performance.now()-lastMissedLetterAt>220;
+  if(ok&&entryScreen&&missedLetters.length&&!lettersVoiced&&!lettersReplayed&&sequenceDone){
+   lettersReplayed=true;
+   [5,1,4,0,2,3].forEach((index,order)=>
+    setTimeout(()=>procedural.ui('letter',{index}),order*130));
+  }
+  missedLetters=[];
+ }
+ window.addEventListener('pointerdown',()=>unlockAudio('pointerdown'),{capture:true});
+ window.addEventListener('keydown',()=>unlockAudio('keydown'),{capture:true});
  // Tap: exactly on the gesture, one sound, never identical twice.
  // Interactive elements keep their own voice (select/placement/click),
  // so a tap never doubles them.
@@ -404,7 +437,7 @@ function installMusic(){
    pressure,percussion:percussion.snapshot(),reward:lastReward?{tier:lastReward.tier,release:lastReward.release,active:Boolean(rewardMultipliers)}:null,
    spatial:{enabled:spatialToggle.checked,pans:player.spatialPans(),
     features:lastSpatial?.features||null,mode:lastSpatial?.mode||'topology-stereo-v1'},
-   procedural:procedural.snapshot(),transport:player.getSyncStatus()}),
+   procedural:procedural.snapshot(),entryAudio:{unlocked:audioUnlocked,lettersVoiced,lettersReplayed},transport:player.getSyncStatus()}),
   stop:()=>stop()
  });
  update();
