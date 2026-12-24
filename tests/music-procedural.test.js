@@ -213,6 +213,22 @@ const fs=require('fs');
  assert.strictEqual(kept.length,2);assert.ok(kept.some(l=>l.priority===5),'highest priority kept');
  assert.strictEqual(V.declutterLabels(Array.from({length:20},(_,i)=>({x:i*3,y:0,priority:1})),2.4,8).length,8,'label cap');
  assert.match(ui,/routeLabelGate/,'route preview markers decluttered');
+ // Purchase till (render 48): keys/drawer/bell/coins dry on fg.
+ assert.strictEqual(PROCEDURAL_PRESET.purchase.wet,0,'purchase dry Market bus');
+ assert.match(src,/kind==='purchase'/,'purchase voice exists');
+ assert.match(src,/contained bell/,'bell contained, no casino');
+ assert.ok((ui.match(/kind:'purchase'/g)||[]).length>=6,'purchase emitted on buy paths');
+ // Signal tree START origin + portal out of animated modal.
+ assert.match(ui,/chainStart/,'START origin node in signal tree');
+ assert.match(ui,/document\.body\.appendChild\(map\)/,'tree portalled to body, FIT/CLOSE unclipped');
+ const theme=fs.readFileSync('ui-theme.css','utf8');
+ assert.match(theme,/\.chainMap\{position:fixed;inset:0;z-index:2000/,'tree above modal');
+ // Seamless system strip: theme-color from palette --bg, all themes.
+ const pwa=fs.readFileSync('pwa.js','utf8');
+ assert.match(pwa,/getPropertyValue\('--bg'\)/,'theme colour read from palette var');
+ assert.match(pwa,/data-stage-round/,'stage palette changes resync strip');
+ assert.match(theme,/body\.endlessPalette\{--bg:/,'endless palette defines --bg');
+ assert.match(theme,/body\.infinitePalette,body\.ouroborosPalette\{--bg:/,'infinite/ouroboros palette defines --bg');
  // Peaks: master ceiling 0.89 soft-knee after limiter.
  const {MASTER_CEILING,ceilingCurve}=await import('../experiments/audio-lab/stem-player.js');
  assert.strictEqual(MASTER_CEILING,0.89,'documented ceiling -1 dBFS');

@@ -692,10 +692,13 @@ body.endlessPalette .currencyMark,body.infinitePalette .currencyMark{color:curre
 @media(max-height:700px){.cascadeFastForwardOffer{padding:16px}.cascadeFastForwardOffer p{font-size:13px}}
 
 .chainMapButton{display:block;margin:14px auto 4px;padding:8px 18px;background:none;border:1px solid currentColor;border-radius:999px;font:inherit;font-size:11px;letter-spacing:.25em;cursor:pointer;color:inherit}
-.chainMap{position:fixed;inset:0;z-index:900;background:rgba(12,12,10,.78);display:flex;padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));box-sizing:border-box}
+.chainMap{position:fixed;inset:0;z-index:2000;background:rgba(12,12,10,.78);display:flex;padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));box-sizing:border-box}
 .chainMap[hidden]{display:none!important}
 .chainSheet{flex:1;display:flex;flex-direction:column;background:var(--paper,#fbfaf6);color:var(--ink,#151515);border-radius:14px;padding:14px 10px 10px;box-shadow:0 18px 50px rgba(0,0,0,.45);min-height:0}
-.chainZoomBar{display:flex;gap:8px;justify-content:space-between;margin-bottom:8px}
+.chainZoomBar{display:flex;gap:8px;justify-content:space-between;margin-bottom:8px;position:relative;z-index:2;flex:none}
+.chainStart{border-width:2px;background:var(--ink,#151515);color:var(--paper,#fbfaf6)}
+.chainStartMark{font-size:10px;letter-spacing:.25em;font-weight:800}
+.chainStart .chainOp{color:inherit;opacity:.75}
 .chainZoomBtn{background:none;border:1px solid currentColor;border-radius:999px;font:inherit;font-size:11px;letter-spacing:.2em;padding:6px 16px;cursor:pointer;color:inherit}
 .chainViewport{flex:1;min-height:0;overflow:hidden;touch-action:none;cursor:grab;position:relative}
 .chainViewport:active{cursor:grabbing}

@@ -86,6 +86,9 @@ export const PROCEDURAL_PRESET=Object.freeze({
  selector:{level:0.7,attack:0.006,wet:0.3,
   tones:Object.freeze([523.25,587.33,659.25,698.46,783.99,880,987.77])},
  ui:{level:0.55,attack:0.006,wet:0.12},
+ // Purchase: old till (render 48 approved) keys, drawer, contained
+ // bell, coins settling. Dry Market bus (fg), no casino.
+ purchase:{level:1.1,attack:0.006,bellHz:1568,wet:0},
  duck:{game:1,cascade:0.4,shop:0.6,menu:0.15,overlay:0.55}
 });
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -725,6 +728,13 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
    const hz=detail.on?880:620;
    noiseHit(at,preset.ui.level*0.6*duck,preset.ui.attack,0.03,1800,preset.ui.wet);
    noiseHit(at+0.055,preset.ui.level*0.75*duck,preset.ui.attack,0.03,hz*2,preset.ui.wet);
+  }else if(kind==='purchase'){
+   const L=preset.purchase.level;
+   [0,0.07,0.14].forEach((t,i)=>noiseHit(at+t,L*0.35,preset.purchase.attack,0.03,1400+i*300,0,fg)); // keys
+   noiseHit(at+0.22,L*0.5,0.01,0.16,500,0,fg); // drawer slide
+   toneHit(at+0.24,110,L*0.3,0.01,0.25,0,fg); // drawer body
+   [1,2.76].forEach((r,i)=>toneHit(at+0.3,preset.purchase.bellHz*r,L*0.22/(i+1),0.004,0.5,0,fg)); // contained bell
+   [0.42,0.5,0.59].forEach((t,i)=>noiseHit(at+t,L*(0.3-i*0.07),0.004,0.05,2600+i*400,0,fg)); // coins settle
   }else if(kind==='market-reroll'){
    for(let i=0;i<3;i++)noiseHit(at+i*0.09,preset.ui.level*0.55*duck,preset.ui.attack,0.06,1100,0.05);
   }else if(kind==='cant-afford'||kind==='locked'){
