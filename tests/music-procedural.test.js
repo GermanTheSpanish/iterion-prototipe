@@ -220,5 +220,18 @@ const fs=require('fs');
  assert.strictEqual(coinPlan(true).wet,0,'coin total dry');
  assert.match(src,/fg\.connect\(graph\.effects\)/,'foreground bus bypasses overlay muffle');
  assert.match(src,/preset\.coins\.level\*plan\.level\*0\.5,preset\.coins\.attack,0\.07,0,fg/,'coin tone dry on fg, unducked');
+ // Reroll sync: sound at first reveal frame, not at tap. Measured
+ // offset: 90 ms hidden + REROLL_BLACK_MS 500 black hold = 590 ms
+ // before the hand actually moves (dealIn reveal, staggered 75 ms).
+ const rerollBlock=ui.slice(ui.indexOf('async function doReroll'),ui.indexOf('async function doReroll')+900);
+ assert.ok(!rerollBlock.startsWith("async function doReroll(){if(uiBusy||!GAME.canUseReroll())return;emitMachineAudio"),
+  'reroll sound not emitted at tap/logical tick');
+ assert.ok(rerollBlock.indexOf('await wait(D.REROLL_BLACK_MS)')<rerollBlock.indexOf("kind:'reroll'"),
+  'reroll emitted after black hold, on reveal frame');
+ assert.ok(rerollBlock.indexOf("kind:'reroll'")<rerollBlock.indexOf("handFx[i]='reveal'"),
+  'reroll emitted as first reveal renders, before stagger loop');
+ const data=fs.readFileSync('data.js','utf8');
+ assert.match(data,/REROLL_BLACK_MS:500/,'black hold constant measured');
+ assert.match(rerollBlock,/await wait\(90\)/,'hidden phase measured: total offset 590 ms');
  console.log('music-procedural ok');
 })().catch(error=>{console.error(error);process.exit(1)});
