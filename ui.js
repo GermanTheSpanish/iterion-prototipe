@@ -1133,7 +1133,7 @@
       if(polish?.tweenScore)polish.tweenScore(nextRunning,duration);else scoreEl.textContent=V.scoreDisplay(nextRunning,target).score;
       running=nextRunning;await cascadeWait(duration,'summary');
       // Segment accent lands the same tick the card settles visually.
-      emitMachineAudio('cue',{kind:'segment',multiplier:Math.max(1,(Number(item.output)||0)/Math.max(1,Math.abs(baseOutput)/Math.max(1,items.length))),label:item.label});
+      emitMachineAudio('cue',{kind:'segment',multiplier:Math.max(1,(Number(item.output)||0)/Math.max(1,Math.abs(baseOutput)/Math.max(1,items.length))),label:item.label,branch:index});
       el.remove()
     }
     const base=Number(baseOutput)||0,tolerance=Math.max(1,Math.abs(base))*1e-9;
@@ -1142,8 +1142,8 @@
     }else if(Math.abs(running-base)>tolerance){polish?.snapScore?.(base);if(!polish?.snapScore)scoreEl.textContent=V.scoreDisplay(base,target).score;running=base}
     const resolved=Number(finalOutput);if(Number.isFinite(resolved)&&Math.abs(resolved-base)>tolerance){
       const ratio=base?resolved/base:1;note.textContent=`CIRCUIT ×${compact(ratio)}`;
-      if(cascadeControl.skipSummary){polish?.snapScore?.(resolved);if(!polish?.snapScore)scoreEl.textContent=V.scoreDisplay(resolved,target).score;emitMachineAudio('cue',{kind:'segment',multiplier:Math.max(1,ratio),label:'CIRCUIT'})}
-      else{setCascadeHighlight(allPieceIds,allPieceIds);emitMachineAudio('cue',{kind:'score-cards',from:running,to:resolved,durationMs:resonanceSettleMs});if(polish?.tweenScore)polish.tweenScore(resolved,resonanceSettleMs);else scoreEl.textContent=V.scoreDisplay(resolved,target).score;await cascadeWait(resonanceSettleMs,'summary');emitMachineAudio('cue',{kind:'segment',multiplier:Math.max(1,ratio),label:'CIRCUIT'})}
+      if(cascadeControl.skipSummary){polish?.snapScore?.(resolved);if(!polish?.snapScore)scoreEl.textContent=V.scoreDisplay(resolved,target).score;emitMachineAudio('cue',{kind:'segment',multiplier:Math.max(1,ratio),label:'CIRCUIT',branch:items.length})}
+      else{setCascadeHighlight(allPieceIds,allPieceIds);emitMachineAudio('cue',{kind:'score-cards',from:running,to:resolved,durationMs:resonanceSettleMs});if(polish?.tweenScore)polish.tweenScore(resolved,resonanceSettleMs);else scoreEl.textContent=V.scoreDisplay(resolved,target).score;await cascadeWait(resonanceSettleMs,'summary');emitMachineAudio('cue',{kind:'segment',multiplier:Math.max(1,ratio),label:'CIRCUIT',branch:items.length})}
     }
     detail?.removeAttribute('aria-busy');const settled=Number.isFinite(resolved)?resolved:base;note.textContent=V.scoreDisplay(settled,target).note;setCascadeHighlight(allPieceIds,allPieceIds);
     cascadeControl.phase='final';emitMachineAudio('cue',{kind:'score-final'});emitMachineAudio('cascade-final');board.dataset.cascadePhase='final';clearCascadeSkipHint();if(!tutorial)await cascadeWait(V.CASCADE.finalHoldMs,'final');clearCascadeHighlight();return settled

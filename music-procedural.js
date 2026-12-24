@@ -60,6 +60,12 @@ export const PROCEDURAL_PRESET=Object.freeze({
  coins:{level:1.1,attack:0.008,wet:0.04},
  core:{level:1.0,hz:65,attack:0.18,decay:1.6,wet:0.4},
  mod:{level:1.1,attack:0.008,teeth:6,wet:0.15},
+ // Neon blink per recap segment (render 42 approved): ta, ta, tatasa
+ // fluorescent strike + 100 Hz hum tail. Tone changes per branch so it
+ // never repeats identically; contained consonant range. Metallic weight
+ // hit stays underneath at reduced level, full only for huge segments.
+ neon:{level:0.9,attack:0.006,tones:Object.freeze([523.25,587.33,659.25,783.99,880]),
+  pattern:Object.freeze([0,0.18,0.34,0.40,0.46]),humHz:100,wet:0.25,metalUnder:0.45},
  duck:{game:1,cascade:0.55,shop:0.6,menu:0.15}
 });
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -169,6 +175,15 @@ export function corePlan(preset=PROCEDURAL_PRESET){
 }
 export function modPlan(preset=PROCEDURAL_PRESET){
  return Object.freeze({teeth:preset.mod.teeth,accelerating:true,attack:preset.mod.attack,wet:preset.mod.wet,ratchet:true});
+}
+// Pure neon plan: branch identity -> distinct contained tone.
+export function neonPlan(branch=0,preset=PROCEDURAL_PRESET){
+ const tones=preset.neon.tones;
+ let index;
+ if(Number.isFinite(Number(branch))&&String(branch).trim()!=='')index=Math.abs(Math.floor(Number(branch)));
+ else{index=0;for(const ch of String(branch))index=(index*31+ch.charCodeAt(0))>>>0}
+ return Object.freeze({branch,tone:tones[index%tones.length],pattern:preset.neon.pattern,
+  humHz:preset.neon.humHz,attack:preset.neon.attack,wet:preset.neon.wet});
 }
 export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
  let ctx=null,out=null,wet=null,timer=null,origin=0,nextBeat=0;
@@ -474,9 +489,17 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
   try{ensureGraph()}catch(e){lastObjectError=String(e?.message||e);return false}
   segmentVoices++;
   const plan=segmentPlan(detail.multiplier,preset);
-  metalHit(ctx.currentTime+0.01,plan.frequency,
-   preset.segments.level*plan.energy*duck,plan.decay,plan.wet,
+  const at=ctx.currentTime+0.01;
+  const metalLevel=preset.segments.level*plan.energy*duck*(plan.weight>=0.9?1:preset.neon.metalUnder);
+  metalHit(at,plan.frequency,metalLevel,plan.decay,plan.wet,
    Math.max(-0.6,Math.min(0.6,Number(detail.pan)||0)));
+  // Neon blink foreground, tone by branch identity, same settle tick.
+  const neon=neonPlan(detail.branch??detail.label??0,preset);
+  neon.pattern.forEach((offset,i)=>{
+   toneHit(at+offset,neon.tone,preset.neon.level*(i<2?0.55:0.8)*duck,neon.attack,0.05,neon.wet);
+   noiseHit(at+offset,preset.neon.level*0.35*duck,neon.attack,0.03,2400,neon.wet);
+  });
+  toneHit(at+0.46,neon.humHz,preset.neon.level*0.5*duck,0.01,0.35,neon.wet);
   setTimeout(()=>{segmentVoices=Math.max(0,segmentVoices-1)},500);
   hits++;return true;
  }
