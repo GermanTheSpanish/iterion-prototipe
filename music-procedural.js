@@ -53,6 +53,13 @@ export const PROCEDURAL_PRESET=Object.freeze({
  // Legacy audit: split/teleport/coin/core/mod rewritten in the grave
  // wood/metal/hangar family; rebound retired (cascade swell tells it).
  legacy:{level:1.1,attack:0.016,wet:0.35,maxVoices:6},
+ // Score rolodex (renders 24/32/35 approved): paper cards accelerating
+ // with displayed growth, dead stop, double-relay final. Coins dry small
+ // room (28), core sustained hum (26), mod gear ratchet (29).
+ score:{level:1.2,attack:0.008,maxCards:26,minIntervalMs:38,wet:0.12},
+ coins:{level:1.1,attack:0.008,wet:0.04},
+ core:{level:1.0,hz:65,attack:0.18,decay:1.6,wet:0.4},
+ mod:{level:1.1,attack:0.008,teeth:6,wet:0.15},
  duck:{game:1,cascade:0.55,shop:0.6,menu:0.15}
 });
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -143,11 +150,31 @@ export function legacyPlan(kind,preset=PROCEDURAL_PRESET){
  const plan=kinds[kind];
  return plan?Object.freeze({kind,...plan,attack:preset.legacy.attack,wet:preset.legacy.wet}):null;
 }
+// Pure rolodex plan: card times accelerate across the tween, count by
+// growth magnitude, capped for mobile. No braking: last card, dead stop.
+export function scoreCardPlan(from=0,to=0,durationMs=300,preset=PROCEDURAL_PRESET){
+ const growth=Math.abs((Number(to)||0)-(Number(from)||0));
+ const magnitude=growth>0?Math.log10(growth+1):0;
+ const count=growth<=0?0:Math.max(2,Math.min(preset.score.maxCards,Math.round(3+magnitude*3)));
+ const duration=Math.max(0,Number(durationMs)||0)/1000;
+ const times=[];let interval=0.16,t=0;
+ for(let i=0;i<count;i++){times.push(Math.min(duration,t));interval=Math.max(preset.score.minIntervalMs/1000,interval*0.82);t+=interval}
+ return Object.freeze({count,times:Object.freeze(times),duration,magnitude,attack:preset.score.attack,wet:preset.score.wet});
+}
+export function coinPlan(total=false,preset=PROCEDURAL_PRESET){
+ return Object.freeze({total:!!total,level:total?1:0.65,clicks:total?3:2,wet:preset.coins.wet,attack:preset.coins.attack});
+}
+export function corePlan(preset=PROCEDURAL_PRESET){
+ return Object.freeze({hz:preset.core.hz,partials:Object.freeze([1,2,2.76]),attack:preset.core.attack,decay:preset.core.decay,wet:preset.core.wet,sustained:true});
+}
+export function modPlan(preset=PROCEDURAL_PRESET){
+ return Object.freeze({teeth:preset.mod.teeth,accelerating:true,attack:preset.mod.attack,wet:preset.mod.wet,ratchet:true});
+}
 export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
  let ctx=null,out=null,wet=null,timer=null,origin=0,nextBeat=0;
  let plan=proceduralPlan({},'line');
  let duck=1,running=false,noiseBuffer=null,droneNodes=[];
- let lastSignalAt=0,signalVoices=0,granularVoices=0,marbleVoices=0,objectVoices=0,segmentVoices=0,legacyVoices=0;
+ let lastSignalAt=0,signalVoices=0,granularVoices=0,marbleVoices=0,objectVoices=0,segmentVoices=0,legacyVoices=0,scoreVoices=0;
  let hits=0,grains=0,notes=0,seed=0x51ab3,lastObjectError='';
  const repeats=new Map();
  const sources=new Set();
@@ -466,10 +493,67 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
   setTimeout(()=>{legacyVoices=Math.max(0,legacyVoices-1)},450);
   hits++;return true;
  }
+ function noiseHit(at,level,attack,decay,filterHz,wetSend){
+  const src=track(ctx.createBufferSource());src.buffer=noise();
+  const filter=ctx.createBiquadFilter();filter.type='bandpass';filter.frequency.value=filterHz;filter.Q.value=0.8;
+  src.connect(filter);filter.connect(env(at,level,attack,decay));
+  if(wetSend>0)filter.connect(env(at,level*wetSend,attack,decay,wet));
+  src.start(at,rnd()*1.5);src.stop(at+decay+0.08);
+ }
+ function toneHit(at,hz,level,attack,decay,wetSend=0){
+  const osc=track(ctx.createOscillator());osc.type='sine';osc.frequency.value=hz;
+  osc.connect(env(at,level,attack,decay));
+  if(wetSend>0)osc.connect(env(at,level*wetSend,attack,decay,wet));
+  osc.start(at);osc.stop(at+decay+0.1);
+ }
+ // SCORE rolodex: cards tied to the displayed tween; final double relay.
+ function score(kind,detail={}){
+  try{ensureGraph()}catch(e){lastObjectError=String(e?.message||e);return false}
+  const at=ctx.currentTime+0.005;
+  if(kind==='cards'){
+   if(scoreVoices>=2)return false;scoreVoices++;
+   const plan=scoreCardPlan(detail.from,detail.to,detail.durationMs,preset);
+   plan.times.forEach((t,i)=>noiseHit(at+t,preset.score.level*(0.35+0.5*(plan.count?i/plan.count:0))*duck,preset.score.attack,0.045,1800,preset.score.wet));
+   setTimeout(()=>{scoreVoices=Math.max(0,scoreVoices-1)},(plan.duration+0.3)*1000);
+  }else if(kind==='final'){
+   // Double relay, second click commands, minimal grave body (render 35).
+   noiseHit(at,preset.score.level*0.7*duck,preset.score.attack,0.04,1500,preset.score.wet);
+   noiseHit(at+0.07,preset.score.level*1.0*duck,preset.score.attack,0.045,1700,preset.score.wet);
+   toneHit(at+0.07,110,preset.score.level*0.35*duck,0.012,0.35,preset.score.wet);
+  }else if(kind==='coin-line'||kind==='coin-total'){
+   const plan=coinPlan(kind==='coin-total',preset);
+   for(let i=0;i<plan.clicks;i++){
+    toneHit(at+i*0.08,340,preset.coins.level*plan.level*0.5*duck,preset.coins.attack,0.07,plan.wet);
+    noiseHit(at+i*0.08,preset.coins.level*plan.level*0.4*duck,preset.coins.attack,0.035,1200,plan.wet);
+   }
+   if(plan.total)toneHit(at,98,preset.coins.level*0.5*duck,0.012,0.4,plan.wet);
+  }
+  hits++;return true;
+ }
+ // CORE: sustained modal hum switches on and stays (render 26).
+ function core(){
+  try{ensureGraph()}catch(e){lastObjectError=String(e?.message||e);return false}
+  const plan=corePlan(preset),at=ctx.currentTime+0.01;
+  plan.partials.forEach((ratio,i)=>toneHit(at,plan.hz*ratio,preset.core.level*duck/(i+1),plan.attack,plan.decay,plan.wet));
+  hits++;return true;
+ }
+ // MOD: gear ratchet, teeth engaging accelerating + bolt (render 29).
+ function mod(){
+  try{ensureGraph()}catch(e){lastObjectError=String(e?.message||e);return false}
+  const plan=modPlan(preset);let at=ctx.currentTime+0.01,interval=0.09;
+  for(let i=0;i<plan.teeth;i++){
+   toneHit(at,420,preset.mod.level*(0.3+i*0.12)*duck,plan.attack,0.05,plan.wet);
+   noiseHit(at,preset.mod.level*(0.3+i*0.12)*duck,plan.attack,0.035,1600,plan.wet);
+   at+=interval;interval*=0.82;
+  }
+  toneHit(at,110,preset.mod.level*0.8*duck,0.012,0.3,plan.wet);
+  noiseHit(at,preset.mod.level*0.6*duck,plan.attack,0.05,900,plan.wet);
+  hits++;return true;
+ }
  function snapshot(){
   return{running,bpm:preset.bpm,scene:plan.scene,plan:{...plan},duck,
    layers:['DRONE','GRANULAR','MARBLES','HEART','CASCADE','HANGAR'],
    mix:{...preset.mix},hits,grains,notes,objectError:lastObjectError};
  }
- return Object.freeze({start,stop,update,signal,object,segment,legacy,snapshot,isRunning:()=>running});
+ return Object.freeze({start,stop,update,signal,object,segment,legacy,score,core,mod,snapshot,isRunning:()=>running});
 }

@@ -9,8 +9,8 @@ import {createPressurePercussion} from './music-percussion.js';
 import {describePressure,isTargetReached} from './music-director.js';
 import {createRewardLadder,REWARD_PRESET} from './music-reward.js';
 import {createProceduralMachine} from './music-procedural.js';
-import {AUDIO_PRESET_STORAGE,normalizeAudioPreset,audioDbGain} from './audio-preset.js?v=20261223.4';
-import {loadAudioPack,saveAudioPack,deleteAudioPack} from './audio-pack.js?v=20261223.4';
+import {AUDIO_PRESET_STORAGE,normalizeAudioPreset,audioDbGain} from './audio-preset.js?v=20261224.1';
+import {loadAudioPack,saveAudioPack,deleteAudioPack} from './audio-pack.js?v=20261224.1';
 
 function installMusic(){
  const menu=document.getElementById('gameMenu');
@@ -338,10 +338,13 @@ function installMusic(){
    // Legacy audit: rebound retired (cascade swell tells it); split,
    // teleport, coin, core, mod rewritten grave in procedural.legacy,
    // one voice per event in both modes, stems included.
-   else if(['rebound','split','teleport','coin','core','mod'].includes(kind)){procedural.legacy(kind,detail)}
+   else if(kind==='core'){procedural.core(detail)}
+   else if(kind==='mod'){procedural.mod(detail)}
+   else if(['score-cards','score-final','coin-line','coin-total'].includes(kind)){procedural.score(kind.replace('score-',''),detail)}
+   else if(['rebound','split','teleport','coin'].includes(kind)){procedural.legacy(kind,detail)}
    else effects.cue(kind,detail);
   }
-  else if(type==='fire'){procedural.legacy('core',detail)}
+  else if(type==='fire'){procedural.core(detail)}
   else if(type==='cascade-skip'||type==='cascade-end'){effects.cancel()}
   update();
  });

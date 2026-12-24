@@ -855,7 +855,7 @@
   let lastRoundAudioKey='';
   function showClear(){
     const audioState=GAME.state(),audioWin=audioState.wins?.at(-1),audioKey=audioState.runId+':'+audioState.round;
-    if(audioWin&&audioKey!==lastRoundAudioKey){lastRoundAudioKey=audioKey;emitMachineAudio('cue',{kind:'coin'})}
+    if(audioWin&&audioKey!==lastRoundAudioKey){lastRoundAudioKey=audioKey;const income=roundIncomeBreakdown(audioWin);income.sources.forEach((source,index)=>setTimeout(()=>emitMachineAudio('cue',{kind:'coin-line',label:source.label,value:source.value}),760+index*240));setTimeout(()=>emitMachineAudio('cue',{kind:'coin-total',value:income.total}),(0.8+income.sources.length*0.24)*1000)}
     resetOverlay();const s=GAME.state(),x=GAME.snapshot(),complete=x.status==='COMPLETE',endless=!!x.endless?.active,last=[...s.wins].reverse().find(win=>!win.overflowSkipped),target=GAME.target(),display=V.scoreDisplay(s.score,target),hero=compact(s.score),exact=fmt(s.score),exactLine=hero===exact?'':`<em>${escapeHtml(exact)}</em>`,scoreHero=`<div class="roundClearScore${display.overdrive?' overdrive':''}"><small>SCORE</small><strong>${escapeHtml(hero)}</strong>${exactLine}<span class="roundClearTarget">TARGET ${escapeHtml(compact(target))} · ×${escapeHtml(display.multiplier)}</span></div>`;
     const overflow=s.ouroborosOverflow,overflowCopy=overflow?`<p class="roundAdvanceHint" data-ouroboros-overflow>OVERFLOW +${overflow.throughRound-overflow.fromRound+1} · R${overflow.fromRound+1} → R${overflow.nextRound+1} · ${overflow.markets.length} MARKET${overflow.markets.length===1?'':'S'}</p>`:'';
     modalEl.classList.add('outcomeModal');overlayTitle.textContent=complete?'CLASSIC COMPLETE':'ROUND COMPLETE';
@@ -1128,21 +1128,25 @@
       if(cascadeControl.skipSummary)break;
       setCascadeHighlight(item.pieceIds||[],item.pieceIds||[]);await cascadeWait(resolveMs,'summary');if(cascadeControl.skipSummary)break;
       const nextRunning=running+(Number(item.output)||0),crossesTarget=running<target&&nextRunning>=target,duration=crossesTarget?targetSettleMs:settleItemMs;
-      el.classList.add('cascadeToScore');note.textContent=`${item.label} · +${compact(item.output)}`;emitMachineAudio('cue',{kind:'segment',multiplier:Math.max(1,(Number(item.output)||0)/Math.max(1,Math.abs(baseOutput)/Math.max(1,items.length))),label:item.label});
+      el.classList.add('cascadeToScore');note.textContent=`${item.label} · +${compact(item.output)}`;
+      emitMachineAudio('cue',{kind:'score-cards',from:running,to:nextRunning,durationMs:duration});
       if(polish?.tweenScore)polish.tweenScore(nextRunning,duration);else scoreEl.textContent=V.scoreDisplay(nextRunning,target).score;
-      running=nextRunning;await cascadeWait(duration,'summary');el.remove()
+      running=nextRunning;await cascadeWait(duration,'summary');
+      // Segment accent lands the same tick the card settles visually.
+      emitMachineAudio('cue',{kind:'segment',multiplier:Math.max(1,(Number(item.output)||0)/Math.max(1,Math.abs(baseOutput)/Math.max(1,items.length))),label:item.label});
+      el.remove()
     }
     const base=Number(baseOutput)||0,tolerance=Math.max(1,Math.abs(base))*1e-9;
     if(cascadeControl.skipSummary){
       for(const el of cards)el?.remove();running=base;polish?.snapScore?.(base);if(!polish?.snapScore)scoreEl.textContent=V.scoreDisplay(base,target).score;setCascadeHighlight(allPieceIds,allPieceIds)
     }else if(Math.abs(running-base)>tolerance){polish?.snapScore?.(base);if(!polish?.snapScore)scoreEl.textContent=V.scoreDisplay(base,target).score;running=base}
     const resolved=Number(finalOutput);if(Number.isFinite(resolved)&&Math.abs(resolved-base)>tolerance){
-      const ratio=base?resolved/base:1;note.textContent=`CIRCUIT ×${compact(ratio)}`;emitMachineAudio('cue',{kind:'segment',multiplier:Math.max(1,ratio),label:'CIRCUIT'});
-      if(cascadeControl.skipSummary){polish?.snapScore?.(resolved);if(!polish?.snapScore)scoreEl.textContent=V.scoreDisplay(resolved,target).score}
-      else{setCascadeHighlight(allPieceIds,allPieceIds);if(polish?.tweenScore)polish.tweenScore(resolved,resonanceSettleMs);else scoreEl.textContent=V.scoreDisplay(resolved,target).score;await cascadeWait(resonanceSettleMs,'summary')}
+      const ratio=base?resolved/base:1;note.textContent=`CIRCUIT ×${compact(ratio)}`;
+      if(cascadeControl.skipSummary){polish?.snapScore?.(resolved);if(!polish?.snapScore)scoreEl.textContent=V.scoreDisplay(resolved,target).score;emitMachineAudio('cue',{kind:'segment',multiplier:Math.max(1,ratio),label:'CIRCUIT'})}
+      else{setCascadeHighlight(allPieceIds,allPieceIds);emitMachineAudio('cue',{kind:'score-cards',from:running,to:resolved,durationMs:resonanceSettleMs});if(polish?.tweenScore)polish.tweenScore(resolved,resonanceSettleMs);else scoreEl.textContent=V.scoreDisplay(resolved,target).score;await cascadeWait(resonanceSettleMs,'summary');emitMachineAudio('cue',{kind:'segment',multiplier:Math.max(1,ratio),label:'CIRCUIT'})}
     }
     detail?.removeAttribute('aria-busy');const settled=Number.isFinite(resolved)?resolved:base;note.textContent=V.scoreDisplay(settled,target).note;setCascadeHighlight(allPieceIds,allPieceIds);
-    cascadeControl.phase='final';emitMachineAudio('cascade-final');board.dataset.cascadePhase='final';clearCascadeSkipHint();if(!tutorial)await cascadeWait(V.CASCADE.finalHoldMs,'final');clearCascadeHighlight();return settled
+    cascadeControl.phase='final';emitMachineAudio('cue',{kind:'score-final'});emitMachineAudio('cascade-final');board.dataset.cascadePhase='final';clearCascadeSkipHint();if(!tutorial)await cascadeWait(V.CASCADE.finalHoldMs,'final');clearCascadeHighlight();return settled
   }
   function reboundFx(x,y,angle=180,index=0,lane=''){const d=fx(x,y,'',0,'signal cascadeStructural reboundFx',index,lane,false,V.CASCADE.structuralFxMs);d.innerHTML=`<span class="reboundArrow" aria-hidden="true">→</span><small>${V.scoreStructuralLabel({type:'rebound'})}</small>`;d.firstChild.style.transform=`rotate(${angle}deg)`;fitBoardLabel(d);return d}
   async function animateSequence(events,lane,startIndex=0,startEcho=()=>{}){
