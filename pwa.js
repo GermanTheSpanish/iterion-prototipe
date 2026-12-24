@@ -7,7 +7,7 @@
   const nav=root.navigator||{},ua=nav.userAgent||'';
   const ios=/iPad|iPhone|iPod/i.test(ua)||(nav.platform==='MacIntel'&&(nav.maxTouchPoints||0)>1);
   const android=/Android/i.test(ua),mobile=ios||android;
-  const GUARD_KEY='monoidBackGuardV1',SHELL_BUILD='20261224.3';
+  const GUARD_KEY='monoidBackGuardV1',SHELL_BUILD='20261224.4';
   const state={deferredPrompt:null,installOutcome:null,swRegistered:false,swScope:null,backIntercepts:0,mobile,ios,android};
   const inDisplayMode=()=>!!(nav.standalone===true||root.matchMedia?.('(display-mode: fullscreen)').matches||root.matchMedia?.('(display-mode: standalone)').matches);
   Object.defineProperty(root,'__monoidPwa',{configurable:true,get:()=>({...state,installed:inDisplayMode()})});
@@ -61,12 +61,25 @@
 
   function gameplayVisible(){const app=doc.querySelector('.app');return!!(app&&!app.hidden&&app.getAttribute('aria-hidden')!=='true')}
   function activeSurfaceColor(){
+    // Seamless: system strip = visible game background, always.
+    // Entry surface while entry is visible; otherwise the palette
+    // --bg on body (stage/endless/infinite/ouroboros themes).
     const entry=doc.getElementById('entryFlow'),entryVisible=entry&&!entry.hidden;
-    const target=entryVisible?entry:doc.body,color=root.getComputedStyle?.(target)?.backgroundColor;
+    if(entryVisible){
+      const color=root.getComputedStyle?.(entry)?.backgroundColor;
+      if(color&&color!=='rgba(0, 0, 0, 0)'&&color!=='transparent')return color;
+    }
+    const bg=root.getComputedStyle?.(doc.body)?.getPropertyValue('--bg')?.trim();
+    if(bg)return bg;
+    const color=root.getComputedStyle?.(doc.body)?.backgroundColor;
     return color&&color!=='rgba(0, 0, 0, 0)'&&color!=='transparent'?color:'#f7f7f4'
   }
   function syncSurfaceTheme(){
-    const color=activeSurfaceColor(),tint=doc.getElementById('systemChromeTint');
+    const raw=activeSurfaceColor(),tint=doc.getElementById('systemChromeTint');
+    doc.body.style.backgroundColor=raw;
+    // Resolve hex palette vars to computed rgb so meta/root/tint/body
+    // are literally the same colour value in every theme.
+    const color=root.getComputedStyle?.(doc.body)?.backgroundColor||raw;
     themeColorMeta.content=color;doc.documentElement.style.backgroundColor=color;doc.documentElement.style.setProperty('--monoid-system-bg',color);
     if(tint)tint.style.backgroundColor=color;
     return color
@@ -84,7 +97,8 @@
 
   function syncShell(){doc.documentElement.classList.toggle('monoid-installed',inDisplayMode());ensureInstallAction();armBackGuard();syncSurfaceTheme()}
   new MutationObserver(syncShell).observe(doc.body,{subtree:true,attributes:true,attributeFilter:['hidden','aria-hidden','open']});
-  new MutationObserver(syncSurfaceTheme).observe(doc.body,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(syncSurfaceTheme).observe(doc.body,{attributes:true,attributeFilter:['class','data-stage-round','style']});
+  new MutationObserver(syncSurfaceTheme).observe(doc.documentElement,{attributes:true,attributeFilter:['class']});
   root.addEventListener('pageshow',syncShell);root.addEventListener('focus',syncShell);syncShell();
 
   async function registerServiceWorker(){

@@ -20,6 +20,19 @@
   function operationHalf(event,mainOperation){return event.exitHalf??(mainOperation?.piece===event.piece?mainOperation.exitHalf:undefined)}
   function fitFontSize(fontSize,measuredWidth,availableWidth){return measuredWidth>availableWidth?fontSize*Math.max(0,availableWidth)/measuredWidth:fontSize}
   function operationOffset(index,salt=0){const offsets=[[-3,-1],[2,-2],[-2,3],[3,1],[1,3],[-4,1],[3,-3]];index=Math.floor(Number(index)||0);salt=Math.floor(Number(salt)||0);const pair=offsets[Math.abs(index*3+salt)%offsets.length];return{x:pair[0],y:pair[1]}}
+  // Floating-label declutter: highest priority wins, labels too close
+  // to an accepted one are suppressed (big machines, 24 Dec video).
+  function declutterLabels(labels,minDistance=2.4,maxLabels=8){
+    const sorted=[...(labels||[])].map((label,index)=>({...label,index}))
+      .sort((a,b)=>(Number(b.priority)||0)-(Number(a.priority)||0)||a.index-b.index);
+    const kept=[];
+    for(const label of sorted){
+      if(kept.length>=maxLabels)break;
+      if(kept.some(other=>Math.hypot(other.x-label.x,other.y-label.y)<minDistance))continue;
+      kept.push(label);
+    }
+    return kept.sort((a,b)=>a.index-b.index);
+  }
   function cascadePathSegments(pieceIds,maxSegments=4){
     const ids=[];for(const id of pieceIds||[])if(id!=null&&!ids.includes(id))ids.push(id);
     maxSegments=Math.max(1,Math.min(6,Math.floor(Number(maxSegments)||4)));if(ids.length<=maxSegments)return ids.map(id=>[id]);
@@ -205,5 +218,5 @@
     const shareDebug=async textOverride=>{const text=brandDebugText(typeof textOverride==='string'?textOverride:debugTextFromUi());if(!text){feedback('Debug unavailable');return false}const batch=/^MONOID PLAYTEST BATCH\b/m.test(text),filename=debugFilename(text),file=new File([text],filename,{type:'text/plain'}),label=batch?'PLAYTEST':'DEBUG';if(root.navigator?.share){let canFiles=true;try{if(root.navigator.canShare)canFiles=root.navigator.canShare({files:[file]})}catch(_){canFiles=false}if(canFiles){try{await root.navigator.share({files:[file],title:`${BRAND} ${label}`});feedback(`${label} READY`);return true}catch(err){if(err?.name==='AbortError')return false}}}try{downloadDebug(text,filename);feedback(`${label} READY`);return true}catch(_){feedback('Debug export failed');return false}};
     const sharePlaytest=()=>typeof root.__monoidSharePlaytestBatch==='function'?root.__monoidSharePlaytestBatch():shareDebug();const patchRunlog=()=>{const ta=runlog?.querySelector('.runDataText');if(ta)ta.value=brandDebugText(ta.value);const button=runlog?.querySelector('.tool');if(!button||button.dataset.debugShare==='1')return;button.dataset.debugShare='1';button.textContent='SHARE .TXT';button.onclick=sharePlaytest};if(runlog){new MutationObserver(patchRunlog).observe(runlog,{childList:true,subtree:true});patchRunlog()}if(menuCopy){menuCopy.textContent='Share debug .txt';menuCopy.onclick=async()=>{try{if(gameMenu?.open)gameMenu.close()}catch(_){}await sharePlaytest()}}root.NomonUiPolish=Object.freeze({shareDebug,debugTextFromUi,paintProgress,snapScore,tweenScore,syncOverkillTiles,syncInspectorPreview})
   }
-  return Object.freeze({compact,exact,multiplierText,scoreDisplay,cascadeDelay,effectLifetime,operationHalf,fitFontSize,operationOffset,cascadePathSegments,signalPlan,forkBlock,armLabel,branchLabel,laneLabel,splitLabel,joinLabel,scoreOperationLabel,scoreStructuralLabel,scoreTracePlan,scoreTraceLineText,terminalContributions,groupCascadeContributions,cascadeSettlementPlan,progressState,tileViewModel,longChainViewModel,modeIndicatorViewModel,hudViewModel,brandDebugText,debugFilename,installUiPolish,CASCADE,BRAND});
+  return Object.freeze({compact,exact,multiplierText,scoreDisplay,cascadeDelay,effectLifetime,operationHalf,fitFontSize,operationOffset,declutterLabels,cascadePathSegments,signalPlan,forkBlock,armLabel,branchLabel,laneLabel,splitLabel,joinLabel,scoreOperationLabel,scoreStructuralLabel,scoreTracePlan,scoreTraceLineText,terminalContributions,groupCascadeContributions,cascadeSettlementPlan,progressState,tileViewModel,longChainViewModel,modeIndicatorViewModel,hudViewModel,brandDebugText,debugFilename,installUiPolish,CASCADE,BRAND});
 });
