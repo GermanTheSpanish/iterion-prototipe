@@ -127,17 +127,15 @@ const fs=require('fs');
  assert.match(src,/Double relay, second click commands/,'score final double relay');
  assert.match(ui,/kind:'score-cards',from:running,to:nextRunning/,'rolodex tied to displayed tween');
  assert.match(ui,/kind:'score-final'/,'final relay emitted');
- // Neon sync (24 Dec video): card flight is 220 ms but the logical
- // settle wait is 620/780 ms; the blink must fire at visual landing
- // (flight end), not after the wait (~400 ms late on device).
+ // Neon sync (24 Dec video 2): blink with the segment tiles lighting
+ // on the darkened board, not card flight / Score count.
  const presentation=fs.readFileSync('presentation.js','utf8');
- assert.match(presentation,/cardFlightMs:220/,'card flight duration is a named constant');
- assert.match(presentation,/cascadeScoreOut \$\{CASCADE\.cardFlightMs\}ms/,'CSS flight uses the same constant');
- const settleBlock=ui.slice(ui.indexOf('cascadeToScore'),ui.indexOf('cascadeToScore')+1400);
- assert.match(settleBlock,/setTimeout\(\(\)=>\{if\(!cascadeControl\.skipSummary\)emitMachineAudio\('cue',segmentDetail\)\},Math\.min\(V\.CASCADE\.cardFlightMs,duration\)\)/,
-  'neon offset = card flight duration, capped by settle duration');
- assert.ok(settleBlock.indexOf("kind:'segment'")<settleBlock.indexOf('await cascadeWait(duration'),
-  'segment detail prepared at flight start, emitted at landing');
+ const highlightAt=ui.indexOf("setCascadeHighlight(item.pieceIds||[],item.pieceIds||[]);\n      // Neon blink");
+ assert.ok(highlightAt>0,'neon emitted at tile-light highlight frame');
+ assert.ok(ui.indexOf("kind:'segment'",highlightAt)<ui.indexOf("el.classList.add('cascadeToScore')",highlightAt),
+  'neon before card flight and score count');
+ assert.ok(!/setTimeout\(\(\)=>\{if\(!cascadeControl\.skipSummary\)emitMachineAudio\('cue',segmentDetail\)\}/.test(ui),
+  'no card-landing neon timer remains');
  // Coins dry small room, total heavier; scheduled on CSS line delays.
  assert.ok(coinPlan(false).wet<0.1&&coinPlan(true).level>coinPlan(false).level,'coins dry, total weighs more');
  assert.match(ui,/760\+index\*240/,'coin lines on visual delays');
@@ -166,7 +164,11 @@ const fs=require('fs');
  assert.ok(evolutionPlan({round:9,tiles:20,marketCount:3,generation:2}).power,'POWER widens');
  // Density demo-sparse with real silences, marbles grave and buried.
  const dens=densityPlan({tiles:20,junctions:4},evolutionPlan({round:9,tiles:20,marketCount:3}));
- assert.ok(dens.granular<0.5&&dens.marbles<0.5&&dens.silence,'grains sparse, silences real');
+ assert.ok(dens.granular<=0.26&&dens.marbles<=0.2&&dens.silence,'full evolution still sparse, silences real (R15 bed)');
+ assert.ok(proceduralPlan({tiles:40,junctions:8},'branch',evolutionPlan({round:15,tiles:40,marketCount:4})).marbles<=0.55,'marbles presence capped in full evolution');
+ assert.ok(PROCEDURAL_PRESET.duck.cascade<=0.4,'bed ducks under cascade climax');
+ assert.match(src,/const peak=voice\.gain\/\(i===0/,'cascade signal foreground unducked');
+ assert.match(src,/1800,0,fg\)/,'rolodex dry foreground over bed');
  assert.strictEqual(densityPlan({tiles:4},evolutionPlan({round:2,tiles:4})).granular,0,'no granular before Market');
  assert.ok(Math.max(...PROCEDURAL_PRESET.marbles.tones)<=300,'marbles grave register');
  // Tap variation: consecutive taps never identical.
@@ -198,6 +200,19 @@ const fs=require('fs');
  assert.match(runtime,/missedLetters/,'missed letters tracked for entry signature');
  assert.match(runtime,/order\*130/,'letter replay spaced, never a backlog burst');
  assert.match(runtime,/music-unlock/,'unlock state in diagnostics');
+ assert.match(src,/async function unlock/,'unlock waits for running');
+ assert.match(src,/await ctx\.resume\(\)/,'resume awaited before letters');
+ assert.match(src,/unlocked=ctx\.state==='running'/,'unlocked only when running');
+ assert.match(runtime,/await procedural\.unlock/,'runtime replays letters after resume resolves');
+ // Reroll back: coloured/POWER tiles show plain black back, no pips/marks.
+ assert.match(ui,/if\(fx==='back'\)return`<div class="domino back/,'back renders plain black shell');
+ assert.ok(!/domino\$\{cls\}\$\{powerClass\(t\)\}/.test(ui.slice(ui.indexOf("if(fx==='back')"),ui.indexOf("if(fx==='back')")+220)),'back carries no colour classes');
+ // Declutter: priority wins, close labels suppressed, cap enforced.
+ const V=require('../presentation.js');
+ const kept=V.declutterLabels([{x:0,y:0,priority:1},{x:0.5,y:0,priority:5},{x:5,y:5,priority:2}],2.4,8);
+ assert.strictEqual(kept.length,2);assert.ok(kept.some(l=>l.priority===5),'highest priority kept');
+ assert.strictEqual(V.declutterLabels(Array.from({length:20},(_,i)=>({x:i*3,y:0,priority:1})),2.4,8).length,8,'label cap');
+ assert.match(ui,/routeLabelGate/,'route preview markers decluttered');
  // Peaks: master ceiling 0.89 soft-knee after limiter.
  const {MASTER_CEILING,ceilingCurve}=await import('../experiments/audio-lab/stem-player.js');
  assert.strictEqual(MASTER_CEILING,0.89,'documented ceiling -1 dBFS');

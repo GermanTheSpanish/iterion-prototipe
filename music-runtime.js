@@ -9,8 +9,8 @@ import {createPressurePercussion} from './music-percussion.js';
 import {describePressure,isTargetReached} from './music-director.js';
 import {createRewardLadder,REWARD_PRESET} from './music-reward.js';
 import {createProceduralMachine,evolutionPlan} from './music-procedural.js';
-import {AUDIO_PRESET_STORAGE,normalizeAudioPreset,audioDbGain} from './audio-preset.js?v=20261224.3';
-import {loadAudioPack,saveAudioPack,deleteAudioPack} from './audio-pack.js?v=20261224.3';
+import {AUDIO_PRESET_STORAGE,normalizeAudioPreset,audioDbGain} from './audio-preset.js?v=20261224.4';
+import {loadAudioPack,saveAudioPack,deleteAudioPack} from './audio-pack.js?v=20261224.4';
 
 function installMusic(){
  const menu=document.getElementById('gameMenu');
@@ -379,16 +379,16 @@ function installMusic(){
  // page, letters animate before any gesture), voice it once, spaced
  // 130 ms as animated -- never as a backlog burst. If the gesture lands
  // mid-sequence, only the remaining letters sound.
- function unlockAudio(source){
+ async function unlockAudio(source){
   if(audioUnlocked)return;
   audioUnlocked=true;
   player.activateAudio();
-  const ok=procedural.unlock(source);
+  const ok=await procedural.unlock(source); // letters only once running
   diagnostic('music-unlock',{source,ok,state:procedural.snapshot().audio.state,
    missedLetters:missedLetters.length,lettersVoiced});
   const entryScreen=['boot','title','selection','entry'].includes(flow());
-  const sequenceDone=performance.now()-lastMissedLetterAt>220;
-  if(ok&&entryScreen&&missedLetters.length&&!lettersVoiced&&!lettersReplayed&&sequenceDone){
+  const sequenceDone=performance.now()-lastMissedLetterAt>220&&performance.now()-lastMissedLetterAt<4000;
+  if(ok&&entryScreen&&missedLetters.length&&!lettersReplayed&&sequenceDone){
    lettersReplayed=true;
    [5,1,4,0,2,3].forEach((index,order)=>
     setTimeout(()=>procedural.ui('letter',{index}),order*130));

@@ -74,8 +74,8 @@ export const PROCEDURAL_PRESET=Object.freeze({
  // after first Market, marbles buried R7+, POWER widens the space.
  evolution:{fadeSeconds:6,granularFromMarket:1,marblesFromRound:7},
  // Density like the approved 2+6 demo: sparse events, real silences.
- density:{granularBase:0.12,granularPerTile:0.012,granularMax:0.45,
-  marblesBase:0.08,marblesPerJunction:0.04,marblesMax:0.4},
+ density:{granularBase:0.06,granularPerTile:0.006,granularMax:0.26,
+  marblesBase:0.04,marblesPerJunction:0.02,marblesMax:0.2},
  // Tap: fingertip, below objects, never identical twice in a row.
  tap:{level:0.35,attack:0.006,baseHz:190,variation:0.22},
  // Muffled overlays: machine in the next room, back in ~300 ms.
@@ -86,7 +86,7 @@ export const PROCEDURAL_PRESET=Object.freeze({
  selector:{level:0.7,attack:0.006,wet:0.3,
   tones:Object.freeze([523.25,587.33,659.25,698.46,783.99,880,987.77])},
  ui:{level:0.55,attack:0.006,wet:0.12},
- duck:{game:1,cascade:0.55,shop:0.6,menu:0.15,overlay:0.55}
+ duck:{game:1,cascade:0.4,shop:0.6,menu:0.15,overlay:0.55}
 });
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const levelGain=(level,trim)=>(clamp(Number(level)||0,0,100)/100)*trim;
@@ -105,8 +105,8 @@ export function proceduralPlan(topology={},scene='line',evolution=null){
   heart:tiles>=1?0.85+0.15*size:0, // presence floor: audible between R1 plays
   // The bed never reaches zero once the machine exists.
   drone:evolution?!evolution.drone?0:0.35+0.65*size:(tiles>=1?0.5+0.5*size:0.25),
-  granular:evolution?!evolution.granular?0:0.15+0.85*size:(tiles>=2?0.35+0.65*size:0),
-  marbles:evolution?!evolution.marbles?0:clamp(0.2+0.6*size+junctions*0.05,0,1):(tiles>=2?clamp(0.3+0.5*size+junctions*0.05,0,1):0),
+  granular:evolution?!evolution.granular?0:0.12+0.45*size:(tiles>=2?0.2+0.4*size:0),
+  marbles:evolution?!evolution.marbles?0:clamp(0.12+0.35*size+junctions*0.03,0,0.55):(tiles>=2?clamp(0.15+0.3*size+junctions*0.03,0,0.5):0),
   evolution:evolution?evolution.phase:'full',
   density:densityPlan(topology,evolution),
   // Branching widens the space; circuits darken it (more hangar, less dry).
@@ -437,7 +437,7 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
   voice.partials.forEach((ratio,i)=>{
    const osc=track(ctx.createOscillator());osc.type='sine';
    osc.frequency.value=voice.frequency*ratio;
-   const peak=voice.gain*duck/(i===0?1:i===1?2.8:7);
+   const peak=voice.gain/(i===0?1:i===1?2.8:7); // cascade foreground: bed ducks, signal does not
    const gain=ctx.createGain();
    if(voice.reverse){
     // Rebound: swell in, direction reversal, then decay.
@@ -464,14 +464,18 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
  // are dropped and recorded, never scheduled into a suspended clock
  // (which would burst out on resume) and never fake-autoplayed.
  function gate(kind){
-  if(unlocked)return true;
+  if(unlocked&&ctx&&ctx.state==='running')return true;
   lockedDrops++;lastLockedKind=kind;return false;
  }
- function unlock(source='gesture'){
+ // Unlock resolves only when the context is actually running: marking
+ // unlocked before resume() settled scheduled title letters into a
+ // suspended clock and the logo stayed mute (24 Dec video, build .3).
+ async function unlock(source='gesture'){
   try{ensureGraph()}catch(e){lastObjectError=String(e?.message||e);return false}
-  unlocked=true;unlockSource=source;
-  if(ctx.state!=='running')ctx.resume()?.catch?.(e=>{lastObjectError=String(e?.message||e)});
-  return true;
+  unlockSource=source;
+  if(ctx.state!=='running'){try{await ctx.resume()}catch(e){lastObjectError=String(e?.message||e)}}
+  unlocked=ctx.state==='running';
+  return unlocked;
  }
  function ensureGraph(){
   if(ctx&&out){
@@ -599,16 +603,16 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
   segmentVoices++;
   const plan=segmentPlan(detail.multiplier,preset);
   const at=ctx.currentTime+0.01;
-  const metalLevel=preset.segments.level*plan.energy*duck*(plan.weight>=0.9?1:preset.neon.metalUnder);
+  const metalLevel=preset.segments.level*plan.energy*(plan.weight>=0.9?1:preset.neon.metalUnder);
   metalHit(at,plan.frequency,metalLevel,plan.decay,plan.wet,
    Math.max(-0.6,Math.min(0.6,Number(detail.pan)||0)));
   // Neon blink foreground, tone by branch identity, same settle tick.
   const neon=neonPlan(detail.branch??detail.label??0,preset);
   neon.pattern.forEach((offset,i)=>{
-   toneHit(at+offset,neon.tone,preset.neon.level*(i<2?0.55:0.8)*duck,neon.attack,0.05,neon.wet);
-   noiseHit(at+offset,preset.neon.level*0.35*duck,neon.attack,0.03,2400,neon.wet);
+   toneHit(at+offset,neon.tone,preset.neon.level*(i<2?0.55:0.8),neon.attack,0.05,neon.wet);
+   noiseHit(at+offset,preset.neon.level*0.35,neon.attack,0.03,2400,neon.wet);
   });
-  toneHit(at+0.46,neon.humHz,preset.neon.level*0.5*duck,0.01,0.35,neon.wet);
+  toneHit(at+0.46,neon.humHz,preset.neon.level*0.5,0.01,0.35,neon.wet);
   setTimeout(()=>{segmentVoices=Math.max(0,segmentVoices-1)},500);
   hits++;return true;
  }
@@ -647,13 +651,13 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
   if(kind==='cards'){
    if(scoreVoices>=2)return false;scoreVoices++;
    const plan=scoreCardPlan(detail.from,detail.to,detail.durationMs,preset);
-   plan.times.forEach((t,i)=>noiseHit(at+t,preset.score.level*(0.35+0.5*(plan.count?i/plan.count:0))*duck,preset.score.attack,0.045,1800,preset.score.wet));
+   plan.times.forEach((t,i)=>noiseHit(at+t,preset.score.level*(0.5+0.6*(plan.count?i/plan.count:0)),preset.score.attack,0.045,1800,0,fg)); // rolodex dry foreground over bed
    setTimeout(()=>{scoreVoices=Math.max(0,scoreVoices-1)},(plan.duration+0.3)*1000);
   }else if(kind==='final'){
    // Double relay, second click commands, minimal grave body (render 35).
-   noiseHit(at,preset.score.level*0.7*duck,preset.score.attack,0.04,1500,preset.score.wet);
-   noiseHit(at+0.07,preset.score.level*1.0*duck,preset.score.attack,0.045,1700,preset.score.wet);
-   toneHit(at+0.07,110,preset.score.level*0.35*duck,0.012,0.35,preset.score.wet);
+   noiseHit(at,preset.score.level*0.7,preset.score.attack,0.04,1500,0,fg);
+   noiseHit(at+0.07,preset.score.level*1.0,preset.score.attack,0.045,1700,0,fg);
+   toneHit(at+0.07,110,preset.score.level*0.35,0.012,0.35,0,fg);
   }else if(kind==='coin-line'||kind==='coin-total'){
    const plan=coinPlan(kind==='coin-total',preset);
    // Dry foreground (fg bus): no hangar wet, no overlay muffle, and no
@@ -746,5 +750,5 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
    mix:{...preset.mix},hits,grains,notes,objectError:lastObjectError,
    audio:{unlocked,state:ctx?ctx.state:'none',unlockSource,lockedDrops,lastLockedKind}};
  }
- return Object.freeze({start,stop,update,signal,object,segment,legacy,score,core,mod,ui,setMuffled,snapshot,unlock,isUnlocked:()=>unlocked,isRunning:()=>running});
+ return Object.freeze({start,stop,update,signal,object,segment,legacy,score,core,mod,ui,setMuffled,snapshot,unlock,isUnlocked:()=>unlocked&&!!ctx&&ctx.state==='running',isRunning:()=>running});
 }

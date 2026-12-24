@@ -336,7 +336,7 @@
   function powerInspectorHtml(power){return power?`<section class="inspectSection"><div class="inspectLabel">POWER SET</div><strong>SET ${power.generation} · ×${power.powerMultiplier}</strong><p>Printed values, matching and parity stay unchanged. Scoring operations use ×${power.powerMultiplier} magnitude.</p></section>`:''}
   function upgradeDot(t){const tier=tierFor(t);return tier?`<i class="upgradeDot u${tier}" aria-hidden="true"></i>`:''}
   function tileModMarks(t){const marks=tileView(t).modifiers;return marks.map((mark,i)=>`<i class="tileModMark ${mark.className}" style="--mod-offset:${i-(marks.length-1)/2};--mod-shift:${(i-(marks.length-1)/2)*5}px" aria-hidden="true"><span>${mark.label[0]}</span><span>${mark.label[1]}</span></i>`).join('')}
-  function mini(t,fx='normal',compact=false){const cls=(fx==='back'?' back':fx==='reveal'?' reveal':'')+(compact?' compactPreview':''),mark=fx==='back'?'':upgradeDot(t)+tileModMarks(t)+circuitMark(t)+powerMark(t)+specialTileMark(t),wild=t?.special==='adapter'&&!t.adapterResolved,wildFace='<b class="swildPip adapterQuestion" aria-hidden="true">?</b>',a=wild?wildFace:dots(t?.a??0,true),b=wild?wildFace:dots(t?.b??0,true);return`<div class="domino${cls}${powerClass(t)}${circuitClass(t)}${modClass(t)}"><div class="half${t?.a===0?' zeroEndpoint':''}"><div class="spips">${a}</div></div><div class="half${t?.b===0?' zeroEndpoint':''}"><div class="spips">${b}</div></div>${mark}</div>`}
+  function mini(t,fx='normal',compact=false){if(fx==='back')return`<div class="domino back${compact?' compactPreview':''}" aria-hidden="true"><div class="half"></div><div class="half"></div></div>`;const cls=(fx==='back'?' back':fx==='reveal'?' reveal':'')+(compact?' compactPreview':''),mark=fx==='back'?'':upgradeDot(t)+tileModMarks(t)+circuitMark(t)+powerMark(t)+specialTileMark(t),wild=t?.special==='adapter'&&!t.adapterResolved,wildFace='<b class="swildPip adapterQuestion" aria-hidden="true">?</b>',a=wild?wildFace:dots(t?.a??0,true),b=wild?wildFace:dots(t?.b??0,true);return`<div class="domino${cls}${powerClass(t)}${circuitClass(t)}${modClass(t)}"><div class="half${t?.a===0?' zeroEndpoint':''}"><div class="spips">${a}</div></div><div class="half${t?.b===0?' zeroEndpoint':''}"><div class="spips">${b}</div></div>${mark}</div>`}
   function marketTileHtml(t,label=''){const name=t?.special==='adapter'&&!t.adapterResolved?'Adapter':`Domino ${t.a}|${t.b}`;return`<span class="marketTile" aria-label="${name}${label?` · ${label}`:''}">${mini(t,'normal',true)}${label?`<small>${escapeHtml(label)}</small>`:''}</span>`}
   function marketOfferMarkHtml(code,machine=false,extraClass=''){const text=String(code||'').trim().toUpperCase(),className=`marketOfferMark ${machine?'marketMachineModMark':'marketTileModMark'}${extraClass?` ${extraClass}`:''}`;if(machine)return`<span class="${className}">${escapeHtml(text)}</span>`;return`<span class="${className}" aria-hidden="true"><span>${escapeHtml(text[0]||'')}</span><span>${escapeHtml(text[1]||'')}</span></span>`}
   function renderMachineModStatus(model){machineModStatusEl.hidden=!model.visible;if(!model.visible){machineModStatusEl.innerHTML='';return}machineModStatusEl.innerHTML=`<span>COLLECTOR</span><i><b style="width:${model.ratio*100}%"></b></i>`;machineModStatusEl.setAttribute('aria-label',model.ariaLabel)}
@@ -397,8 +397,11 @@
     for(const [name,value] of Object.entries(attrs)){halo.setAttribute(name,value);line.setAttribute(name,value);pulse.setAttribute(name,value)}
     halo.setAttribute('class',`routePreviewHalo ${kind}`);line.setAttribute('class',`routePreviewLine ${kind}`);pulse.setAttribute('class',`routePreviewPulse ${kind}`);svg.append(halo,line,pulse)
   }
+  let routeLabelGate=null;
   function appendRoutePreviewMarker(point,label,className){
-    if(!point)return null;const marker=document.createElement('i');marker.className=className;marker.textContent=label;marker.setAttribute('aria-hidden','true');marker.style.left=px(point.x);marker.style.top=py(point.y);board.appendChild(marker);return marker
+    if(!point)return null;
+    if(routeLabelGate&&!routeLabelGate(point,label,className))return null;
+    const marker=document.createElement('i');marker.className=className;marker.textContent=label;marker.setAttribute('aria-hidden','true');marker.style.left=px(point.x);marker.style.top=py(point.y);board.appendChild(marker);return marker
   }
   function appendRouteEventMarker(point,label,className,seen){
     if(!point)return null;const key=`${label}:${point.x.toFixed(2)}:${point.y.toFixed(2)}`;if(seen.has(key))return null;seen.add(key);return appendRoutePreviewMarker(point,label,`routePreviewEvent ${className}`)
@@ -411,6 +414,19 @@
   function renderRoutePreview(sourcePiece,previewOverride=null,source='placement'){
     const mode=routePreviewMode(),preview=previewOverride||drag.preview;if(mode==='off'||!preview?.ok||!sourcePiece||source==='placement'&&drag.kind!=='hand')return;
     const sim=preview.sim,segments=sim?.segments||[],events=sim?.events||[];if(!segments.length)return;
+    const acceptedLabels=[];routeLabelGate=(point,label,className)=>{
+      if(acceptedLabels.length>=10)return false;
+      const priority=/Endpoint/.test(className)?5:/Teleport|Recharge/.test(className)?4:/Rebound|Depleted/.test(className)?3:2;
+      // Displace rather than suppress distinct mechanics: step the
+      // label away from accepted ones until it clears them.
+      for(const dy of [0,-2.2,2.2,-4.4,4.4,-6.6,6.6]){
+        const candidate={x:point.x,y:Math.max(1,Math.min(E.H-1,point.y+dy)),priority};
+        if(V.declutterLabels([...acceptedLabels,candidate],2.0,10).length>acceptedLabels.length){
+          acceptedLabels.push(candidate);point.y=candidate.y;return true;
+        }
+      }
+      return false;
+    };
     const live=new Map([...GAME.state().pieces,sourcePiece].map(piece=>[piece.id,piece])),point=(pieceId,half)=>routePreviewPoint(live.get(pieceId),half);
     const svg=document.createElementNS(ROUTE_SVG_NS,'svg');svg.classList.add('routePreviewSvg');svg.dataset.previewMode=mode;svg.dataset.previewSource=source;svg.setAttribute('viewBox',`0 0 ${E.G} ${E.H}`);svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');
     for(const segment of segments)appendRoutePreviewLine(svg,segment.from,segment.to,segment.reverse?'retrace':'physical');
@@ -1044,6 +1060,13 @@
   let operationFlashLayer=0;
   function clearTransientFx(){board.querySelectorAll('.operationFlash').forEach(el=>el.remove());operationFlashLayer=0}
   function fx(x,y,t,value=0,kind='add',index=0,lane='',retain=false,durationOverride=null){
+    if(kind.includes('operationFlash')&&index>6){
+      const near=[...board.querySelectorAll('.operationFlash')].some(el=>{
+        const ex=parseFloat(el.style.left),ey=parseFloat(el.style.top);
+        return Number.isFinite(ex)&&Math.abs(ex-x/E.G*100)<9&&Math.abs(ey-y/E.H*100)<5;
+      });
+      if(near&&board.querySelectorAll('.operationFlash').length>=6)return null;
+    }
     const d=document.createElement('div'),duration=Math.max(1,Number(durationOverride)||V.effectLifetime(index)),size=kind.includes('operationFlash')?13:kind.includes('signal')?14:Math.min(34,24+magnitude(value));d.className=`opfx ${kind}${lane?` ${lane}`:''}`;d.style.left=px(x);d.style.top=py(y);d.style.fontSize=`${size}px`;d.style.animationDuration=`${duration}ms`;d.style.setProperty('--cascade-flash-ms',`${duration}ms`);d.style.setProperty('--cascade-structure-ms',`${duration}ms`);if(kind.includes('operationFlash')){const shift=V.operationOffset(index,Math.round(x*17+y*31));d.style.setProperty('--op-shift-x',`${shift.x}px`);d.style.setProperty('--op-shift-y',`${shift.y}px`);board.querySelector('.operationFlash.cascadeNewest')?.classList.remove('cascadeNewest');d.classList.add('cascadeNewest');d.style.setProperty('--op-z',String(42+(++operationFlashLayer)))}d.textContent=t;board.appendChild(d);
     if(kind.includes('signal'))fitBoardLabel(d);
     if(retain)return retainCascadeFx(d);
@@ -1126,15 +1149,13 @@
       const segments=item.segments?.length?item.segments:V.cascadePathSegments(item.pieceIds||[]);
       for(const segment of segments){setCascadeHighlight(item.pieceIds||[],segment);await cascadeWait(segmentMs,'summary');if(cascadeControl.skipSummary)break}
       if(cascadeControl.skipSummary)break;
-      setCascadeHighlight(item.pieceIds||[],item.pieceIds||[]);await cascadeWait(resolveMs,'summary');if(cascadeControl.skipSummary)break;
+      setCascadeHighlight(item.pieceIds||[],item.pieceIds||[]);
+      // Neon blink with the tiles lighting up on the darkened board,
+      // not with the card flight or the Score count (24 Dec video).
+      emitMachineAudio('cue',{kind:'segment',multiplier:Math.max(1,(Number(item.output)||0)/Math.max(1,Math.abs(baseOutput)/Math.max(1,items.length))),label:item.label,branch:index});
+      await cascadeWait(resolveMs,'summary');if(cascadeControl.skipSummary)break;
       const nextRunning=running+(Number(item.output)||0),crossesTarget=running<target&&nextRunning>=target,duration=crossesTarget?targetSettleMs:settleItemMs;
       el.classList.add('cascadeToScore');note.textContent=`${item.label} · +${compact(item.output)}`;
-      // Neon blink on visual landing: the card flight animation
-      // (cascadeScoreOut, CASCADE.cardFlightMs=220) ends long before the
-      // logical settle wait (620/780 ms); emitting after the wait put the
-      // blink ~400 ms after the card had already settled (24 Dec video).
-      const segmentDetail={kind:'segment',multiplier:Math.max(1,(Number(item.output)||0)/Math.max(1,Math.abs(baseOutput)/Math.max(1,items.length))),label:item.label,branch:index};
-      setTimeout(()=>{if(!cascadeControl.skipSummary)emitMachineAudio('cue',segmentDetail)},Math.min(V.CASCADE.cardFlightMs,duration));
       emitMachineAudio('cue',{kind:'score-cards',from:running,to:nextRunning,durationMs:duration});
       if(polish?.tweenScore)polish.tweenScore(nextRunning,duration);else scoreEl.textContent=V.scoreDisplay(nextRunning,target).score;
       running=nextRunning;await cascadeWait(duration,'summary');
@@ -1147,7 +1168,7 @@
     const resolved=Number(finalOutput);if(Number.isFinite(resolved)&&Math.abs(resolved-base)>tolerance){
       const ratio=base?resolved/base:1;note.textContent=`CIRCUIT ×${compact(ratio)}`;
       if(cascadeControl.skipSummary){polish?.snapScore?.(resolved);if(!polish?.snapScore)scoreEl.textContent=V.scoreDisplay(resolved,target).score;emitMachineAudio('cue',{kind:'segment',multiplier:Math.max(1,ratio),label:'CIRCUIT',branch:items.length})}
-      else{setCascadeHighlight(allPieceIds,allPieceIds);emitMachineAudio('cue',{kind:'score-cards',from:running,to:resolved,durationMs:resonanceSettleMs});if(polish?.tweenScore)polish.tweenScore(resolved,resonanceSettleMs);else scoreEl.textContent=V.scoreDisplay(resolved,target).score;await cascadeWait(resonanceSettleMs,'summary');emitMachineAudio('cue',{kind:'segment',multiplier:Math.max(1,ratio),label:'CIRCUIT',branch:items.length})}
+      else{setCascadeHighlight(allPieceIds,allPieceIds);emitMachineAudio('cue',{kind:'segment',multiplier:Math.max(1,ratio),label:'CIRCUIT',branch:items.length});emitMachineAudio('cue',{kind:'score-cards',from:running,to:resolved,durationMs:resonanceSettleMs});if(polish?.tweenScore)polish.tweenScore(resolved,resonanceSettleMs);else scoreEl.textContent=V.scoreDisplay(resolved,target).score;await cascadeWait(resonanceSettleMs,'summary')}
     }
     detail?.removeAttribute('aria-busy');const settled=Number.isFinite(resolved)?resolved:base;note.textContent=V.scoreDisplay(settled,target).note;setCascadeHighlight(allPieceIds,allPieceIds);
     cascadeControl.phase='final';emitMachineAudio('cue',{kind:'score-final'});emitMachineAudio('cascade-final');board.dataset.cascadePhase='final';clearCascadeSkipHint();if(!tutorial)await cascadeWait(V.CASCADE.finalHoldMs,'final');clearCascadeHighlight();return settled
