@@ -1,12 +1,9 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const html=fs.readFileSync('experiments/audio-lab/index.html','utf8');
+// Mixer redesign: file import is now the monoidMix JSON, read explicitly.
 assert.match(html,/reader\.readAsText\(file\)/);
-assert.match(html,/status\.textContent='Reading '/);
-assert.match(html,/status\.textContent='Parsing '/);
-assert.match(html,/\$\('signal-tree-import'\)\.onclick=async\(\)=>/);
-assert.match(html,/if\(file\)\{/);
-assert.doesNotMatch(html,/await file\.text\(\)/);
+assert.match(html,/\$\('mix-status'\)\.textContent='Reading '\+file\.name/);
 assert.match(html,/file\.size>20000000/);
-assert.doesNotMatch(html,/\$\('signal-tree-input'\)\.value=debug/);
+assert.match(html,/applyImported\(String\(reader\.result/);
 console.log('Audio Lab explicit file import regression passed');

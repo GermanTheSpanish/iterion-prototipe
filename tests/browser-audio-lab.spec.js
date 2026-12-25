@@ -1,26 +1,38 @@
 const {test,expect}=require('@playwright/test');
 
-test('Audio Lab initializes instruments and imports recorded traces on mobile',async({page})=>{
+test('Audio Lab mixer loads game mix, exports and imports levels on mobile',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  await page.goto('http://127.0.0.1:4173/experiments/audio-lab/');
- await expect(page.locator('#keys button')).toHaveCount(7);
- await expect(page.locator('#import-status')).toContainText('Audio Lab ready');
- await page.locator('#signal-tree-file').setInputFiles({
-  name:'recorded-debug.txt',mimeType:'text/plain',
-  buffer:Buffer.from('T1 SIGNAL TREE trace=[{"type":"signal-start"}]\n')
+ await expect(page.locator('#layers .layer')).toHaveCount(22);
+ await expect(page.locator('#import-status')).toContainText('Audio Lab listo');
+ const initial=await page.evaluate(()=>window.__monoidAudioLabMix());
+ expect(initial.schema).toBe('monoidMix');expect(initial.version).toBe(2);
+ expect(initial.layers.master.level).toBe(47);
+ expect(initial.layers.cascade.level).toBe(100);
+ expect(initial.preset.mix.heart).toBe(47);
+ await page.locator('[data-layer="marbles"] input[type=range]').fill('12');
+ await page.locator('[data-layer="neon"] [data-act="mute"]').click();
+ const edited=await page.evaluate(()=>window.__monoidAudioLabMix());
+ expect(edited.layers.marbles.level).toBe(12);
+ expect(edited.preset.neon.level).toBe(0);
+ await page.locator('#mix-file').setInputFiles({
+  name:'mix.json',mimeType:'application/json',
+  buffer:Buffer.from(JSON.stringify({...edited,bpm:88,
+   layers:{...edited.layers,drone:{level:20,mute:false,solo:false}}}))
  });
- await expect(page.locator('#import-status')).toContainText('Selected recorded-debug.txt');
- await page.locator('#signal-tree-import').click();
- await expect(page.locator('#import-status')).toContainText('1 recorded cascade(s) ready');
- await expect(page.locator('#imported-traces button')).toHaveCount(1);
+ await expect(page.locator('#mix-status')).toContainText('Mezcla importada');
+ const restored=await page.evaluate(()=>window.__monoidAudioLabMix());
+ expect(restored.bpm).toBe(88);expect(restored.layers.drone.level).toBe(20);
+ await page.getByRole('button',{name:'R1 · corazón'}).click();
+ await page.getByRole('button',{name:'Parar'}).click();
  expect(errors).toEqual([]);
 });
 
 test('Audio Lab starts recorded cascades with a tabletop slap',async({page})=>{
  await page.goto('http://127.0.0.1:4173/experiments/audio-lab/');
- await expect(page.locator('#keys button')).toHaveCount(7);
+ await expect(page.locator('#layers .layer')).toHaveCount(22);
  const result=await page.evaluate(async()=>{
   const module=await import('/experiments/audio-lab/instrument.js');
   const context=new (window.AudioContext||window.webkitAudioContext)();
