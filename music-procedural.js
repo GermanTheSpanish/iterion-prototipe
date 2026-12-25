@@ -68,8 +68,14 @@ export const PROCEDURAL_PRESET=Object.freeze({
  // fluorescent strike + 100 Hz hum tail. Tone changes per branch so it
  // never repeats identically; contained consonant range. Metallic weight
  // hit stays underneath at reduced level, full only for huge segments.
- neon:{level:0.9,attack:0.006,tones:Object.freeze([523.25,587.33,659.25,783.99,880]),
-  pattern:Object.freeze([0,0.18,0.34,0.40,0.46]),humHz:100,wet:0.25,metalUnder:0.45},
+ // Render 49 exact: erratic flashes with gaps, highpass sizzle + branch
+ // tone, then 100+200 Hz hum body. Dry, as rendered; no modal ping.
+ neon:{level:0.9,attack:0.001,tones:Object.freeze([523.25,587.33,659.25,783.99,880]),
+  pattern:Object.freeze([0,0.09,0.17,0.21,0.26]),
+  flashGains:Object.freeze([0.7,0.5,0.85,0.6,1.0]),
+  sizzleLevel:0.35,sizzleDecay:90,toneLevel:0.30,toneDecay:55,flashSeconds:0.07,
+  humAt:0.26,humHz:Object.freeze([100,200]),humLevels:Object.freeze([0.22,0.08]),
+  humToneLevel:0.10,humSeconds:0.55,humAttack:0.05,humDecay:3.2,wet:0,metalUnder:0.45},
  // Evolution by round (24 Dec plan): silence, heart, drone, granular
  // after first Market, marbles buried R7+, POWER widens the space.
  evolution:{fadeSeconds:6,granularFromMarket:1,marblesFromRound:7},
@@ -88,7 +94,14 @@ export const PROCEDURAL_PRESET=Object.freeze({
  ui:{level:0.55,attack:0.006,wet:0.12},
  // Purchase: old till (render 48 approved) keys, drawer, contained
  // bell, coins settling. Dry Market bus (fg), no casino.
- purchase:{level:1.1,attack:0.006,bellHz:1568,wet:0},
+ purchase:{level:1.25,attack:0.001,wet:0,
+  keys:Object.freeze([0.05,0.16,0.27]),keyBodyHz:Object.freeze([180,220,260]),
+  keyNoiseLevel:0.5,keyNoiseDecay:160,keyBodyLevel:0.25,keyBodyDecay:60,keySeconds:0.08,
+  drawerAt:0.42,drawerSeconds:0.5,drawerLevel:0.35,
+  bellAt:0.55,bellHz:Object.freeze([1568,2093]),bellLevels:Object.freeze([0.22,0.11]),
+  bellDecays:Object.freeze([7,10]),bellSeconds:0.9,
+  coins:Object.freeze([0.72,0.82,0.95]),coinHz:Object.freeze([2637,3136,3520]),
+  coinLevel:0.10,coinDecay:28,coinSeconds:0.25},
  duck:{game:1,cascade:0.4,shop:0.6,menu:0.15,overlay:0.55}
 });
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -201,14 +214,29 @@ export function corePlan(preset=PROCEDURAL_PRESET){
 export function modPlan(preset=PROCEDURAL_PRESET){
  return Object.freeze({teeth:preset.mod.teeth,accelerating:true,attack:preset.mod.attack,wet:preset.mod.wet,ratchet:true});
 }
-// Pure neon plan: branch identity -> distinct contained tone.
+export function purchasePlan(preset=PROCEDURAL_PRESET){
+ const p=preset.purchase;
+ return Object.freeze({keys:p.keys,keyBodyHz:p.keyBodyHz,keyNoiseLevel:p.keyNoiseLevel,
+  keyNoiseDecay:p.keyNoiseDecay,keyBodyLevel:p.keyBodyLevel,keyBodyDecay:p.keyBodyDecay,
+  keySeconds:p.keySeconds,drawerAt:p.drawerAt,drawerSeconds:p.drawerSeconds,
+  drawerLevel:p.drawerLevel,bellAt:p.bellAt,bellHz:p.bellHz,bellLevels:p.bellLevels,
+  bellDecays:p.bellDecays,bellSeconds:p.bellSeconds,coins:p.coins,coinHz:p.coinHz,
+  coinLevel:p.coinLevel,coinDecay:p.coinDecay,coinSeconds:p.coinSeconds,wet:p.wet});
+}
+// Pure neon plan (render 49 exact): branch identity -> distinct tone.
 export function neonPlan(branch=0,preset=PROCEDURAL_PRESET){
  const tones=preset.neon.tones;
  let index;
  if(Number.isFinite(Number(branch))&&String(branch).trim()!=='')index=Math.abs(Math.floor(Number(branch)));
  else{index=0;for(const ch of String(branch))index=(index*31+ch.charCodeAt(0))>>>0}
  return Object.freeze({branch,tone:tones[index%tones.length],pattern:preset.neon.pattern,
-  humHz:preset.neon.humHz,attack:preset.neon.attack,wet:preset.neon.wet});
+  flashGains:preset.neon.flashGains,sizzleLevel:preset.neon.sizzleLevel,
+  sizzleDecay:preset.neon.sizzleDecay,toneLevel:preset.neon.toneLevel,
+  toneDecay:preset.neon.toneDecay,flashSeconds:preset.neon.flashSeconds,
+  humAt:preset.neon.humAt,humHz:preset.neon.humHz,humLevels:preset.neon.humLevels,
+  humToneLevel:preset.neon.humToneLevel,humSeconds:preset.neon.humSeconds,
+  humAttack:preset.neon.humAttack,humDecay:preset.neon.humDecay,
+  attack:preset.neon.attack,wet:preset.neon.wet});
 }
 
 // Pure evolution plan: round/market/generation -> which layers exist.
@@ -611,12 +639,22 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
    Math.max(-0.6,Math.min(0.6,Number(detail.pan)||0)));
   // Neon blink foreground, tone by branch identity, same settle tick.
   const neon=neonPlan(detail.branch??detail.label??0,preset);
+  const NL=preset.neon.level;
   neon.pattern.forEach((offset,i)=>{
-   toneHit(at+offset,neon.tone,preset.neon.level*(i<2?0.55:0.8),neon.attack,0.05,neon.wet);
-   noiseHit(at+offset,preset.neon.level*0.35,neon.attack,0.03,2400,neon.wet);
+   const g=neon.flashGains[i];
+   exactNoise(at+offset,NL*neon.sizzleLevel*g,neon.sizzleDecay,neon.flashSeconds,'highpass',3200,fg);
+   exactTone(at+offset,neon.tone,NL*neon.toneLevel*g,neon.toneDecay,neon.flashSeconds,fg,6500);
   });
-  toneHit(at+0.46,neon.humHz,preset.neon.level*0.5,0.01,0.35,neon.wet);
-  setTimeout(()=>{segmentVoices=Math.max(0,segmentVoices-1)},500);
+  neon.humHz.forEach((hz,i)=>{
+   const osc=track(ctx.createOscillator());osc.type='sine';osc.frequency.value=hz;
+   const gain=ctx.createGain(),t0=at+neon.humAt;
+   gain.gain.setValueAtTime(0,t0);
+   gain.gain.linearRampToValueAtTime(NL*neon.humLevels[i],t0+neon.humAttack);
+   gain.gain.exponentialRampToValueAtTime(0.00012,t0+neon.humSeconds);
+   osc.connect(gain);gain.connect(fg);osc.start(t0);osc.stop(t0+neon.humSeconds+0.05);
+  });
+  exactTone(at+neon.humAt,neon.tone,NL*neon.humToneLevel,neon.humDecay,neon.humSeconds,fg,6500);
+  setTimeout(()=>{segmentVoices=Math.max(0,segmentVoices-1)},950);
   hits++;return true;
  }
  // LEGACY rewritten: grave metal/wood in shared hangar. rebound retired.
@@ -645,6 +683,28 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
   osc.connect(env(at,level,attack,decay,dest));
   if(wetSend>0)osc.connect(env(at,level*wetSend,attack,decay,wet));
   osc.start(at);osc.stop(at+decay+0.1);
+ }
+ // Exact-render helpers: exponential envelopes as in renders 48/49,
+ // one-pole filter coefficients mapped to biquad frequencies.
+ function expEnv(at,peak,decayRate,seconds,destination){
+  const gain=ctx.createGain();
+  gain.gain.setValueAtTime(Math.max(0.0001,peak),at);
+  gain.gain.exponentialRampToValueAtTime(Math.max(0.00012,peak*Math.exp(-decayRate*seconds)),at+seconds);
+  gain.gain.linearRampToValueAtTime(0,at+seconds+0.01);
+  gain.connect(destination||out);return gain;
+ }
+ function exactNoise(at,peak,decayRate,seconds,type,freq,destination){
+  const src=track(ctx.createBufferSource());src.buffer=noise();
+  const filter=ctx.createBiquadFilter();filter.type=type;filter.frequency.value=freq;
+  src.connect(filter);filter.connect(expEnv(at,peak,decayRate,seconds,destination));
+  src.start(at,rnd()*1.5);src.stop(at+seconds+0.05);
+ }
+ function exactTone(at,hz,peak,decayRate,seconds,destination,filterHz=0){
+  const osc=track(ctx.createOscillator());osc.type='sine';osc.frequency.value=hz;
+  if(filterHz){const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=filterHz;
+   osc.connect(f);f.connect(expEnv(at,peak,decayRate,seconds,destination));}
+  else osc.connect(expEnv(at,peak,decayRate,seconds,destination));
+  osc.start(at);osc.stop(at+seconds+0.05);
  }
  // SCORE rolodex: cards tied to the displayed tween; final double relay.
  function score(kind,detail={}){
@@ -729,12 +789,22 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
    noiseHit(at,preset.ui.level*0.6*duck,preset.ui.attack,0.03,1800,preset.ui.wet);
    noiseHit(at+0.055,preset.ui.level*0.75*duck,preset.ui.attack,0.03,hz*2,preset.ui.wet);
   }else if(kind==='purchase'){
-   const L=preset.purchase.level;
-   [0,0.07,0.14].forEach((t,i)=>noiseHit(at+t,L*0.35,preset.purchase.attack,0.03,1400+i*300,0,fg)); // keys
-   noiseHit(at+0.22,L*0.5,0.01,0.16,500,0,fg); // drawer slide
-   toneHit(at+0.24,110,L*0.3,0.01,0.25,0,fg); // drawer body
-   [1,2.76].forEach((r,i)=>toneHit(at+0.3,preset.purchase.bellHz*r,L*0.22/(i+1),0.004,0.5,0,fg)); // contained bell
-   [0.42,0.5,0.59].forEach((t,i)=>noiseHit(at+t,L*(0.3-i*0.07),0.004,0.05,2600+i*400,0,fg)); // coins settle
+   const L=preset.purchase.level,plan=purchasePlan(preset);
+   plan.keys.forEach((t,i)=>{
+    exactNoise(at+t,L*plan.keyNoiseLevel,plan.keyNoiseDecay,plan.keySeconds,'lowpass',2600,fg);
+    exactTone(at+t,plan.keyBodyHz[i],L*plan.keyBodyLevel,plan.keyBodyDecay,plan.keySeconds,fg);
+   });
+   {const src=track(ctx.createBufferSource());src.buffer=noise();src.loop=true;
+    const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=560;
+    const g=ctx.createGain(),t0=at+plan.drawerAt;
+    g.gain.setValueAtTime(0,t0);
+    g.gain.linearRampToValueAtTime(L*plan.drawerLevel,t0+plan.drawerSeconds/2);
+    g.gain.linearRampToValueAtTime(0,t0+plan.drawerSeconds);
+    src.connect(f);f.connect(g);g.connect(fg);src.start(t0,rnd()*1.5);src.stop(t0+plan.drawerSeconds+0.05);}
+   plan.bellHz.forEach((hz,i)=>exactTone(at+plan.bellAt,hz,L*plan.bellLevels[i],
+    plan.bellDecays[i],plan.bellSeconds,fg,9000));
+   plan.coins.forEach((t,i)=>exactTone(at+t,plan.coinHz[i],L*plan.coinLevel,
+    plan.coinDecay,plan.coinSeconds,fg,11000));
   }else if(kind==='market-reroll'){
    for(let i=0;i<3;i++)noiseHit(at+i*0.09,preset.ui.level*0.55*duck,preset.ui.attack,0.06,1100,0.05);
   }else if(kind==='cant-afford'||kind==='locked'){
