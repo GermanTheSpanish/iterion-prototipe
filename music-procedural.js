@@ -292,7 +292,8 @@ export function selectorPlan(index=0,available=true,preset=PROCEDURAL_PRESET){
   hz:available?preset.selector.tones[i]:90,level:preset.selector.level,
   attack:preset.selector.attack,wet:preset.selector.wet});
 }
-export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
+export function createProceduralMachine(player,initialPreset=PROCEDURAL_PRESET){
+ let preset=initialPreset;
  let ctx=null,out=null,wet=null,timer=null,origin=0,nextBeat=0;
  let plan=proceduralPlan({},'line');
  let duck=1,running=false,noiseBuffer=null,droneNodes=[];
@@ -824,11 +825,27 @@ export function createProceduralMachine(player,preset=PROCEDURAL_PRESET){
   }
   hits++;return true;
  }
+ // Live mix from the Audio Lab: swap the preset and retune the running
+ // graph (master/fg/wet/drone) without restarting the machine.
+ function setPreset(next){
+  if(!next||typeof next!=='object')return false;
+  preset=next;
+  if(ctx&&out){
+   const t=ctx.currentTime;
+   out.gain.setTargetAtTime(levelGain(preset.mix.master,1),t,0.05);
+   if(fg)fg.gain.setTargetAtTime(levelGain(preset.mix.master,1),t,0.05);
+   if(wet)wet.gain.setTargetAtTime(levelGain(preset.mix.hangar,preset.hangar.trim),t,0.05);
+   for(const node of droneNodes)
+    if(node.gain)node.gain.gain.setTargetAtTime(
+     levelGain(preset.mix.drone,preset.drone.trim)*plan.drone*duck,t,0.1);
+  }
+  return true;
+ }
  function snapshot(){
   return{running,bpm:preset.bpm,scene:plan.scene,plan:{...plan},duck,
    layers:['DRONE','GRANULAR','MARBLES','HEART','CASCADE','HANGAR'],
    mix:{...preset.mix},hits,grains,notes,objectError:lastObjectError,
    audio:{unlocked,state:ctx?ctx.state:'none',unlockSource,lockedDrops,lastLockedKind}};
  }
- return Object.freeze({start,stop,update,signal,object,segment,legacy,score,core,mod,ui,setMuffled,snapshot,unlock,isUnlocked:()=>unlocked&&!!ctx&&ctx.state==='running',isRunning:()=>running});
+ return Object.freeze({start,stop,update,signal,object,segment,legacy,score,core,mod,ui,setMuffled,setPreset,snapshot,unlock,isUnlocked:()=>unlocked&&!!ctx&&ctx.state==='running',isRunning:()=>running});
 }

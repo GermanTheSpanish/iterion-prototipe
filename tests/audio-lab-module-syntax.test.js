@@ -6,7 +6,8 @@ const {spawnSync}=require('node:child_process');
 const directory=path.join(__dirname,'../experiments/audio-lab');
 const html=fs.readFileSync(path.join(directory,'index.html'),'utf8');
 const modules=[...new Set([...html.matchAll(/from ['"]\.\/(.+?\.js)['"]/g)].map(match=>match[1]))];
-assert.ok(modules.includes('instrument.js'),'Audio Lab must load the instrument module');
+assert.ok(html.includes("from '../../music-procedural.js'"),'Audio Lab mixer must load the real procedural machine');
+assert.ok(html.includes("from '../../audio-mix.js'"),'Audio Lab mixer must load the exportable mix');
 for(const file of modules){
  const source=path.join(directory,file);
  assert.ok(fs.existsSync(source),'Missing Audio Lab module: '+file);

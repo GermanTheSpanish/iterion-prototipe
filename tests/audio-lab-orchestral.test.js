@@ -8,8 +8,8 @@ const {spawnSync}=require('node:child_process');
  assert.ok(inline,'Audio Lab must contain a module script');
  const check=spawnSync(process.execPath,['--input-type=module','--check'],{input:inline[1],encoding:'utf8'});
  assert.equal(check.status,0,check.stderr||'Audio Lab inline module failed syntax check');
- assert.match(inline[1],/ambient\.cascade\(fixture/);
- assert.match(inline[1],/String\(event\.arm\)/);
+ assert.match(inline[1],/cascadeBurst\(m,42\)/);
+ assert.match(inline[1],/branch:i/);
  const fixtures=fs.readFileSync(path.join(__dirname,'../experiments/audio-lab/playtest-cascades.js'),'utf8');
  assert.match(fixtures,/"label": "Monstrous"/);
  const source=fs.readFileSync(path.join(__dirname,'../experiments/audio-lab/orchestral-routing.js'),'utf8');
@@ -34,7 +34,7 @@ const {spawnSync}=require('node:child_process');
  const {POLYPHONY_STUDIES}=await import('data:text/javascript;base64,'+Buffer.from(studiesSource).toString('base64'));
  assert.equal(POLYPHONY_STUDIES.length,3);
  assert.deepEqual(POLYPHONY_STUDIES.map(study=>study.arms),[2,3,4]);
- assert.match(inline[1],/POLYPHONY_STUDIES/);
+ assert.match(inline[1],/MIX_LAYERS/);
  for(const study of POLYPHONY_STUDIES){
   assert.equal(study.study,true);
   assert.match(study.traceSource,/SIMULATED/);
@@ -54,7 +54,7 @@ const {spawnSync}=require('node:child_process');
  const importSource=fs.readFileSync(path.join(__dirname,'../experiments/audio-lab/signal-tree-import.js'),'utf8');
  const replaySource=fs.readFileSync(path.join(__dirname,'../experiments/audio-lab/replay.js'),'utf8');
  const {parseSignalTrees,renderSignalTree}=await import('data:text/javascript;base64,'+Buffer.from(importSource.replace("import {operationDelay} from './replay.js';",replaySource)).toString('base64'));
- assert.match(inline[1],/parseSignalTrees/);assert.match(inline[1],/renderSignalTree/);
+ assert.match(inline[1],/exportMix/);assert.match(inline[1],/importMix/);
  const op=(value,piece)=>({type:'op',value,piece,reverse:false,after:value});
  const tree=[op(1,10),{type:'signal-fork',piece:20,splitKind:'centered'},
  {type:'signal-start',fork:20,arm:0},op(2,21),
