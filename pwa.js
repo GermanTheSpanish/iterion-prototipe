@@ -7,7 +7,7 @@
   const nav=root.navigator||{},ua=nav.userAgent||'';
   const ios=/iPad|iPhone|iPod/i.test(ua)||(nav.platform==='MacIntel'&&(nav.maxTouchPoints||0)>1);
   const android=/Android/i.test(ua),mobile=ios||android;
-  const GUARD_KEY='monoidBackGuardV1',SHELL_BUILD='20261224.4';
+  const GUARD_KEY='monoidBackGuardV1',SHELL_BUILD='20261224.5';
   const state={deferredPrompt:null,installOutcome:null,swRegistered:false,swScope:null,backIntercepts:0,mobile,ios,android};
   const inDisplayMode=()=>!!(nav.standalone===true||root.matchMedia?.('(display-mode: fullscreen)').matches||root.matchMedia?.('(display-mode: standalone)').matches);
   Object.defineProperty(root,'__monoidPwa',{configurable:true,get:()=>({...state,installed:inDisplayMode()})});
@@ -21,7 +21,7 @@
   ensureMeta('mobile-web-app-capable','yes');
   ensureMeta('apple-mobile-web-app-capable','yes');
   ensureMeta('apple-mobile-web-app-title','MONOID');
-  ensureMeta('apple-mobile-web-app-status-bar-style','default');
+  ensureMeta('apple-mobile-web-app-status-bar-style','black-translucent');
 
   const style=doc.createElement('style');style.id='monoid-pwa-shell';style.textContent=`
     @media (display-mode:standalone),(display-mode:fullscreen){
@@ -76,12 +76,12 @@
   }
   function syncSurfaceTheme(){
     const raw=activeSurfaceColor(),tint=doc.getElementById('systemChromeTint');
-    doc.body.style.backgroundColor=raw;
+    doc.body.style.setProperty('background-color',raw,'important');
     // Resolve hex palette vars to computed rgb so meta/root/tint/body
     // are literally the same colour value in every theme.
     const color=root.getComputedStyle?.(doc.body)?.backgroundColor||raw;
-    themeColorMeta.content=color;doc.documentElement.style.backgroundColor=color;doc.documentElement.style.setProperty('--monoid-system-bg',color);
-    if(tint)tint.style.backgroundColor=color;
+    themeColorMeta.content=color;doc.documentElement.style.setProperty('background-color',color,'important');doc.documentElement.style.setProperty('--monoid-system-bg',color);
+    if(tint)tint.style.setProperty('background-color',color,'important');
     return color
   }
   function guardState(){return{...(root.history.state||{}),[GUARD_KEY]:true}}

@@ -1,7 +1,7 @@
 const assert=require('assert');
 const fs=require('fs');
 (async()=>{
- const {PROCEDURAL_PRESET,proceduralPlan,cascadeVoice,objectPlan,segmentPlan,legacyPlan,scoreCardPlan,coinPlan,corePlan,modPlan,neonPlan,evolutionPlan,densityPlan,tapPlan,muffledPlan,titleLetterPlan,selectorPlan,createProceduralMachine}=await import('../music-procedural.js');
+ const {PROCEDURAL_PRESET,proceduralPlan,cascadeVoice,objectPlan,segmentPlan,legacyPlan,scoreCardPlan,coinPlan,corePlan,modPlan,neonPlan,purchasePlan,evolutionPlan,densityPlan,tapPlan,muffledPlan,titleLetterPlan,selectorPlan,createProceduralMachine}=await import('../music-procedural.js');
  // Sonic space layers, no assets: preset is pure synthesis parameters.
  assert.strictEqual(PROCEDURAL_PRESET.bpm,80);
  for(const layer of['drone','granular','marbles','heart','cascade','hangar'])
@@ -149,8 +149,14 @@ const fs=require('fs');
  const neonTones=[0,1,2,3,4].map(b=>neonPlan(b).tone);
  assert.strictEqual(new Set(neonTones).size,5,'each branch its own neon tone');
  assert.ok(Math.min(...neonTones)>=500&&Math.max(...neonTones)<=900,'neon tone contained');
- assert.deepStrictEqual([...neonPlan(0).pattern],[0,0.18,0.34,0.40,0.46],'ta ta tatasa pattern');
- assert.strictEqual(neonPlan(0).humHz,100,'fluorescent hum tail');
+ assert.deepStrictEqual([...neonPlan(0).pattern],[0,0.09,0.17,0.21,0.26],'render 49 flash pattern');
+ assert.deepStrictEqual([...neonPlan(0).flashGains],[0.7,0.5,0.85,0.6,1.0],'render 49 flash gains');
+ assert.strictEqual(neonPlan(0).sizzleLevel,0.35,'render 49 sizzle');
+ assert.strictEqual(neonPlan(0).sizzleDecay,90,'render 49 sizzle decay');
+ assert.deepStrictEqual([...neonPlan(0).humHz],[100,200],'render 49 hum body');
+ assert.deepStrictEqual([...neonPlan(0).humLevels],[0.22,0.08],'render 49 hum levels');
+ assert.strictEqual(neonPlan(0).humAt,0.26,'render 49 hum entry');
+ assert.strictEqual(PROCEDURAL_PRESET.neon.wet,0,'render 49 dry, no hangar ping');
  assert.match(ui,/branch:index/,'segment carries branch identity');
 
  // Evolution by round: silence -> heart -> drone -> granular -> full.
@@ -215,8 +221,16 @@ const fs=require('fs');
  assert.match(ui,/routeLabelGate/,'route preview markers decluttered');
  // Purchase till (render 48): keys/drawer/bell/coins dry on fg.
  assert.strictEqual(PROCEDURAL_PRESET.purchase.wet,0,'purchase dry Market bus');
+ assert.deepStrictEqual([...purchasePlan().keys],[0.05,0.16,0.27],'render 48 keys');
+ assert.deepStrictEqual([...purchasePlan().keyBodyHz],[180,220,260],'render 48 key bodies');
+ assert.strictEqual(purchasePlan().drawerAt,0.42,'render 48 drawer');
+ assert.strictEqual(purchasePlan().drawerSeconds,0.5,'render 48 drawer slide');
+ assert.deepStrictEqual([...purchasePlan().bellHz],[1568,2093],'render 48 bell');
+ assert.strictEqual(purchasePlan().bellAt,0.55,'render 48 bell time');
+ assert.deepStrictEqual([...purchasePlan().coins],[0.72,0.82,0.95],'render 48 coins');
+ assert.deepStrictEqual([...purchasePlan().coinHz],[2637,3136,3520],'render 48 coin tones');
  assert.match(src,/kind==='purchase'/,'purchase voice exists');
- assert.match(src,/contained bell/,'bell contained, no casino');
+ assert.match(src,/render 48 approved/,'purchase render 48 exact');assert.match(src,/Render 49 exact/,'neon render 49 exact');
  assert.ok((ui.match(/kind:'purchase'/g)||[]).length>=6,'purchase emitted on buy paths');
  // Signal tree START origin + portal out of animated modal.
  assert.match(ui,/chainStart/,'START origin node in signal tree');
