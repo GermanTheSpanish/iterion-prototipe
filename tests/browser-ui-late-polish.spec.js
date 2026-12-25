@@ -62,7 +62,7 @@ for(const width of [375,430])for(const endless of [false,true]){
     },endless);
     await openHelp(page);await page.locator('#overlayPrimary').click();
     await expect(page.locator('.marketStructuredOffer.marketCompactOffer')).toHaveCount(3);await expect(page.locator('.compactMarket .marketChoiceTitle')).toHaveText('CHOOSE ONE');const choiceGeometry=await page.locator('.compactMarket').evaluate(el=>{const title=el.querySelector('.marketChoiceTitle').getBoundingClientRect(),grid=el.querySelector('.marketOfferGrid').getBoundingClientRect(),topCard=el.querySelector('.marketCompactOffer').getBoundingClientRect();return{titleCenter:title.left+title.width/2,gridCenter:grid.left+grid.width/2,titleBottom:title.bottom,topCardTop:topCard.top}});expect(Math.abs(choiceGeometry.titleCenter-choiceGeometry.gridCenter)).toBeLessThan(1);expect(choiceGeometry.titleBottom).toBeLessThanOrEqual(choiceGeometry.topCardTop);
-    await expect(page.locator('.marketOfferDescription,.marketModDiagram,.marketOfferVisual,.marketOfferPayoff,.marketOfferMeta')).toHaveCount(0);
+    await expect(page.locator('.marketOfferEffect')).toHaveCount(3);await expect(page.locator('.marketOfferDiagram')).toHaveCount(3);
     await expect(page.locator('.marketOfferMark')).toHaveCount(3);
     await expect(page.locator('.marketAssignedGroup,.marketPoolGroup')).toHaveCount(0);
     await expect(page.locator('[data-market-offer="double-double"]')).toHaveAttribute('data-market-kind','tile');
@@ -193,7 +193,7 @@ test('late mobile polish keeps MONOID centred and Market uses compact Inspector-
   await page.setViewportSize({width:430,height:932});
   await page.addInitScript(()=>localStorage.setItem('monoid.firstRunBriefing.v1','seen'));
   await page.goto('http://127.0.0.1:4173/');
-  await expect.poll(()=>page.evaluate(()=>window.__MONOID_BUILD)).toBe('20261225.1');
+  await expect.poll(()=>page.evaluate(()=>window.__MONOID_BUILD)).toBe('20261225.2');
   await expect.poll(()=>page.evaluate(()=>!!window.MonoidPhaseA)).toBe(true);
   await page.locator('#titleCard').click();await page.locator('#startRun').click();
   const wordmark=await page.locator('.wordmark').boundingBox();expect(Math.abs(wordmark.x+wordmark.width/2-215)).toBeLessThan(1);expect(wordmark.width).toBeGreaterThanOrEqual(120);expect(wordmark.width).toBeLessThanOrEqual(155);expect(parseFloat(await page.locator('#menuButton').evaluate(el=>getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(19);
@@ -201,7 +201,7 @@ test('late mobile polish keeps MONOID centred and Market uses compact Inspector-
   await page.evaluate(()=>{const g=window.__monoidGame||window.__nomonGame,s=g.state(),E=window.IterionEngine;const ids=['d1-1','d2-2','d3-3','d4-4','d5-5','d6-6'];s.round=2;s.cleared=true;s.nextShopType='market';s.intermissionResolved=false;s.coins=80;s.pieces=ids.map((id,i)=>{const t=s.set.find(t=>t.id===id),p=E.pieceFrom(t,2+(i%3)*6,4+Math.floor(i/3)*8,0,i%2?1:0,i+1);p.tile={...t};return p});s.placedTileIds=ids.slice();s.doubleDoubleTileId='d3-3';s.doubleEchoTileId=null;s.zeroPortTileIds=[];s.circuitRanks={'d3-3':1};s.hand=s.hand.map(t=>s.placedTileIds.includes(t?.id)?null:t);s.reserve=s.reserve.filter(t=>!s.placedTileIds.includes(t.id));g.openIntermission();s.shopOffers=['double-double','double-echo','long-run']});
   await openHelp(page);await page.locator('#overlayPrimary').click();await expect(page.locator('#overlayTitle')).toHaveText('MARKET');
   await expect.poll(()=>page.locator('.marketStructuredOffer.marketCompactOffer').count()).toBe(3);
-  await expect(page.locator('.marketAssignments,.marketOfferDescription,.marketModDiagram,.marketOfferVisual,.marketOfferPayoff,.marketOfferMeta')).toHaveCount(0);
+  await expect(page.locator('.marketAssignments')).toHaveCount(0);await expect(page.locator('.marketOfferEffect')).toHaveCount(3);
   await expect(page.locator('.marketOfferMark')).toHaveCount(3);
   await expect(page.locator('[data-market-offer="double-double"] .marketTileModMark')).toHaveText('DD');
   await expect(page.locator('[data-market-offer="double-echo"] .marketTileModMark')).toHaveText('DE');
@@ -214,7 +214,7 @@ test('late mobile polish keeps MONOID centred and Market uses compact Inspector-
   await expect(page.locator('[data-market-offer="double-echo"] .marketOfferMark')).toHaveText('DE');
   await expect(page.locator('[data-market-offer="long-run"] .marketOfferMark')).toHaveText('CL');
   await expect(page.locator('[data-market-offer="long-run"]')).toHaveAttribute('data-market-machine','true');
-  await expect(page.locator('.shopFoot')).toContainText('TAP A MOD = DETAILS');
+  await expect(page.locator('.shopFoot')).toContainText('ONE BUY THIS MARKET');
 
   const buttonBoxes=await page.locator('.marketCompactOffer>.shopBuy').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect(),value=n.querySelector('.currencyValue')?.textContent.trim();return{text:n.textContent.trim(),value,hasCurrency:!!n.querySelector('.currencyMark'),w:r.width,h:r.height}}));
   expect(buttonBoxes.every(b=>b.w>80&&b.h>=44&&b.hasCurrency&&/^\d+$/.test(b.value||''))).toBe(true);
@@ -250,7 +250,7 @@ test('Market keeps compact cards and touch targets on 375px phones',async({page}
   expect(await page.locator('.marketOfferMark').first().evaluate(el=>getComputedStyle(el).boxShadow)).not.toBe('none');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   const actions=await page.locator('.marketCompactOffer>.shopBuy').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().height));expect(actions.every(h=>h>=44)).toBe(true);
-  await expect(page.locator('.marketOfferDescription,.marketModDiagram,.marketOfferVisual,.marketOfferPayoff,.marketOfferMeta')).toHaveCount(0);
+  await expect(page.locator('.marketOfferEffect')).toHaveCount(3);await expect(page.locator('.marketOfferDiagram')).toHaveCount(3);
   await expect(page.locator('.marketOfferMark')).toHaveCount(3);
   await expect(page.locator('[data-market-offer="double-double"] .marketTileModMark')).toBeVisible();
   await expect(page.locator('[data-market-offer="long-run"] .marketMachineModMark')).toBeVisible();

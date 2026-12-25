@@ -993,7 +993,7 @@ function createGame(E,opts={}){
     }
     removeTopologyMods(option.topologyLosses,targetTileId||tileId);let moveBonus=0;
     if(mod==='recall'){s.recallUsedStage=stageIndex();s.extraPlacements++;moveBonus=1}else if(mod==='pivot'){s.mutationUseRound=s.mutationUseRound||{};s.mutationUseRound.pivot=s.round}
-    s.undoFrame=null;
+    if(mod!=='recall')s.undoFrame=null;
     s.events.push({type:'mutation-use',mod,round:s.round+1,roundTurn:s.roundTurn,tileId,targetTileId,option:option.key,before,after,delivery,moveBonus,maxPlacements:maxPlacements(),topologyLosses:deepClone(option.topologyLosses||[]),destroyed:deepClone(destroyed)});
     const continuation=assessContinuation()||{autoRerolls:0};
     return{ok:true,mod,tileId,targetTileId,delivery,moveBonus,maxPlacements:maxPlacements(),topologyLosses:deepClone(option.topologyLosses||[]),destroyed:deepClone(destroyed),autoRerolls:continuation.autoRerolls||0}
@@ -1514,7 +1514,7 @@ function createGame(E,opts={}){
     return{ok:true,tile:cloneTile(tile),phase:info.phase,delivery:delivery.location,cost:info.price,inflation:s.inflation,shopClosedReason}
   }
 
-  function marketMods(){return M.all().filter(m=>m.market&&modAvailable(m.id))}
+  function marketMods(){return M.all().filter(m=>m.market&&!m.retired&&modAvailable(m.id))}
   function marketSignalBaseCost(){return Math.max(0,(Number(cfg.CORE_SIGNAL_PURCHASE_COST)||8)+(Math.max(0,Number(s.signalUpgrades)||0)*Math.max(0,Number(cfg.CORE_SIGNAL_PURCHASE_STEP)||3)))}
   function marketSignalPrice(){return coreGameMode(s.gameMode)?inflationCost(marketSignalBaseCost()):Infinity}
   function marketSignalUpgradeInfo(){const available=coreGameMode(s.gameMode),locked=s.marketBuys.length>=(cfg.MARKET_PURCHASE_LIMIT||1),price=marketSignalPrice(),budget=coreSignalBudgetForMode();return{available,locked,price,canBuy:available&&!locked&&s.coins>=price,current:budget.base,next:budget.base+1,upgrades:budget.purchased,coreCharge:budget.coreCharge,brokerDiscount:0}}

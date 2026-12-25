@@ -6,7 +6,7 @@ const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 assert.match(ui,/name=mod\.displayName\|\|mod\.name/,'Market UI must derive offered modifier names from the registry');assert.match(ui,/class="marketOfferName">\$\{escapeHtml\(name\)\}/,'Market UI must render that canonical name prominently');
 assert.match(ui,/data-shop-inspect="random"/,'Shop must expose the Random physical tile as an inspectable compact offer');
 assert.match(ui,/Draws one unclaimed physical domino from the next POWER set\./,'Random Shop rules must remain available in Inspector');
-assert.match(ui,/TAP A MOD = DETAILS · BUY ONE · INFLATION \+1/,'Market must keep inspection, one-purchase and inflation rules visible in compact copy');
+assert.match(ui,/ONE BUY THIS MARKET · MARKETS EVERY 3 ROUNDS · INFLATION \+1/,'Market must keep inspection, one-purchase and inflation rules visible in compact copy');
 assert.match(ui,/tileModMarks/,'Physical tile modifiers must have a visual marker renderer');
 assert.match(ui,/function magnitude\(v\)/);
 // Deliberate UI redesign: pacing/lifetime depend on activation count, not magnitude.

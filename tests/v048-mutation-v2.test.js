@@ -36,7 +36,7 @@ check('RECALL preserves physical identity and grants +1 Move once per Stage',()=
   s.recallTileId='d2-3';s.circuitRanks['d2-3']=3;s.hand[0]=null;s.undoFrame={sentinel:true};s.extraPlacements=0;
   const r=g.applyMutation('d2-3','recall');assert(r.ok);assert.equal(r.moveBonus,1);assert.equal(s.extraPlacements,1);
   assert.equal(byTile(s,'d2-3'),undefined);assert.equal(s.hand[0].id,'d2-3');assert.equal(s.hand[0].powerMultiplier,2);assert.equal(s.hand[0].upgrade,2);assert.equal(s.circuitRanks['d2-3'],3);assert.equal(s.recallTileId,'d2-3');
-  assert.equal(s.recallUsedStage,0);assert.equal(g.mutationOptions('d2-3').reason,'used');assert.equal(s.undoFrame,null);
+  assert.equal(s.recallUsedStage,0);assert.equal(g.mutationOptions('d2-3').reason,'used');assert.deepEqual(s.undoFrame,{sentinel:true},'RECALL must not clear the pending Undo');
 });
 
 check('active HINGE tile and pivot are protected from PIVOT surgery',()=>{

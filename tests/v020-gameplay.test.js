@@ -57,7 +57,7 @@ function testDoubleDoubleIsChosenAndTransfers(){
   s.pieces=doubles.map((tile,i)=>{const p=E.pieceFrom(tile,(i%3)*6,Math.floor(i/3)*6,0,0,100+i);p.tile={...tile};return p});
   s.placedTileIds=doubles.map(t=>t.id);s.shopOpen=true;s.shopType='market';s.shopOffers=['double-double'];s.marketBuys=[];s.coins=100;s.inflation=0;
   const first=game.buyDoubleDouble();
-  assert.strictEqual(first.ok,true);assert.strictEqual(first.pending,true);assert.strictEqual(first.cost,8);
+  assert.strictEqual(first.ok,true);assert.strictEqual(first.pending,true);assert.strictEqual(first.cost,5);
   assert.strictEqual(first.candidateCount,6,'six placed non-zero doubles are eligible in the fixture');
   assert.strictEqual(s.doubleDoubleTileId,null,'purchase must not randomly assign Double Double');
   assert.strictEqual(s.shopOpen,false,'tile Mod purchase closes Market before board targeting');
@@ -67,7 +67,7 @@ function testDoubleDoubleIsChosenAndTransfers(){
   s.shopOpen=true;s.shopType='market';s.shopOffers=['double-double'];s.marketBuys=[];s.intermissionResolved=false;s.nextShopType='market';
   const second=game.buyDoubleDouble();
   assert.strictEqual(second.ok,true,'Double Double may transfer in a later Market');
-  assert.strictEqual(second.cost,9,'later Market price must include global Inflation');
+  assert.strictEqual(second.cost,6,'later Market price must include global Inflation');
   assert.strictEqual(second.previousTileId,firstId);
   assert.strictEqual(second.candidateCount,5,'active placed double must be excluded from reassignment targets');
   assert(game.chooseMarketModTile('d6-6').ok);assert.strictEqual(s.doubleDoubleTileId,'d6-6');
