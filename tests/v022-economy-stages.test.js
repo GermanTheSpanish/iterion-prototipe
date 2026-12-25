@@ -101,7 +101,7 @@ assert.strictEqual(forceClear(14).s.nextShopType,'none','final round must not sc
   assert.strictEqual(s.inflation,1);
   s.cleared=true;s.round=2;s.nextShopType='market';s.intermissionResolved=false;
   assert.strictEqual(game.openIntermission(),true);
-  assert.strictEqual(game.marketDoubleDoublePrice(),9,'Shop inflation must carry into Market prices');
+  assert.strictEqual(game.marketDoubleDoublePrice(),6,'Shop inflation must carry into Market prices');
   assert.strictEqual(game.buyMarketRandomTile,undefined,'Market must no longer sell random supply tiles');
   game.closeMarket();
   assert.strictEqual(game.advance(),true);

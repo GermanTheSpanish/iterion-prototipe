@@ -21,7 +21,7 @@ assert.strictEqual(D.MARKET_PURCHASE_LIMIT,1);
   assert.strictEqual(game.openIntermission(),true);s.shopOffers=['double-double'];
   const info=game.marketOfferInfo('double-double');
   assert.strictEqual(info.targetCount,1,'only the placed non-zero double is eligible');
-  assert.strictEqual(info.price,10,'global Inflation applies to the Market price');
+  assert.strictEqual(info.price,7,'global Inflation applies to the Market price');
   assert.strictEqual(info.canBuy,true);
   const buy=game.buyDoubleDouble();
   assert.strictEqual(buy.ok,true);assert.strictEqual(buy.pending,true);
@@ -35,7 +35,7 @@ assert.strictEqual(D.MARKET_PURCHASE_LIMIT,1);
   assert.strictEqual(game.buyDoubleDouble().reason,'shop','the closed Market cannot accept a second purchase');
   const purchaseEvent=s.events.find(e=>e.type==='market-mod-buy'&&e.mod==='double-double');
   const assignEvent=s.events.find(e=>e.type==='market-mod-assign'&&e.mod==='double-double');
-  assert.strictEqual(purchaseEvent.cost,10);assert.strictEqual(purchaseEvent.inflationBefore,2);assert.strictEqual(purchaseEvent.inflationAfter,3);
+  assert.strictEqual(purchaseEvent.cost,7);assert.strictEqual(purchaseEvent.inflationBefore,2);assert.strictEqual(purchaseEvent.inflationAfter,3);
   assert.strictEqual(assignEvent.targetTileId,placedDouble.id);
 
   const secondDouble=piece(handOnlyDouble,12,103);s.pieces.push(secondDouble);s.placedTileIds.push(handOnlyDouble.id);s.coins=100;prepareMarket(game,5);

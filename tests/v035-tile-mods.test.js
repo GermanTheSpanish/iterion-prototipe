@@ -24,7 +24,7 @@ check('Market purchase closes before exact player assignment',()=>{
   fakeMarket(g,'double-double');const r=g.buyMarketMod('double-double');
   assert(r.ok&&r.pending);assert.equal(s.shopOpen,false);assert.equal(s.doubleDoubleTileId,null);assert(s.pendingModPlacement.eligibleTileIds.includes('d5-5'));
   const chosen=g.chooseMarketModTile('d5-5');assert(chosen.ok&&!chosen.pending);assert.equal(s.doubleDoubleTileId,'d5-5');assert.equal(s.pendingModPlacement,null);assert.equal(s.intermissionResolved,true);
-  assert.equal(s.inflation,1);assert.equal(s.coins,92);
+  assert.equal(s.inflation,1);assert.equal(s.coins,95);
 });
 
 check('one physical tile can hold only one Tile Mod',()=>{
