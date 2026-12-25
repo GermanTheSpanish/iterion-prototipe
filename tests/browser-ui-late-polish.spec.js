@@ -62,7 +62,7 @@ for(const width of [375,430])for(const endless of [false,true]){
     },endless);
     await openHelp(page);await page.locator('#overlayPrimary').click();
     await expect(page.locator('.marketStructuredOffer.marketCompactOffer')).toHaveCount(3);await expect(page.locator('.compactMarket .marketChoiceTitle')).toHaveText('CHOOSE ONE');const choiceGeometry=await page.locator('.compactMarket').evaluate(el=>{const title=el.querySelector('.marketChoiceTitle').getBoundingClientRect(),grid=el.querySelector('.marketOfferGrid').getBoundingClientRect(),topCard=el.querySelector('.marketCompactOffer').getBoundingClientRect();return{titleCenter:title.left+title.width/2,gridCenter:grid.left+grid.width/2,titleBottom:title.bottom,topCardTop:topCard.top}});expect(Math.abs(choiceGeometry.titleCenter-choiceGeometry.gridCenter)).toBeLessThan(1);expect(choiceGeometry.titleBottom).toBeLessThanOrEqual(choiceGeometry.topCardTop);
-    await expect(page.locator('.marketOfferEffect,.marketModDiagram,.marketOfferVisual,.marketOfferPayoff,.marketOfferMeta')).toHaveCount(0);
+    await expect(page.locator('.marketOfferEffect')).toHaveCount(3);await expect(page.locator('.marketOfferDiagram')).toHaveCount(3);
     await expect(page.locator('.marketOfferMark')).toHaveCount(3);
     await expect(page.locator('.marketAssignedGroup,.marketPoolGroup')).toHaveCount(0);
     await expect(page.locator('[data-market-offer="double-double"]')).toHaveAttribute('data-market-kind','tile');
@@ -250,7 +250,7 @@ test('Market keeps compact cards and touch targets on 375px phones',async({page}
   expect(await page.locator('.marketOfferMark').first().evaluate(el=>getComputedStyle(el).boxShadow)).not.toBe('none');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   const actions=await page.locator('.marketCompactOffer>.shopBuy').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().height));expect(actions.every(h=>h>=44)).toBe(true);
-  await expect(page.locator('.marketOfferEffect,.marketModDiagram,.marketOfferVisual,.marketOfferPayoff,.marketOfferMeta')).toHaveCount(0);
+  await expect(page.locator('.marketOfferEffect')).toHaveCount(3);await expect(page.locator('.marketOfferDiagram')).toHaveCount(3);
   await expect(page.locator('.marketOfferMark')).toHaveCount(3);
   await expect(page.locator('[data-market-offer="double-double"] .marketTileModMark')).toBeVisible();
   await expect(page.locator('[data-market-offer="long-run"] .marketMachineModMark')).toBeVisible();
