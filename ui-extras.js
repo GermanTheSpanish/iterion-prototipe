@@ -109,7 +109,7 @@
     const ux=root.__monoidUx||{};
     const basicsDone=ux.tutorialKind==='basics'&&overlay?.classList.contains('show')&&overlayTitle?.textContent.trim()==='TILE SHOP'&&overlayPrimary?.textContent.trim()==='FINISH';
     let next=$('nextModifiersFromBasics');
-    if(basicsDone&&!next){next=doc.createElement('button');next.id='nextModifiersFromBasics';next.className='secondary';next.textContent='NEXT · MODIFIERS';overlayPrimary.parentElement?.insertBefore(next,overlayPrimary.nextSibling);next.addEventListener('click',()=>waitForSelectionThen(()=>modifiers?.click()))}
+    if(basicsDone&&!next){next=doc.createElement('button');next.id='nextModifiersFromBasics';next.className='primary';next.textContent='NEXT · MODIFIERS';overlayPrimary.classList.remove('primary');overlayPrimary.parentElement?.insertBefore(next,overlayPrimary);next.addEventListener('click',()=>waitForSelectionThen(()=>modifiers?.click()))}
     if(!basicsDone&&next)next.remove();
 
     if(coach){const kicker=coach.querySelector('.boardCoachKicker');if(kicker?.textContent.startsWith('SYSTEMS ·'))kicker.textContent=kicker.textContent.replace(/^SYSTEMS/,'GAME MECHANICS')}

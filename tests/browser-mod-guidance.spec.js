@@ -24,7 +24,7 @@ test('MODIFIERS tutorial fires each Mod through real placements and ends in the 
   await expect(page.locator('#monoidBoardCoach')).toContainText('[3|4]');
   await page.locator('[data-ux-action="modifiers-next"]').click();
   await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.modifiersPhase)).toBe('purpose');
-  await expect(page.locator('#monoidBoardCoach')).toContainText('You buy Mods in the Market, between rounds');
+  await expect(page.locator('#monoidBoardCoach')).toContainText('You buy Mods in the Market, between stages');
   await expect(page.locator('#monoidBoardCoach')).toContainText('Some are lost if you break their shape');
   await page.locator('[data-ux-action="modifiers-next"]').click();
   await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.modifiersPhase)).toBe('corner');
@@ -48,6 +48,9 @@ test('MODIFIERS tutorial fires each Mod through real placements and ends in the 
   await page.locator('[data-ux-action="modifiers-next"]').click();
   await expect(page.locator('#overlayTitle')).toHaveText('MARKET');
   await expect(page.locator('.marketOffer')).toHaveCount(3);
+  await expect(page.locator('.marketOffer').first()).toHaveAttribute('data-market-offer','corner');
+  await expect(page.locator('.marketOffer .modDiagramScene')).toHaveCount(3);
+  await expect(page.locator('.marketOfferExample')).toHaveCount(0);
   await page.locator('#overlayPrimary').click();
   await expect(page.locator('#monoidBoardCoach h2')).toHaveText('READ THE MARKET CARD');
   await expect(page.locator('#monoidBoardCoach')).toContainText('20 Mods and 3 consumables');

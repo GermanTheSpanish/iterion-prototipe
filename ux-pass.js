@@ -105,7 +105,7 @@
   function syncTutorialHandLocks(){
     const active=gameFlow().screen==='tutorial';document.querySelectorAll('#hand .tile').forEach((button,index)=>{const locked=active&&index!==0;button.classList.toggle('tutorialLocked',locked);if(locked){if(!button.disabled)button.disabled=true;if(button.getAttribute('aria-disabled')!=='true')button.setAttribute('aria-disabled','true');if(!button.getAttribute('aria-label')?.includes('Tutorial: use the highlighted tile.'))button.setAttribute('aria-label',(button.getAttribute('aria-label')||'Domino')+' Tutorial: use the highlighted tile.')}})
   }
-  function positionTutorialCoach(game){const E=root.IterionEngine,tile=game?.state?.().hand?.[0],candidate=game?.candidatesForIndex?.(0)?.[0];if(!tile||!candidate)return;const p=E.pieceFrom(tile,candidate.x,candidate.y,0,candidate.rr,-1),centreY=(p.rect.miny+p.rect.maxy)/2;coach.classList.toggle('coachBottom',centreY<E.H*.56)}
+  function positionTutorialCoach(game){const E=root.IterionEngine,s=game?.state?.();if(!s)return;const rects=(s.pieces||[]).map(p=>p.rect).filter(Boolean),tile=s.hand?.[0],candidate=game?.candidatesForIndex?.(0)?.[0];if(tile&&candidate)rects.push(E.pieceFrom(tile,candidate.x,candidate.y,0,candidate.rr,-1).rect);if(!rects.length){coach.classList.add('coachBottom');return}const top=Math.min(...rects.map(r=>r.miny)),bottom=Math.max(...rects.map(r=>r.maxy)),centreY=(top+bottom)/2;coach.classList.toggle('coachBottom',centreY<E.H*.5)}
   function renderSystemsCoach(){
     const game=currentGame(),s=game?.state?.();if(!game||!s)return;
     if(ux.systemsPhase==='circuit'){
@@ -121,8 +121,8 @@
   }
 
   const MODIFIER_COACH={
-    reverse:{n:1,preload:2,title:'LETTERS ON THE BACK',before:'The letters are on the back of the tile.\nTap the black tile to flip it and see the numbers.',after:'[3|4]. Tap it again and it flips back.\nThe Mod lives on this tile.',next:'NEXT · CORNER'},
-    purpose:{n:2,preload:2,title:'WHAT MODS DO',before:'',after:'You buy Mods in the Market, between rounds.\nA Mod lives on one tile of your machine and changes what the signal does as it passes through.\nSome are lost if you break their shape.',next:'NEXT · CORNER'},
+    reverse:{n:1,preload:2,title:'LETTERS ON THE BACK',before:'The letters are on the back of the tile.\nTap the black tile to flip it and see the numbers.',after:'[3|4]. Tap it again and it flips back.\nThe Mod lives on this tile.',next:'NEXT · WHAT MODS DO'},
+    purpose:{n:2,preload:2,title:'WHAT MODS DO',before:'',after:'You buy Mods in the Market, between stages — every 3 rounds.\nA Mod lives on one tile of your machine and changes what the signal does as it passes through.\nSome are lost if you break their shape.',next:'NEXT · CORNER'},
     corner:{n:3,preload:2,title:'CORNER COUNTS ×3',before:'CORNER lives on the [3|4].\nPlace the [4|4] to close the right angle.',after:'Its ×3 counted ×9.\nBreak the corner and the Mod is lost.',next:'NEXT · ZERO PORT'},
     'zero-port':{n:4,preload:3,title:'ZERO PORT TELEPORTS',before:'Two zeros are linked by ZERO PORT.\nFeed the right one: place the [5|6].',after:'No rebound.\nThe signal left through the other zero.',next:'NEXT · LONG CHAIN'},
     'long-run':{n:5,preload:10,title:'LONG CHAIN PAYS EVERY LINE',before:'LONG CHAIN is active. Three tiles are split by a coloured line: the colour is the level.\nPlace the last tile: send the signal through all of them.',after:'Ten tiles activated. Every coloured line paid: +3c, not just the highest.',next:'NEXT · MARKET'}
@@ -140,7 +140,7 @@
     highlight(ux.modifiersPhase==='reverse'?document.querySelector('#board .piece.modTile, #board .piece.modFaceRevealed'):document.querySelector('#hand .tile:not(.tutorialLocked)')||document.querySelector('#hand .tile'));
     if(done)showCoach('tutorial',`modifiers-${ux.modifiersPhase}-done`,`MODIFIERS · ${copy.n}/6`,copy.title,copy.after,`<button class="primary" data-ux-action="modifiers-next">${copy.next}</button><button data-ux-action="leave">LEAVE</button>`);
     else showCoach('tutorial',`modifiers-${ux.modifiersPhase}`,`MODIFIERS · ${copy.n}/6`,copy.title,copy.before,'<button data-ux-action="leave">LEAVE</button>');
-    coach.classList.add('coachBottom')
+    positionTutorialCoach(game)
   }
   function renderTutorialCoach(){
     const flow=gameFlow();if(flow.screen!=='tutorial'){if(ux.mode==='tutorial')hideCoach();return}if(ux.mode==='tour')return;
@@ -215,7 +215,7 @@
     if(action==='systems-next'){ux.systemsPhase='power';renderTutorialCoach();return}
     if(action==='systems-finish'){leaveTutorial?.click();return}
     if(action==='systems-retry'){startSystemsTutorial(e);return}
-    if(action==='modifiers-next'){if(ux.modifiersPhase==='long-run'){ux.modifiersPhase='market';const mg=currentGame(),ms=mg?.state?.();if(ms){ms.cleared=true;ms.nextShopType='market';ms.intermissionResolved=false}mg?.openIntermission?.();root.dispatchEvent(new CustomEvent('monoid:tutorial-render'));coach.hidden=true;return}const order=['reverse','purpose','corner','zero-port','long-run'],next=order[order.indexOf(ux.modifiersPhase)+1];if(next){ux.modifiersPhase=next;tutorialController.prepareModifiersPhase(currentGame(),next);root.dispatchEvent(new CustomEvent('monoid:tutorial-render'));renderTutorialCoach()}return}
+    if(action==='modifiers-next'){if(ux.modifiersPhase==='long-run'){ux.modifiersPhase='market';const mg=currentGame(),ms=mg?.state?.();if(ms){ms.cleared=true;ms.nextShopType='market';ms.intermissionResolved=false}mg?.openIntermission?.();if(ms&&ms.shopOpen&&ms.shopType==='market')ms.shopOffers=['corner','mint','overload'];root.dispatchEvent(new CustomEvent('monoid:tutorial-render'));coach.hidden=true;return}const order=['reverse','purpose','corner','zero-port','long-run'],next=order[order.indexOf(ux.modifiersPhase)+1];if(next){ux.modifiersPhase=next;tutorialController.prepareModifiersPhase(currentGame(),next);root.dispatchEvent(new CustomEvent('monoid:tutorial-render'));renderTutorialCoach()}return}
     if(action==='modifiers-finish'){leaveTutorial?.click();return}
     if(action==='modifiers-retry'){startModifiersTutorial(e);return}
     if(ux.mode==='tour')advanceTour()
