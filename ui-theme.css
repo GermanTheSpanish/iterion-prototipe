@@ -729,3 +729,68 @@ body.endlessPalette .currencyMark,body.infinitePalette .currencyMark{color:curre
 .chainMore summary{cursor:pointer;font-size:11px;letter-spacing:.2em;color:var(--muted,#777);padding:6px}
 
 .marketOfferVerb{font-size:10px;letter-spacing:.14em;opacity:.65}.marketOfferEffect{font-size:12.5px;line-height:1.35;margin:4px 0}.marketOfferExample{font-size:11.5px;line-height:1.35;margin:2px 0;opacity:.8}.marketOfferState,.marketOfferWarning{font-size:11px;line-height:1.35;margin:2px 0}.marketOfferWarning{opacity:.75}.marketOfferDiagram .modDiagram{margin:4px 0}
+
+/* Market v2: three complete cards, no scroll, animated legal diagrams. */
+body.monoidCommerceActive .commerceModal .marketOfferGrid{grid-template-columns:1fr!important;gap:6px!important}
+body.monoidCommerceActive .commerceModal .marketOffer{border:1px solid var(--line)!important;border-radius:10px!important;padding:7px 10px 6px!important;background:var(--paper)!important}
+.marketOfferHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.marketOfferHead .marketOfferIdentity{appearance:none;border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.marketOfferName{font-size:15px;letter-spacing:.04em}
+.marketOfferHead .shopBuy{width:auto!important;min-width:86px;min-height:34px!important;margin:0!important;background:var(--ink);color:var(--paper);border-radius:7px!important}
+.marketOfferHead .shopBuy:disabled{opacity:.45}
+.marketOfferDiagram{display:grid;place-items:center;margin:1px 0 0}
+.marketOfferEffect{font-size:12.5px!important;line-height:1.25!important;margin:1px 0 0!important;-webkit-line-clamp:2}
+.marketOfferMeta{display:flex;justify-content:space-between;gap:10px;font-size:10.5px;line-height:1.25;margin-top:2px}
+.marketOfferState{opacity:.65}.marketOfferWarning{color:#a85b12;text-align:right}
+.modDiagramScene svg{display:block;width:min(340px,100%);height:72px}
+.modDiagramScene.compact svg{height:70px}
+.dgTile rect{fill:#fbfaf6;stroke:#222;stroke-width:1.1}
+.dgTile.dgMod rect{fill:#171717;stroke:#171717}
+.dgSplit{stroke:#222;stroke-width:.8}
+.dgMod .dgSplit{stroke:#f7f5ee;opacity:.55}
+.dgPip{fill:#222}
+.dgCode{fill:#f7f5ee;font:800 8px/1 ui-monospace,Menlo,monospace;text-anchor:middle;dominant-baseline:middle}
+.dgLine{stroke-width:2.4}
+.dgRoute{fill:none;stroke:#d98a1f;stroke-width:1.6;opacity:.55;stroke-linecap:round;stroke-linejoin:round}
+.dgPortal{fill:none;stroke:#d98a1f;stroke-width:1.6;stroke-dasharray:3 3;opacity:.8}
+.dgPulse{fill:#e8930c;stroke:#fff8ec;stroke-width:.8}
+.dgBadge{fill:currentColor;font:750 7.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-anchor:middle;opacity:.8}
+.dgGhost{opacity:.22}
+.dgGrow{animation:dgGrow 3.2s ease-in-out infinite}
+@keyframes dgGrow{0%,35%{opacity:.18}55%,85%{opacity:1}100%{opacity:.18}}
+.dgPay,.dgPay2,.dgPay3{fill:#a85b12;opacity:0;animation:dgPay 3.2s ease-in-out infinite}
+.dgPay2{animation-delay:.7s}.dgPay3{animation-delay:1.6s}
+@keyframes dgPay{0%,30%{opacity:0}45%,85%{opacity:1}100%{opacity:0}}
+@media(max-height:700px){.modDiagramScene.compact svg{height:54px}.marketOfferEffect{font-size:11.5px!important}}
+@media(prefers-reduced-motion:reduce){.dgGrow,.dgPay,.dgPay2,.dgPay3{animation:none!important;opacity:1!important}.dgPulse{display:none}}
+
+.compactMarket .shopHero{padding:2px 0 4px!important}.compactMarket .shopFoot{margin-top:2px!important}
+.modDiagramScene,.modDiagramScene.compact{height:auto!important;margin:0!important;border:0!important;overflow:visible!important}
+.modDiagramScene.compact svg{height:57px}
+.compactMarket .shopHero strong{font-size:20px!important}
+.marketOfferHead .shopBuy{min-height:38px!important}
+body.monoidCommerceActive .commerceModal .marketOffer{padding:5px 10px 5px!important}
+.commerceModal .compactMarket .marketOffer.marketCompactOffer{display:grid!important;grid-template-columns:46% 54%;grid-template-areas:"head head" "diagram effect" "diagram meta";column-gap:10px;align-items:center}
+.marketOfferHead{grid-area:head}.marketOfferDiagram{grid-area:diagram}.marketOfferEffect{grid-area:effect;align-self:end}.marketOfferMeta{grid-area:meta;align-self:start;flex-direction:column;gap:1px}
+.modDiagramScene.compact svg{height:74px;width:100%}
+@media(max-height:700px){
+ .compactMarket .shopHero .shopInflation{display:none}
+ .compactMarket .shopHero{padding:0!important}
+ .modDiagramScene.compact svg{height:46px}
+ .marketOfferEffect{font-size:11px!important;line-height:1.2!important}
+ .marketOfferMeta{font-size:9.5px}
+ .marketOfferHead .shopBuy{min-height:32px!important}
+ body.monoidCommerceActive .commerceModal .marketOffer,.commerceModal .compactMarket .marketOffer.marketCompactOffer{padding:4px 8px!important}
+}
+@media(max-height:700px){
+ .commerceModal .compactMarket .marketChoiceTitle{display:none!important}
+ .compactMarket .shopFoot{display:none!important}
+ .commerceModal h2{font-size:15px!important;margin-bottom:2px!important}
+ .compactMarket .shopHero strong{font-size:16px!important}
+ .modDiagramScene.compact svg{height:40px}
+ .marketOfferName{font-size:13px!important}
+}
+@media(max-height:700px){.commerceModal .compactMarket .marketOfferGrid{gap:4px!important}.modDiagramScene.compact svg{height:36px}}
+@media(max-height:700px){.commerceModal .marketOfferGrid{gap:3px!important}.compactMarket .shopHero .label{display:none}}
+.boardCoachLayer.tutorial .boardCoachActions{pointer-events:none}
+.boardCoachLayer.tutorial .boardCoachActions button{pointer-events:auto}

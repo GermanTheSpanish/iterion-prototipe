@@ -1,0 +1,35 @@
+const assert=require('assert'),fs=require('fs'),path=require('path');
+const MG=require('../mod-guidance.js');
+const root=path.join(__dirname,'..');
+const read=f=>fs.readFileSync(path.join(root,f),'utf8');
+// Every mod has an animated legal-layout diagram; no visible "star" language.
+for(const g of MG.all()){
+  const html=MG.diagramHtml(g.id,true);
+  assert(html.includes('modDiagramScene'),g.id+' diagram scene');
+  assert(html.includes('dgPulse')&&html.includes('animateMotion'),g.id+' animated signal');
+  assert(html.includes('dgTile'),g.id+' real domino proportions');
+  assert(!/\bstars?\b/i.test(html+g.market+g.cardNote),g.id+' must not say star');
+}
+assert(MG.diagramHtml('corner',true).includes('M19 24 H64.5 V56'),'corner signal turns 90 degrees');
+assert(MG.diagramHtml('long-run',true).includes('dgLine'),'collector shows coloured lines');
+assert(MG.diagramHtml('zero-port',true).includes('dgPortal'),'zero port teleports');
+// Market card: name, diagram, one effect line, state, note, price. No example/verb redundancy.
+const ui=read('ui.js');
+assert(!ui.includes('marketOfferExample'),'card must not repeat an example');
+assert(!ui.includes('marketOfferVerb'),'card must not repeat a verb');
+assert(!ui.includes('classicMarketPyramid'),'no pyramid: three full cards, no scroll');
+assert(ui.includes("guide?.market||mod.shortDescription"),'one effect line from guidance');
+assert(ui.includes('marketOfferMeta'),'state + loss/prereq meta line');
+// Tutorial fixes.
+const ux=read('ux-pass.js');
+assert(ux.includes('between stages — every 3 rounds'),'truthful Market cadence');
+assert(ux.includes("next:'NEXT · WHAT MODS DO'"),'reverse NEXT label matches destination');
+assert(ux.includes("ms.shopOffers=['corner','mint','overload']"),'first tutorial Market offers easy mods, never BROKER');
+assert(ux.includes('positionTutorialCoach(game)'),'coach placed away from machine');
+assert(ui.includes("targetEl.textContent=tutorial?'—':view.target"),'neutral TARGET in tutorial');
+assert(read('ui-extras.js').includes("next.className='primary'"),'NEXT MODIFIERS is primary after BASICS');
+// No visible star text in runtime surfaces.
+for(const f of ['ui.js','ux-pass.js','mods.js','mod-guidance.js','help.js','index.html']){
+  assert(!/\bstars?\b/i.test(read(f).replace(/starAssist|data-star-assist|starCoins/g,'')),f+' visible star text');
+}
+console.log('market-diagrams ok');

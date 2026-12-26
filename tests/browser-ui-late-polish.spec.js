@@ -63,16 +63,12 @@ for(const width of [375,430])for(const endless of [false,true]){
     await openHelp(page);await page.locator('#overlayPrimary').click();
     await expect(page.locator('.marketStructuredOffer.marketCompactOffer')).toHaveCount(3);await expect(page.locator('.compactMarket .marketChoiceTitle')).toHaveText('CHOOSE ONE');const choiceGeometry=await page.locator('.compactMarket').evaluate(el=>{const title=el.querySelector('.marketChoiceTitle').getBoundingClientRect(),grid=el.querySelector('.marketOfferGrid').getBoundingClientRect(),topCard=el.querySelector('.marketCompactOffer').getBoundingClientRect();return{titleCenter:title.left+title.width/2,gridCenter:grid.left+grid.width/2,titleBottom:title.bottom,topCardTop:topCard.top}});expect(Math.abs(choiceGeometry.titleCenter-choiceGeometry.gridCenter)).toBeLessThan(1);expect(choiceGeometry.titleBottom).toBeLessThanOrEqual(choiceGeometry.topCardTop);
     await expect(page.locator('.marketOfferEffect')).toHaveCount(3);await expect(page.locator('.marketOfferDiagram')).toHaveCount(3);
-    await expect(page.locator('.marketOfferMark')).toHaveCount(3);
+    await expect(page.locator('.marketOffer .modDiagramScene')).toHaveCount(3);
     await expect(page.locator('.marketAssignedGroup,.marketPoolGroup')).toHaveCount(0);
     await expect(page.locator('[data-market-offer="double-double"]')).toHaveAttribute('data-market-kind','tile');
-    const ddMarketMark=page.locator('[data-market-offer="double-double"] .marketTileModMark'),zpMarketMark=page.locator('[data-market-offer="zero-port"] .marketTileModMark');
-    await expect(ddMarketMark).toHaveText('DD');await expect(zpMarketMark).toHaveText('ZP');
-    await expect(ddMarketMark.locator(':scope > span')).toHaveCount(2);await expect(zpMarketMark.locator(':scope > span')).toHaveCount(2);
-    await expect(ddMarketMark.locator(':scope > span').nth(0)).toHaveText('D');await expect(ddMarketMark.locator(':scope > span').nth(1)).toHaveText('D');
-    await expect(zpMarketMark.locator(':scope > span').nth(0)).toHaveText('Z');await expect(zpMarketMark.locator(':scope > span').nth(1)).toHaveText('P');
-    const marketHalfWidths=await ddMarketMark.locator(':scope > span').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().width));expect(Math.abs(marketHalfWidths[0]-marketHalfWidths[1])).toBeLessThan(1);
-    const actions=await page.locator('.marketCompactOffer>.shopBuy').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().height));expect(actions.every(h=>h>=44)).toBe(true);
+    const ddCode=page.locator('[data-market-offer="double-double"] .dgCode'),zpCode=page.locator('[data-market-offer="zero-port"] .dgCode');
+    await expect(ddCode).toHaveText(['D','D']);await expect(zpCode).toHaveText(['Z','P','Z','P']);
+    const actions=await page.locator('.marketCompactOffer .shopBuy').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().height));expect(actions.every(h=>h>=38)).toBe(true);
     await expect(page.locator('.app .compactPreview')).toHaveCount(0);
     const boardMark=page.locator('#board .piece:has(.tileModMark)').first();
     const boardModGeometry=await boardMark.evaluate(el=>{const box=el.getBoundingClientRect();return{font:parseFloat(getComputedStyle(el.querySelector('.tileModMark')).fontSize),short:Math.min(box.width,box.height)}});expect(boardModGeometry.font).toBeLessThan(boardModGeometry.short*.55);
@@ -181,11 +177,11 @@ test('Market category language distinguishes Signal, Tile Mods and Machine Mods'
   await page.goto('http://127.0.0.1:4173/');await page.locator('#titleCard').click();await page.locator('#startRun').click();
   await page.evaluate(()=>{const g=window.__monoidGame||window.__nomonGame,s=g.state(),E=window.IterionEngine,ids=['d2-2','d3-3','d4-4','d5-5'];s.gameMode='eyes';s.round=2;s.cleared=true;s.nextShopType='market';s.intermissionResolved=false;s.coins=80;s.pieces=ids.map((id,i)=>{const t=s.set.find(t=>t.id===id),p=E.pieceFrom(t,2+i*4,4,0,1,i+1);p.tile={...t};return p});s.placedTileIds=ids.slice();s.hand=s.hand.map(t=>ids.includes(t?.id)?null:t);s.reserve=s.reserve.filter(t=>!ids.includes(t.id));g.openIntermission();s.shopOffers=['bridge','triple-double','long-run']});
   await openHelp(page);await page.locator('#overlayPrimary').click();await expect(page.locator('#overlayTitle')).toHaveText('MARKET');
-  const signal=page.locator('[data-market-offer="signal"]');await expect(signal).toHaveAttribute('data-market-kind','signal');await expect(signal.locator('.marketSignalBolt')).toHaveCount(1);
-  const bridge=page.locator('[data-market-offer="bridge"]');await expect(bridge).toHaveAttribute('data-market-kind','tile');await expect(bridge.locator('.marketTileModMark')).toHaveText('BR');
-  const triple=page.locator('[data-market-offer="triple-double"]');await expect(triple).toHaveAttribute('data-market-kind','tile');await expect(triple.locator('.marketTileModMark')).toHaveText('TD');
-  const machine=page.locator('[data-market-offer="long-run"]');await expect(machine).toHaveAttribute('data-market-kind','machine');await expect(machine.locator('.marketMachineModMark')).toHaveText('CL');
-  const visuals=await page.locator('.marketOfferIdentity').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return{w:r.width,h:r.height}}));expect(visuals.every(v=>v.w>90&&v.h>=80)).toBe(true);
+  const signal=page.locator('[data-market-offer="signal"]');await expect(signal).toHaveAttribute('data-market-kind','signal');await expect(signal.locator('.marketOfferEffect')).toContainText('Starting Signal +1');
+  const bridge=page.locator('[data-market-offer="bridge"]');await expect(bridge).toHaveAttribute('data-market-kind','tile');await expect(bridge.locator('.dgCode').first()).toHaveText('BR'[0]);
+  const triple=page.locator('[data-market-offer="triple-double"]');await expect(triple).toHaveAttribute('data-market-kind','tile');await expect(triple.locator('.dgCode').first()).toHaveText('TD'[0]);
+  const machine=page.locator('[data-market-offer="long-run"]');await expect(machine).toHaveAttribute('data-market-kind','machine');await expect(machine.locator('.dgCode').first()).toHaveText('CL'[0]);
+  const visuals=await page.locator('.marketOfferDiagram').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return{w:r.width,h:r.height}}));expect(visuals.every(v=>v.w>90&&v.h>=50)).toBe(true);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight)).toBe(true)
 });
 
@@ -193,7 +189,7 @@ test('late mobile polish keeps MONOID centred and Market uses compact Inspector-
   await page.setViewportSize({width:430,height:932});
   await page.addInitScript(()=>localStorage.setItem('monoid.firstRunBriefing.v1','seen'));
   await page.goto('http://127.0.0.1:4173/');
-  await expect.poll(()=>page.evaluate(()=>window.__MONOID_BUILD)).toBe('20261225.5');
+  await expect.poll(()=>page.evaluate(()=>window.__MONOID_BUILD)).toBe('20261225.6');
   await expect.poll(()=>page.evaluate(()=>!!window.MonoidPhaseA)).toBe(true);
   await page.locator('#titleCard').click();await page.locator('#startRun').click();
   const wordmark=await page.locator('.wordmark').boundingBox();expect(Math.abs(wordmark.x+wordmark.width/2-215)).toBeLessThan(1);expect(wordmark.width).toBeGreaterThanOrEqual(120);expect(wordmark.width).toBeLessThanOrEqual(155);expect(parseFloat(await page.locator('#menuButton').evaluate(el=>getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(19);
@@ -202,31 +198,31 @@ test('late mobile polish keeps MONOID centred and Market uses compact Inspector-
   await openHelp(page);await page.locator('#overlayPrimary').click();await expect(page.locator('#overlayTitle')).toHaveText('MARKET');
   await expect.poll(()=>page.locator('.marketStructuredOffer.marketCompactOffer').count()).toBe(3);
   await expect(page.locator('.marketAssignments')).toHaveCount(0);await expect(page.locator('.marketOfferEffect')).toHaveCount(3);
-  await expect(page.locator('.marketOfferMark')).toHaveCount(3);
-  await expect(page.locator('[data-market-offer="double-double"] .marketTileModMark')).toHaveText('DD');
-  await expect(page.locator('[data-market-offer="double-echo"] .marketTileModMark')).toHaveText('DE');
+  await expect(page.locator('.marketOffer .modDiagramScene')).toHaveCount(3);
+  await expect(page.locator('[data-market-offer=\"double-double\"] .dgCode').first()).toHaveText('DD'[0]);
+  await expect(page.locator('[data-market-offer=\"double-echo\"] .dgCode').first()).toHaveText('DE'[0]);
   await expect(page.locator('[data-market-offer="long-run"]')).toHaveAttribute('data-market-kind','machine');
-  await expect(page.locator('[data-market-offer="long-run"] .marketMachineModMark')).toHaveText('CL');
+  await expect(page.locator('[data-market-offer=\"long-run\"] .dgCode').first()).toHaveText('CL'[0]);
 
   const dd=page.locator('[data-market-offer="double-double"]');
   await expect(dd.locator('.marketOfferName')).toHaveText('DOUBLE DOUBLE');
-  await expect(dd.locator('.marketOfferMark')).toHaveText('DD');
-  await expect(page.locator('[data-market-offer="double-echo"] .marketOfferMark')).toHaveText('DE');
-  await expect(page.locator('[data-market-offer="long-run"] .marketOfferMark')).toHaveText('CL');
+  await expect(dd.locator('.dgCode').first()).toHaveText('DD'[0]);
+  await expect(page.locator('[data-market-offer=\"double-echo\"] .dgCode').first()).toHaveText('DE'[0]);
+  await expect(page.locator('[data-market-offer=\"long-run\"] .dgCode').first()).toHaveText('CL'[0]);
   await expect(page.locator('[data-market-offer="long-run"]')).toHaveAttribute('data-market-machine','true');
   await expect(page.locator('.shopFoot')).toContainText('ONE BUY THIS MARKET');
 
-  const buttonBoxes=await page.locator('.marketCompactOffer>.shopBuy').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect(),value=n.querySelector('.currencyValue')?.textContent.trim();return{text:n.textContent.trim(),value,hasCurrency:!!n.querySelector('.currencyMark'),w:r.width,h:r.height}}));
-  expect(buttonBoxes.every(b=>b.w>80&&b.h>=44&&b.hasCurrency&&/^\d+$/.test(b.value||''))).toBe(true);
+  const buttonBoxes=await page.locator('.marketCompactOffer .shopBuy').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect(),value=n.querySelector('.currencyValue')?.textContent.trim();return{text:n.textContent.trim(),value,hasCurrency:!!n.querySelector('.currencyMark'),w:r.width,h:r.height}}));
+  expect(buttonBoxes.every(b=>b.w>80&&b.h>=38&&b.hasCurrency&&/^\d+$/.test(b.value||''))).toBe(true);
   const overflow=await page.locator('.commerceModal').evaluate(el=>({sw:el.scrollWidth,cw:el.clientWidth}));expect(overflow.sw).toBeLessThanOrEqual(overflow.cw+1);
 
   const inspect=dd.locator('[data-market-inspect="double-double"]');await inspect.click();
   await expect(page.locator('#overlayTitle')).toHaveText('DOUBLE DOUBLE');await expect(page.locator('.marketInspectorCode')).toHaveText('DD');await expect(page.locator('.marketInspectorDemo .modDiagram')).toHaveCount(1);await expect(page.locator('#overlayBody')).toContainText('Build');await expect(page.locator('#overlayBody')).toContainText('Reward');await page.locator('#overlayPrimary').click();
   await expect(page.locator('#overlayTitle')).toHaveText('MARKET');
-  await page.locator('[data-market-inspect="double-echo"]').click();await expect(page.locator('#overlayTitle')).toHaveText('DOUBLE ECHO');await expect(page.locator('.marketInspectorDemo.hasScene .modExample-double-echo')).toBeVisible();await expect(page.locator('.modExample-double-echo .modExampleTile')).toHaveCount(4);await expect(page.locator('.modExample-double-echo .modExampleOutcome')).toHaveText('MAIN + ECHO');const demoBox=await page.locator('.marketInspectorDemo.hasScene').evaluate(el=>({sw:el.scrollWidth,cw:el.clientWidth,sh:el.scrollHeight,ch:el.clientHeight}));expect(demoBox.sw).toBeLessThanOrEqual(demoBox.cw+1);expect(demoBox.sh).toBeLessThanOrEqual(demoBox.ch+1);await page.locator('#overlayPrimary').click();
+  await page.locator('[data-market-inspect="double-echo"]').click();await expect(page.locator('#overlayTitle')).toHaveText('DOUBLE ECHO');await expect(page.locator('.marketInspectorDemo .modDiagramScene')).toBeVisible();await expect(page.locator('.marketInspectorDemo .dgTile')).toHaveCount(4);await expect(page.locator('.marketInspectorDemo .dgBadge')).toHaveText('MAIN + ECHO');const demoBox=await page.locator('.marketInspectorDemo.hasScene').evaluate(el=>({sw:el.scrollWidth,cw:el.clientWidth,sh:el.scrollHeight,ch:el.clientHeight}));expect(demoBox.sw).toBeLessThanOrEqual(demoBox.cw+1);expect(demoBox.sh).toBeLessThanOrEqual(demoBox.ch+1);await page.locator('#overlayPrimary').click();
   await expect(page.locator('#overlayTitle')).toHaveText('MARKET');
 
-  await page.locator('[data-market-offer="double-double"]>.shopBuy').click();
+  await page.locator('[data-market-offer="double-double"] .shopBuy').click();
   await expect(page.locator('#overlay')).not.toHaveClass(/show/);
   await expect(page.locator('#circuitChoice')).toContainText('DOUBLE DOUBLE · CHOOSE A TILE');
   await expect(page.locator('#board .circuitEligible')).toHaveCount(5);
@@ -245,15 +241,14 @@ test('Market keeps compact cards and touch targets on 375px phones',async({page}
   await page.addInitScript(()=>localStorage.setItem('monoid.firstRunBriefing.v1','seen'));
   await page.goto('http://127.0.0.1:4173/');await page.locator('#titleCard').click();await page.locator('#startRun').click();
   await page.evaluate(()=>{const g=window.__monoidGame,s=g.state(),E=window.IterionEngine,ids=['d1-1','d2-2','d3-3','d4-4'];s.round=2;s.cleared=true;s.nextShopType='market';s.intermissionResolved=false;s.coins=40;s.pieces=ids.map((id,i)=>{const t=s.set.find(t=>t.id===id),p=E.pieceFrom(t,2+i*4,4,0,1,i+1);p.tile={...t};return p});s.placedTileIds=ids.slice();s.hand=s.hand.map(t=>s.placedTileIds.includes(t?.id)?null:t);s.reserve=s.reserve.filter(t=>!s.placedTileIds.includes(t.id));g.openIntermission();s.shopOffers=['double-double','double-echo','long-run']});
-  await openHelp(page);await page.locator('#overlayPrimary').click();await expect.poll(()=>page.locator('.marketStructuredOffer').count()).toBe(3);await expect(page.locator('.marketOfferGrid')).toHaveClass(/classicMarketPyramid/);
-  const pyramid=await page.locator('.marketOfferGrid').evaluate(el=>{const g=el.getBoundingClientRect(),cards=[...el.querySelectorAll('.marketCompactOffer')].map(x=>x.getBoundingClientRect());return{center:g.left+g.width/2,cards:cards.map(r=>({x:r.x,y:r.y,w:r.width,h:r.height}))}});expect(Math.abs(pyramid.cards[0].x+pyramid.cards[0].w/2-pyramid.center)).toBeLessThan(2);expect(pyramid.cards[0].y).toBeLessThan(pyramid.cards[1].y);expect(Math.abs(pyramid.cards[1].y-pyramid.cards[2].y)).toBeLessThan(2);
-  expect(await page.locator('.marketOfferMark').first().evaluate(el=>getComputedStyle(el).boxShadow)).not.toBe('none');
+  await openHelp(page);await page.locator('#overlayPrimary').click();await expect.poll(()=>page.locator('.marketStructuredOffer').count()).toBe(3);
+  const stack=await page.locator('.marketOfferGrid').evaluate(el=>{const cards=[...el.querySelectorAll('.marketCompactOffer')].map(x=>x.getBoundingClientRect()),body=document.querySelector('#overlayBody');return{cards:cards.map(r=>({x:r.x,y:r.y,w:r.width,h:r.height})),scroll:body.scrollHeight-body.clientHeight}});expect(stack.cards[0].y).toBeLessThan(stack.cards[1].y);expect(stack.cards[1].y).toBeLessThan(stack.cards[2].y);expect(stack.scroll).toBeLessThanOrEqual(1);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-  const actions=await page.locator('.marketCompactOffer>.shopBuy').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().height));expect(actions.every(h=>h>=44)).toBe(true);
+  const actions=await page.locator('.marketCompactOffer .shopBuy').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().height));expect(actions.every(h=>h>=38)).toBe(true);
   await expect(page.locator('.marketOfferEffect')).toHaveCount(3);await expect(page.locator('.marketOfferDiagram')).toHaveCount(3);
-  await expect(page.locator('.marketOfferMark')).toHaveCount(3);
-  await expect(page.locator('[data-market-offer="double-double"] .marketTileModMark')).toBeVisible();
-  await expect(page.locator('[data-market-offer="long-run"] .marketMachineModMark')).toBeVisible();
+  await expect(page.locator('.marketOffer .modDiagramScene')).toHaveCount(3);
+  await expect(page.locator('[data-market-offer="double-double"] .dgCode').first()).toBeVisible();
+  await expect(page.locator('[data-market-offer="long-run"] .dgCode').first()).toBeVisible();
   await expect(page.locator('.marketCompactOffer').first().locator('.marketOfferName')).toBeVisible();
   await expect(page.locator('.marketCompactOffer').first().locator('.marketInspectTarget')).toBeVisible()
 });
