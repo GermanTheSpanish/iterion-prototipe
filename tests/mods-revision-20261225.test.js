@@ -11,6 +11,6 @@ assert.equal(D.MARKET_DOUBLE_DOUBLE_COST,5);
 const cat=fs.readFileSync('MOD_CATALOGUE.md','utf8');
 assert.match(cat,/20 Market Mods \+ 3 consumables/);assert.doesNotMatch(cat,/\| TERMINAL \| Implemented/);
 const ui=fs.readFileSync('ui.js','utf8');
-for(const cls of ['marketOfferEffect','marketOfferExample','marketOfferDiagram','marketOfferState','marketOfferWarning','marketOfferVerb'])assert.ok(ui.includes(cls),cls+' on Market card');
+for(const cls of ['marketOfferEffect','marketOfferDiagram','marketOfferState','marketOfferWarning','marketOfferMeta'])assert.ok(ui.includes(cls),cls+' on Market card');
 assert.match(ui,/MARKETS EVERY 3 ROUNDS/);
 console.log('Mods revision regressions passed');

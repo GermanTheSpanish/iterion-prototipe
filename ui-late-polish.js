@@ -4,7 +4,7 @@
   if(!doc||root.__monoidLatePolishInstalled)return;
   root.__monoidLatePolishInstalled=true;
 
-  const BUILD_ID='20261225.5',EXTREME_THRESHOLD=1e27,MAX_MARKET_TILES=3,MG=root.MonoidModGuidance;
+  const BUILD_ID='20261225.6',EXTREME_THRESHOLD=1e27,MAX_MARKET_TILES=3,MG=root.MonoidModGuidance;
   const $=id=>doc.getElementById(id);
   const OFFER_COPY={};
 
@@ -115,12 +115,12 @@
     .compactCommerceModal .exactShopOffer{grid-template-rows:68px 38px!important;gap:7px;padding:7px 4px!important}
     .compactCommerceModal .exactShopOffer>strong,.compactCommerceModal .exactShopOffer>small{display:none!important}
     .compactCommerceModal .adapterShopOffer.isUsed{opacity:.5}
-    .compactCommerceModal .marketOfferGrid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
+    .compactCommerceModal .marketOfferGrid{display:grid!important;grid-template-columns:1fr!important;gap:6px!important}
     .compactCommerceModal .marketOfferGrid.classicMarketPyramid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
     .compactCommerceModal .marketOfferGrid.classicMarketPyramid>.marketOffer:first-of-type{grid-column:1/-1!important;width:calc((100% - 7px)/2)!important;max-width:calc((100% - 7px)/2)!important;justify-self:center!important;margin-inline:auto!important}
-    .compactCommerceModal .marketOffer.marketCompactOffer{display:grid!important;grid-template-rows:minmax(88px,1fr) 44px;gap:8px!important;padding:10px!important;border:1px solid var(--line)!important;border-radius:4px!important;background:transparent!important;min-width:0!important}
-    .compactCommerceModal .marketOfferIdentity{appearance:none;border:0;background:transparent;color:inherit;padding:4px 2px;width:100%;min-width:0;display:grid;grid-template-rows:minmax(38px,auto) 42px;align-content:center;justify-items:center;gap:8px;text-align:center}
-    .compactCommerceModal .marketOfferName{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;font-size:16px!important;line-height:1.02!important;letter-spacing:.025em;text-align:center;text-wrap:balance;overflow-wrap:anywhere}
+    .compactCommerceModal .marketOffer.marketCompactOffer{display:block!important;padding:7px 10px 6px!important;border:1px solid var(--line)!important;border-radius:4px!important;background:transparent!important;min-width:0!important}
+    .compactCommerceModal .marketOfferIdentity{appearance:none;border:0;background:transparent;color:inherit;padding:0;min-width:0;text-align:left}
+    .compactCommerceModal .marketOfferName{font-size:15px!important;line-height:1.1!important;letter-spacing:.04em;text-align:left}
     .compactCommerceModal .marketOfferMark{display:grid;place-items:center;box-sizing:border-box;font-size:15px!important;line-height:1!important;font-weight:850;letter-spacing:.04em}
     .compactCommerceModal .marketTileModMark{width:64px;min-width:64px;height:32px;padding:0;border:1.5px solid #171715;border-radius:4px;background:#171715;color:#f8f5ed;box-shadow:var(--tile-shadow)!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:1fr!important;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif!important;font-weight:950!important;letter-spacing:-.06em!important}.compactCommerceModal .marketTileModMark>span{display:grid;place-items:center;width:100%;height:100%;min-width:0;font:inherit;line-height:1}.compactCommerceModal .marketTileModMark>span+span{border-left:1px solid #56534e}
     .compactCommerceModal .marketMachineModMark{width:44px;min-width:44px;height:36px;padding:0;border:1.5px solid currentColor;border-radius:4px;background:transparent;color:inherit;box-shadow:var(--tile-shadow)!important}
