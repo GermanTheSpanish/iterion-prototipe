@@ -15,7 +15,7 @@ A Market opens every 3 rounds (after R3, R6, R9, R12 in the 15-round standard ru
 | Mod | Code | Access | Card text |
 | --- | --- | --- | --- |
 | DOUBLE DOUBLE | DD | starter | This Double scores twice the first time the signal passes each Move. |
-| COLLECTOR | CL | discovery | Route through 10+ different tiles and every star on the route pays, not just the biggest. |
+| COLLECTOR | CL | discovery | Route through 10+ different tiles and every coloured line on the route pays, not just the highest. |
 | ZERO PORT | Z1 | starter | Link two tiles with a zero. The signal teleports between them instead of bouncing back. |
 | QUANTUM PORT | Q1 | discovery | Endgame network: five ports clone the signal at full strength, by chance. |
 | PARITY EXCHANGE | PX | discovery | On this tile the rule flips: odd numbers add, even numbers multiply. |

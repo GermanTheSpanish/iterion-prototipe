@@ -15,6 +15,18 @@ async function startWithCorner(page){
 test('MODIFIERS tutorial fires each Mod through real placements and ends in the real Market',async({page})=>{
   await page.setViewportSize({width:390,height:844});await page.goto('http://127.0.0.1:4173/');await page.locator('#titleCard').click();await page.locator('#learnMonoid').click();
   await page.locator('#tutorialHub [data-tutorial="modifiers"]').click();
+  await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.modifiersPhase)).toBe('reverse');
+  await expect(page.locator('#monoidBoardCoach')).toContainText('The letters are on the back of the tile');
+  await expect(page.locator('#board .tileModMark span')).toHaveText(['C','R']);
+  const modTile=page.locator('#board .piece.modTile'),modBox=await modTile.boundingBox();
+  await page.mouse.click(modBox.x+modBox.width/2,modBox.y+modBox.height/2);
+  await expect(page.locator('#board .piece.modFaceRevealed')).toHaveCount(1);
+  await expect(page.locator('#monoidBoardCoach')).toContainText('[3|4]');
+  await page.locator('[data-ux-action="modifiers-next"]').click();
+  await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.modifiersPhase)).toBe('purpose');
+  await expect(page.locator('#monoidBoardCoach')).toContainText('You buy Mods in the Market, between rounds');
+  await expect(page.locator('#monoidBoardCoach')).toContainText('Some are lost if you break their shape');
+  await page.locator('[data-ux-action="modifiers-next"]').click();
   await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.modifiersPhase)).toBe('corner');
   const place=async()=>{const tile=page.locator('#hand .tile').first(),box=await tile.boundingBox();
     const target=await page.evaluate(()=>{const g=window.__monoidGame,E=window.IterionEngine,D=window.IterionData,t=g.state().hand[0],c=g.candidatesForIndex(0)[0],r=document.querySelector('#board').getBoundingClientRect();const p=E.pieceFrom(t,c.x,c.y,0,c.rr,-1);return{x:r.left+((p.rect.minx+p.rect.maxx)/2/E.G)*r.width,y:r.top+((p.rect.miny+p.rect.maxy)/2/E.H)*r.height+(D.DRAG_Y_OFFSET||0)}});
@@ -30,9 +42,9 @@ test('MODIFIERS tutorial fires each Mod through real placements and ends in the 
   await page.locator('[data-ux-action="modifiers-next"]').click();
   await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.modifiersPhase)).toBe('long-run');
   await expect(page.locator('#board .upgradeDot')).toHaveCount(3);
-  expect(await page.locator('#board .upgradeDot').first().evaluate(el=>getComputedStyle(el).display)).not.toBe('none');
+  expect(await page.locator('#board .upgradeDot').first().evaluate(el=>getComputedStyle(el).color)).toBe('rgba(0, 0, 0, 0)');
   await place();expect(await page.evaluate(()=>window.__monoidGame.state().score)).toBe(1544);
-  await expect(page.locator('#monoidBoardCoach')).toContainText('Every ★ paid');
+  await expect(page.locator('#monoidBoardCoach')).toContainText('Every coloured line paid');
   await page.locator('[data-ux-action="modifiers-next"]').click();
   await expect(page.locator('#overlayTitle')).toHaveText('MARKET');
   await expect(page.locator('.marketOffer')).toHaveCount(3);

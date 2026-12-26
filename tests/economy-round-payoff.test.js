@@ -22,7 +22,7 @@ assert.match(css,/prefers-reduced-motion:reduce[^}]*[\s\S]*roundRewardRow/,'Roun
 
 assert.match(ui,/overlayTitle\.textContent=complete\?'CLASSIC COMPLETE':'ROUND COMPLETE'/,'Normal clears must say ROUND COMPLETE while final Classic completion stays distinct');
 assert.match(ui,/function roundIncomeBreakdown/);
-assert.match(ui,/label:'ROUND'/);assert.match(ui,/label:'QUICK CLEAR'/);assert.match(ui,/label:'EXACT TARGET'/);assert.match(ui,/label:'★ ACTIVATIONS'/);assert.match(ui,/label:'MINT'/);
+assert.match(ui,/label:'ROUND'/);assert.match(ui,/label:'QUICK CLEAR'/);assert.match(ui,/label:'EXACT TARGET'/);assert.match(ui,/label:'COLOURED LINES'/);assert.match(ui,/label:'MINT'/);
 assert.match(ui,/rewardBreakdown/,'Round payoff must read authoritative reward data rather than recalculate gameplay reward rules');
 assert.match(ui,/event\.type==='mint-coins'/,'Mint must be explained from the authoritative event log');
 assert.match(ui,/roundRewardInline/,'Post-cascade summary must expose earned funds before the result overlay');
@@ -40,7 +40,7 @@ assert.match(css,/\.roundRewardLeader\{[^}]*flex:1 1 auto[^}]*min-width:18px/,'R
 assert.match(css,/\.roundRewardTotal>span\{font-size:clamp\(15px,4\.1vw,18px\)[^}]*font-weight:900/,'TOTAL label must have larger visual weight');
 assert.match(css,/\.roundRewardTotal>strong\{[^}]*font-size:clamp\(25px,7\.3vw,33px\)/,'TOTAL amount should dominate its aligned label');
 assert.match(ui,/roundRewardInlineSource/,'Inline earned sources must render the currency token for every source');
-assert.match(ui,/toast\(\`★ \$\{currencyHtml\(result\.upgradeCoins,\{signed:true\}\)\}\`,\{html:true\}\)/,'Star activation toast must identify its reward as currency');
+assert.match(ui,/toast\(\`COLOURED LINE \$\{currencyHtml\(result\.upgradeCoins,\{signed:true\}\)\}\`,\{html:true\}\)/,'Coloured-line toast must identify its reward as currency');
 assert.match(css,/animation:roundRewardCascade \.52s ease forwards[^\n]*animation-delay:calc\(\.76s \+ var\(--reward-index,0\)\*\.24s\)/,'Reward cascade must use the slower Phase 2 timing');
 assert.match(ui,/function finishRoundAdvanceAnimation/);assert.match(ui,/getAnimations\?\.\(\{subtree:true\}\)/);assert.match(ui,/if\(finishRoundAdvanceAnimation\(\)\)return;proceed\(\)/,'First tap during payoff animation must fast-forward instead of advancing');
 assert.match(ui,/ROUND_REWARD_PREVIEW_MS/);
