@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'..','ui-late-polish.js'),'utf8');
-assert.match(source,/BUILD_ID='20261225\.4'/);
+assert.match(source,/BUILD_ID='20261225\.5'/);
 assert.match(source,/\.compactCommerceModal \.marketOfferGrid\{display:grid!important;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,'Market must use a compact two-column card grid');
 assert.match(source,/\.compactCommerceModal \.shopTileOfferGrid\{display:grid!important;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/,'Tile Shop must keep four next-set pieces visible without prose rows');
 assert.match(source,/\.compactCommerceModal \.shopCompactOffer\{display:grid!important;grid-template-columns:1fr!important/,'Tile Shop cards must override the legacy side-by-side layout and centre the physical tile');
@@ -50,7 +50,7 @@ assert.match(ui,/function modClass\(t\)\{return tileView\(t\)\.modifiers\.length
 assert.match(ui,/zeroEndpoint/,'Zero endpoints must survive the reverse-face abstraction');
 assert.match(runtime,/\.app \.modTile.*--mod-body:#11110f/s,'Mod reverse must be black');
 assert.match(runtime,/\.piece\.modTile:has\(>\.tileModMark\) \.pips[\s\S]*opacity:0!important/,'Mod reverse must hide printed values');
-assert.match(runtime,/\.domino\.modTile>\.half\+\.half\{border-top-color:transparent!important\}/,'Mod reverse must remove the centre divider visually');
+assert.match(runtime,/\.domino\.modTile>\.half\+\.half\{border-top-color:rgba\(255,255,255,\.30\)!important\}/,'Mod reverse keeps a visible centre divider between halves');
 assert.match(runtime,/Circuit material is grey/,'Circuit tiles must use the agreed grey material');
 assert.match(runtime,/Existing Star tier line moves from the physical centre to the whole perimeter/,'Star tier must move to the perimeter on Mod tiles');
 assert.match(runtime,/\.modTile>\.zeroEndpoint::after/,'Zero must remain readable as a white endpoint line');
@@ -58,4 +58,4 @@ assert.match(runtime,/\.commerceModal \.domino\.compactPreview\.modTile>\.tileMo
 assert.match(runtime,/Circuit rank colour remains visible on the Mod reverse/,'Circuit colour must be owned by the authoritative reverse-face layer');
 assert.match(runtime,/\.app \.circuitTile\.modTile>\.tileModMark,[\s\S]*color:var\(--circuit-pip,#fff\)!important/,'Circuit Mod letters must match their Circuit pip colour');
 assert.match(runtime,/\.app \.piece\.modTile:has\(>\.tileModMark\) \.pips/,'Mod reverse must outrank legacy visible-pip styling');
-assert.match(runtime,/body\.endlessPalette \.app \.domino\.modTile>\.half\+\.half/,'Endless POWER styling must not restore the Mod divider');
+assert.match(runtime,/body\.endlessPalette \.app \.domino\.modTile>\.half\+\.half/,'Endless POWER styling keeps the Mod reverse divider');

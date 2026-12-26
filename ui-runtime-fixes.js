@@ -210,7 +210,7 @@
   function installPhaseA(){
     if(root.__monoidPhaseAInstalled)return;
     root.__monoidPhaseAInstalled=true;
-    const BUILD_ID='20261225.4';
+    const BUILD_ID='20261225.5';
     const COMPACT_THRESHOLD=50000;
     const UNITS=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];
     const $=id=>doc.getElementById(id);
@@ -401,11 +401,11 @@
       .app .domino.modTile>.half+.half,
       body.endlessPalette .app .domino.modTile>.half+.half,
       .commerceModal .domino.modTile>.half+.half,
-      body.endlessPalette .commerceModal .domino.modTile>.half+.half{border-top-color:transparent!important}
+      body.endlessPalette .commerceModal .domino.modTile>.half+.half{border-top-color:rgba(255,255,255,.30)!important}
       .app .piece.modTile.h>.cube+.cube,
-      body.endlessPalette .app .piece.modTile.h>.cube+.cube{border-left-color:transparent!important}
+      body.endlessPalette .app .piece.modTile.h>.cube+.cube{border-left-color:rgba(255,255,255,.30)!important}
       .app .piece.modTile.v>.cube+.cube,
-      body.endlessPalette .app .piece.modTile.v>.cube+.cube{border-top-color:transparent!important}
+      body.endlessPalette .app .piece.modTile.v>.cube+.cube{border-top-color:rgba(255,255,255,.30)!important}
       .app .domino.powerTile.modTile::before,.app .piece.powerTile.modTile::before,.commerceModal .domino.powerTile.modTile::before{background:transparent!important}
 
       /* POWER survives on a Mod as a near-black material tint; it does not restore face values. */

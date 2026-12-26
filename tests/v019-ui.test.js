@@ -31,8 +31,13 @@ assert.doesNotMatch(html,/reboundGlyph/);
 assert.match(html,/\.reboundArrow\{/);
 assert.match(html,/\.tileModMark\{/);
 assert.match(ui,/--mod-shift:\$\{\(i-\(marks\.length-1\)\/2\)\*5\}px/,'Any number of coexisting modifiers must remain centred and separated without becoming badges');
-assert.match(ui,/<span>\$\{mark\.label\}<\/span>/,'Modifier code reads as one centred badge, never split across halves');assert.doesNotMatch(ui,/mark\.label\[0\]/,'No letter-per-half modifier marks');
-assert.match(html,/\.tileModMark\{[^}]*align-items:center;justify-content:center/,'Modifier badge is centred on the tile');
+assert.match(ui,/<span>\$\{mark\.label\[0\]\}<\/span><span>\$\{mark\.label\[1\]\}<\/span>/,'Modifier letters are written on the reverse, one per half');
+assert.match(html,/\.piece\.h>\.tileModMark\{grid-template-columns:1fr 1fr/,'Horizontal modifiers read left to right across halves');
+assert.match(html,/\.piece\.v>\.tileModMark\{grid-template-rows:1fr 1fr/,'Vertical modifiers read top to bottom across halves');
+assert.doesNotMatch(html,/\.tileModMark>span\{[^}]*background:/,'No grey pill behind the modifier letters');
+assert.match(html,/body:not\(\.starAssist\) \.upgradeDot\{color:transparent/,'Line marker glyph is opt-in visual assistance, off by default');
+assert.match(ui,/monoid\.starAssist\.v1/,'Line marker assistance preference persists');
+assert.match(html,/id="starAssistSetting"/,'Line marker assistance lives in the game menu');
 
 assert.match(html,/background:transparent;color:rgba\(21,21,21,\.68\);font:900 8px/,'Modifier lettering must remain a bold direct print, not a badge');
 assert.match(html,/<div class="boardTop">[^\n]*id="machineModStatus"/,'Long Chain status belongs above the board, not in the header');

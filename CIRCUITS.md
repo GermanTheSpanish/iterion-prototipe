@@ -34,7 +34,7 @@ overlapping cycles may reward again; an identical physical edge cycle cannot.
 ## Presentation
 
 Black body; white, green, blue, purple or gold pips for ranks I–V. A separate
-Roman numeral and Inspector text provide non-colour identification. Stars and
+Roman numeral and Inspector text provide non-colour identification. Coloured lines and
 DD/DE/ZM marks retain their separate positions and meanings. Choice is spatial,
 with eligible tiles outlined and unrelated tiles dimmed. Holds and drags during
 choice cannot place or select a tile. Undo remains available.
@@ -66,7 +66,7 @@ and persistence/Undo tests. Echo-only activation is a synthetic event-union
 case because current Echo follows the selected Main downstream path.
 Browser cases seed legal machine fixtures before UI initialization, with no
 production test hooks or source transformation. They cover touch selection,
-hold/drag suppression, inverted rank rendering, Stars, Inspector, Rulebook,
+hold/drag suppression, inverted rank rendering, Coloured lines, Inspector, Rulebook,
 Undo and mobile viewport bounds. These are not natural full-run playtests or
 physical iPhone Safari validation. Existing regression CI tests the committed
 tree and rejects source mutations; no workflow changes are required.

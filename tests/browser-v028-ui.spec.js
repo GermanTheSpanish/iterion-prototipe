@@ -67,10 +67,10 @@ test('v028 inspector mirrors the current Overkill tier as the same centre line',
   await page.evaluate(()=>{
     const overlay=document.querySelector('#overlay');overlay.className='overlay show aux';overlay.querySelector('.modal').classList.add('auxModal');
     document.querySelector('#overlayTitle').textContent='[3|5]';
-    document.querySelector('#overlayBody').innerHTML='<div class="inspector"><section class="inspectSection"><div class="inspectHero"><strong>[3|5]</strong><span>Standard domino</span></div></section><section class="inspectSection"><div class="stateRows"><span>★2 · can pay +2c when activated</span></div></section></div>';
+    document.querySelector('#overlayBody').innerHTML='<div class="inspector"><section class="inspectSection"><div class="inspectHero"><strong>[3|5]</strong><span>Standard domino</span></div></section><section class="inspectSection"><div class="stateRows"><span>Coloured line · level 2 · can pay +2c when activated</span></div></section></div>';
     window.NomonUiPolish.syncInspectorPreview();
   });
-  const preview=page.locator('.inspectOverkillPreview'),domino=preview.locator('.inspectOverkillDomino');await expect(preview).toBeVisible();await expect(domino).toHaveClass(/overkillTier2/);await expect(preview.locator('.inspectOverkillLegend')).toContainText('OVERKILL 2');
+  const preview=page.locator('.inspectOverkillPreview'),domino=preview.locator('.inspectOverkillDomino');await expect(preview).toBeVisible();await expect(domino).toHaveClass(/overkillTier2/);await expect(preview.locator('.inspectOverkillLegend')).toContainText('LINE LEVEL 2');
   const divider=await preview.locator('.inspectOverkillHalf').nth(1).evaluate(el=>{const s=getComputedStyle(el);return{color:s.borderTopColor,width:s.borderTopWidth}});expect(divider.color).toBe('rgb(154, 112, 181)');expect(parseFloat(divider.width)).toBeGreaterThanOrEqual(3);
   await page.screenshot({path:testInfo.outputPath('inspector-overkill-divider.png')});
 });

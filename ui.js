@@ -6,6 +6,7 @@
   let recoveredSave=null,recoveryDetail=null,lastCheckpointTime=0;
   const ACTIVE_MODE_KEY=scopeKey('iterion.activeRunMode.v1'),ACTIVE_RUN_KEY=scopeKey('iterion.activeRun.v1'),LEGACY_RUN_KEY=scopeKey('iterion.latestRun.v9'),TUTORIAL_KEY=scopeKey('iterion.tutorialChoice.v1');
   const FIRST_REAL_OPENING_KEY=scopeKey('monoid.firstRealOpening.v1'),CLOSED_RUN_KEY=scopeKey('monoid.closedRunBackup.v1');
+  const STAR_ASSIST_KEY=scopeKey('monoid.starAssist.v1');
   const ROUTE_PREVIEW_KEY='iterion.routePreview.v1',ROUTE_PREVIEW_MODES=new Set(['full','preview','off']),CASCADE_PREFS_KEY=scopeKey('monoid.cascadePlayback.v1');
   const normalizeMode=mode=>['eyes','frames','river','loom','peaks','islands'].includes(mode)?mode:'classic';
   const gameOptions=(mode,extra={})=>({GAME_MODE:normalizeMode(mode),MOD_ACCESS:PROFILE?.modUnlockState?.()||null,...extra});
@@ -77,6 +78,18 @@
     saveCascadePrefs({...cascadePrefs(),mode});
     syncCascadePlaybackSetting();toast(mode==='fast'?'CASCADE · FAST FORWARD':'CASCADE · FULL')
   }
+  const starAssistSetting=$('starAssistSetting');
+  function starAssistEnabled(){try{return localStorage.getItem(STAR_ASSIST_KEY)==='on'}catch(_){return false}}
+  function syncStarAssistSetting(){
+    document.body.classList.toggle('starAssist',starAssistEnabled());
+    starAssistSetting?.querySelectorAll('[data-star-assist]').forEach(button=>button.setAttribute('aria-pressed',String((button.dataset.starAssist==='on')===starAssistEnabled())));
+  }
+  function setStarAssist(mode){
+    if(mode!=='on'&&mode!=='off')return;
+    try{localStorage.setItem(STAR_ASSIST_KEY,mode)}catch(_){}
+    syncStarAssistSetting();toast(mode==='on'?'LINE MARKERS · ON':'LINE MARKERS · OFF')
+  }
+  syncStarAssistSetting();
   function offerCascadeFastForward(animationMs,eventCount){
     if(tutorial||fastForwardEnabled()||cascadePrefs().offered||cascadeOffer?.open)return;
     if(animationMs<18000&&eventCount<=V.CASCADE.playbackEventThreshold)return;
@@ -335,7 +348,7 @@
   function circuitInspectorHtml(c){return c?`<section class="inspectSection"><div class="inspectLabel">Circuit</div><strong>RANK ${c.roman} · ${c.color.toUpperCase()}</strong><p>Resonance: +${c.bonus*100}%<br>Activates once per Move.</p></section>`:''}
   function powerInspectorHtml(power){return power?`<section class="inspectSection"><div class="inspectLabel">POWER SET</div><strong>SET ${power.generation} · ×${power.powerMultiplier}</strong><p>Printed values, matching and parity stay unchanged. Scoring operations use ×${power.powerMultiplier} magnitude.</p></section>`:''}
   function upgradeDot(t){const tier=tierFor(t);return tier?`<i class="upgradeDot u${tier}" aria-hidden="true">★</i>`:''}
-  function tileModMarks(t){const marks=tileView(t).modifiers;return marks.map((mark,i)=>`<i class="tileModMark ${mark.className}" style="--mod-offset:${i-(marks.length-1)/2};--mod-shift:${(i-(marks.length-1)/2)*5}px" aria-hidden="true"><span>${mark.label}</span></i>`).join('')}
+  function tileModMarks(t){const marks=tileView(t).modifiers;return marks.map((mark,i)=>`<i class="tileModMark ${mark.className}" style="--mod-offset:${i-(marks.length-1)/2};--mod-shift:${(i-(marks.length-1)/2)*5}px" aria-hidden="true"><span>${mark.label[0]}</span><span>${mark.label[1]}</span></i>`).join('')}
   function mini(t,fx='normal',compact=false){if(fx==='back')return`<div class="domino back${compact?' compactPreview':''}" aria-hidden="true"><div class="half"></div><div class="half"></div></div>`;const cls=(fx==='back'?' back':fx==='reveal'?' reveal':'')+(compact?' compactPreview':''),mark=fx==='back'?'':upgradeDot(t)+tileModMarks(t)+circuitMark(t)+powerMark(t)+specialTileMark(t),wild=t?.special==='adapter'&&!t.adapterResolved,wildFace='<b class="swildPip adapterQuestion" aria-hidden="true">?</b>',a=wild?wildFace:dots(t?.a??0,true),b=wild?wildFace:dots(t?.b??0,true);return`<div class="domino${cls}${powerClass(t)}${circuitClass(t)}${modClass(t)}"><div class="half${t?.a===0?' zeroEndpoint':''}"><div class="spips">${a}</div></div><div class="half${t?.b===0?' zeroEndpoint':''}"><div class="spips">${b}</div></div>${mark}</div>`}
   function marketTileHtml(t,label=''){const name=t?.special==='adapter'&&!t.adapterResolved?'Adapter':`Domino ${t.a}|${t.b}`;return`<span class="marketTile" aria-label="${name}${label?` · ${label}`:''}">${mini(t,'normal',true)}${label?`<small>${escapeHtml(label)}</small>`:''}</span>`}
   function marketOfferMarkHtml(code,machine=false,extraClass=''){const text=String(code||'').trim().toUpperCase(),className=`marketOfferMark ${machine?'marketMachineModMark':'marketTileModMark'}${extraClass?` ${extraClass}`:''}`;if(machine)return`<span class="${className}">${escapeHtml(text)}</span>`;return`<span class="${className}" aria-hidden="true"><span>${escapeHtml(text[0]||'')}</span><span>${escapeHtml(text[1]||'')}</span></span>`}
@@ -567,7 +580,7 @@
       {key:'round',label:'ROUND',value:Math.max(0,Number(breakdown.base)||0)},
       {key:'quick',label:'QUICK CLEAR',value:Math.max(0,Number(breakdown.quick)||0)},
       {key:'exact',label:'EXACT TARGET',value:Math.max(0,Number(breakdown.exact)||0)},
-      {key:'stars',label:'★ ACTIVATIONS',value:Math.max(0,Number(last?.upgradeCoins)||0)},
+      {key:'lines',label:'COLOURED LINES',value:Math.max(0,Number(last?.upgradeCoins)||0)},
       {key:'mint',label:'MINT',value:mint}
     ].filter(source=>source.value>0),total=sources.reduce((sum,source)=>sum+source.value,0);
     return{total,sources}
@@ -757,7 +770,7 @@
     if(option.topologyLosses?.length)warnings.push(`LOSE ${option.topologyLosses.map(x=>x.label||String(x.mod||'').toUpperCase()).join(', ')}`);
     const c=option.consequences;
     if(c){
-      if(c.upgrade)warnings.push(`DESTROY ★${c.upgrade}`);
+      if(c.upgrade)warnings.push(`DESTROY COLOURED LINE · LEVEL ${c.upgrade}`);
       if(c.circuitRank)warnings.push(`DESTROY CIRCUIT ${D.CIRCUIT_RANKS?.[c.circuitRank-1]?.roman||c.circuitRank}`);
       if(c.mods?.length)warnings.push(`DESTROY MOD ${c.mods.map(id=>M.get(id)?.displayName||id.toUpperCase()).join(', ')}`)
     }
@@ -805,11 +818,11 @@
     const properties=[adapter?'Adapter':b.isDouble?'Double':'Standard domino',b.containsZero?'Contains zero':null,model.power?`POWER ×${model.power.powerMultiplier}`:null].filter(Boolean).join(' · ');
     const debugId=viewRun?`<div class="inspectDebug">ID ${escapeHtml(b.id)}</div>`:'';
     const modifierHtml=model.modifiers.length?model.modifiers.map(mod=>modifierGuideHtml(mod)).join(''):'<p class="inspectEmpty">No modifier is attached to this physical tile.</p>';
-    const starLabel={html:m.upgradeTier?`★${m.upgradeTier} · can pay ${currencyHtml(m.starCoins,{signed:true})} when activated`:`No stars · ${currencyHtml(0,{signed:true})}`};
+    const starLabel={html:m.upgradeTier?`Coloured line · level ${m.upgradeTier} · can pay ${currencyHtml(m.starCoins,{signed:true})} when activated`:`No coloured line · ${currencyHtml(0,{signed:true})}`};
     const bestLabel=`Best Score with this tile: ${m.bestOutput==null?'—':fmt(m.bestOutput)}`,longRun=model.machineModifiers.find(mod=>mod.id==='long-run');
-    const longRunState=state.endlessMode?`COLLECTOR · ${Math.max(0,(D.ENDLESS_LONG_RUN_ACTIVATIONS||7)-(state.endlessLongRunActivations||0))}/${D.ENDLESS_LONG_RUN_ACTIVATIONS||7} Endless activations remaining.`:'COLLECTOR · at 10+ unique routed tiles, every activated star pays once.';
+    const longRunState=state.endlessMode?`COLLECTOR · ${Math.max(0,(D.ENDLESS_LONG_RUN_ACTIVATIONS||7)-(state.endlessLongRunActivations||0))}/${D.ENDLESS_LONG_RUN_ACTIVATIONS||7} Endless activations remaining.`:'COLLECTOR · at 10+ unique routed tiles, every activated coloured line pays once.';
     const foundationState=m.foundationAge==null?null:{html:`FOUNDATION · survived ${m.foundationAge} Market${m.foundationAge===1?'':'s'} · tier ${currencyHtml(m.foundationTier||1,{signed:true})}`},mintState=m.mintAvailable==null?null:`MINT · ${m.mintAvailable?'ready this Round':'already paid this Round'}`,bankState=m.bankMultiplier==null?null:`BANK · current wallet ×${m.bankMultiplier}`,brokerState=m.brokerDiscountStored==null?null:{html:`BROKER · ${m.brokerPrepared?'primed · skip next Mod purchase':m.brokerDiscountStored?`stored ${currencyHtml(-m.brokerDiscountStored)}`:'activate before Market'}`};
-    const stateRows=[starLabel,bestLabel,`Recorded Move activations: ${m.activations||0}`,bankState,brokerState,foundationState,mintState,longRun?longRunState:m.upgradeTier?'Normal star rule · only the highest activated tier pays.':'Round-clearing overkill can add stars to this physical tile.'].filter(Boolean);
+    const stateRows=[starLabel,bestLabel,`Recorded Move activations: ${m.activations||0}`,bankState,brokerState,foundationState,mintState,longRun?longRunState:m.upgradeTier?'Normal line rule · only the highest activated level pays.':'Clear a round by a wide margin and this tile gains a coloured line. The colour is the level.'].filter(Boolean);
     const mutationHtml=mutationInspectorHtml(auxOverlay.tileId,state);
     const baseHero=adapter&&!b.adapterResolved?'<strong>[?|?]</strong><span>ADAPTER · UNRESOLVED</span>':`<strong>[${b.a}|${b.b}]</strong><span>${escapeHtml(properties)}</span>`,opPair=adapter&&!b.adapterResolved?'<div class="opPair"><span>ONE VALUE → DOUBLE</span><span>TWO ENDS → COPY BOTH</span></div>':`<div class="opPair"><span>${b.a}: ${operationLabel(b.operations[0])}</span><span>${b.b}: ${operationLabel(b.operations[1])}</span></div>`,adapterHtml=adapter?`<section class="inspectSection"><div class="inspectLabel">Adapter</div><strong>${b.adapterResolved?'LOCKED':'READY'}</strong><p>${b.adapterResolved?'This physical Adapter has permanently become ['+b.a+'|'+b.b+']. Matching and scoring now use those values normally.':'Touch one printed number to become its double, including a T connection. Or bridge two different physical ends: each half copies the value it touches. Values lock permanently.'}</p><div class="stateRows"><span>PHASE · ${escapeHtml(String(b.adapterPhase||'').toUpperCase())}</span><span>LIMIT · 1 PURCHASE PER PHASE</span></div></section>`:'';
     overlayBody.innerHTML=`<div class="inspector"><section class="inspectSection"><div class="inspectLabel">Base Tile</div><div class="inspectHero">${baseHero}</div>${debugId}${opPair}</section>${adapterHtml}${powerInspectorHtml(model.power)}${circuitInspectorHtml(model.circuit)}<section class="inspectSection"><div class="inspectLabel">Modifiers</div>${modifierHtml}</section>${mutationHtml}<section class="inspectSection"><div class="inspectLabel">Current Machine State</div><div class="stateRows">${stateRows.map(row=>`<span>${row&&typeof row==='object'&&row.html?row.html:escapeHtml(row)}</span>`).join('')}</div></section></div>`;
@@ -1015,7 +1028,7 @@
       persistGame();offerCascadeFastForward(animationMs,(ctx.sim.events||[]).length);exitPending=!!tutorial?.exitPending;if(!exitPending)advanceTutorial(result);await drawAnim
     }finally{endCascadeControl();uiBusy=false}
     if(exitPending){leaveTutorial(false);return}if(game.state().ouroborosMode&&!ouroborosSelection)ouroborosSelection=ctx.tile.id;if(!tutorial&&(game.state().cleared||game.state().blocked))armOutcomeDelay(game.state().cleared?ROUND_REWARD_PREVIEW_MS:D.OUTCOME_SCREEN_DELAY_MS);render();if(!tutorial)armDecisionTiming();if(!tutorial)showCascadeOffer();
-    if(!tutorial&&!ouroborosBefore&&game.state().ouroborosMode){showOuroborosIntro()}else if(!tutorial&&result.autoRerolls)toast(`NO LEGAL MOVES · AUTO REROLL${result.autoRerolls>1?` ×${result.autoRerolls}`:''}`);else if(!tutorial&&generationBefore<(game.state().setGeneration||1))toast(`POWER SET ${game.state().setGeneration} · ×${game.snapshot().powerSets.powerMultiplier} UNLOCKED`);else if(!tutorial&&game.state().cleared)toast(`ROUND COMPLETE · ${fmt(game.state().score)}`);else if(!tutorial&&result.upgradeCoins)toast(`★ ${currencyHtml(result.upgradeCoins,{signed:true})}`,{html:true})
+    if(!tutorial&&!ouroborosBefore&&game.state().ouroborosMode){showOuroborosIntro()}else if(!tutorial&&result.autoRerolls)toast(`NO LEGAL MOVES · AUTO REROLL${result.autoRerolls>1?` ×${result.autoRerolls}`:''}`);else if(!tutorial&&generationBefore<(game.state().setGeneration||1))toast(`POWER SET ${game.state().setGeneration} · ×${game.snapshot().powerSets.powerMultiplier} UNLOCKED`);else if(!tutorial&&game.state().cleared)toast(`ROUND COMPLETE · ${fmt(game.state().score)}`);else if(!tutorial&&result.upgradeCoins)toast(`COLOURED LINE ${currencyHtml(result.upgradeCoins,{signed:true})}`,{html:true})
   }
   function selectOuroborosTile(tileId){if(!GAME.state().ouroborosMode)return;ouroborosSelection=tileId;ouroborosPreviewSuspended=false;renderBoard();renderHand()}
   function undoOuroborosRebuild(){
@@ -1033,7 +1046,7 @@
     uiBusy=true;beginCascadeControl();renderBoard();const camera=rootCamera(),animationStarted=performance.now();let result=null,animationMeta={skippedCascade:false,skippedSummary:false};
     try{camera?.beginCascade(ctx.sim.events||[]);try{animationMeta=await animate(ctx.p,ctx.trigger,ctx.sim,game.moveResonance(ctx.sim,ctx.trigger).output)}finally{camera?.endCascade()}result=game.finishPlacement(ctx);window.NomonUiPolish?.snapScore?.(game.state().score);recordPerformance(ctx.sim,0,performance.now()-animationStarted,animationMeta);offerCascadeFastForward(performance.now()-animationStarted,(ctx.sim.events||[]).length);const signal=game.signalTelemetry(ctx.sim,game.state().pieces),route=routeTelemetryForSim(ctx.sim,game.state().pieces);PT?.recordOuroborosFire?.({decisionMs,turn:game.state().turn,tileId:ctx.tile.id,output:result?.resonance?.output??game.state().score,outputExact:result?.resonance?.outputExact??game.state().scoreExact,selectionOutput:ctx.sim.output??ctx.trigger,selectionOutputExact:ctx.sim.outputExact??window.MonoidScore.exact(ctx.sim.output??ctx.trigger),routeLength:route.routeLength,routeTileIds:route.routeTileIds,operationCount:signal.operationCount,uniqueVisitedPieceCount:signal.uniqueVisitedPieceCount,reentryOperationCount:signal.reentryOperationCount,retraceMoveCount:signal.retraceMoveCount,layout:ouroborosLayoutTelemetry()});persistGame()}
     finally{endCascadeControl();uiBusy=false}
-    if(game.state().cleared||game.state().blocked)armOutcomeDelay(game.state().cleared?ROUND_REWARD_PREVIEW_MS:D.OUTCOME_SCREEN_DELAY_MS);render();armDecisionTiming();showCascadeOffer();if(game.state().cleared)toast(`ROUND COMPLETE · ${fmt(game.state().score)}`);else if(result?.upgradeCoins)toast(`★ ${currencyHtml(result.upgradeCoins,{signed:true})}`,{html:true})
+    if(game.state().cleared||game.state().blocked)armOutcomeDelay(game.state().cleared?ROUND_REWARD_PREVIEW_MS:D.OUTCOME_SCREEN_DELAY_MS);render();armDecisionTiming();showCascadeOffer();if(game.state().cleared)toast(`ROUND COMPLETE · ${fmt(game.state().score)}`);else if(result?.upgradeCoins)toast(`COLOURED LINE ${currencyHtml(result.upgradeCoins,{signed:true})}`,{html:true})
   }
 
   function chooseCircuitTile(tileId){const r=GAME.chooseCircuitTile(tileId);if(!r.ok)return;press.cancel();persistGame();clearOutcomeDelay();render();armDecisionTiming();toast(`CIRCUIT RANK ${D.CIRCUIT_RANKS[r.after-1].roman}`)}
@@ -1290,13 +1303,14 @@
     persistGame();const batch=await buildPlaytestBatch(),blob=new Blob([batch.text],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`MONOID_PLAYTEST_v${D.VERSION}_${batch.batchId}.txt`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);await markBatchShared(batch);toast(`Playtest batch downloaded · ${batch.runIds.length} run${batch.runIds.length===1?'':'s'}`);return true
   }
   function closeMenu(){if(gameMenu.open)gameMenu.close();menuButton.setAttribute('aria-expanded','false')}
-  menuButton.onclick=e=>{if(consumeInspectorHoldClick(menuButton,e))return;if(GAME.state().running||uiBusy||drag.active)return;press.cancel();syncRoutePreviewSetting();syncCascadePlaybackSetting();gameMenu.showModal();menuButton.setAttribute('aria-expanded','true')};$('closeMenu').onclick=closeMenu;gameMenu.onclose=()=>menuButton.setAttribute('aria-expanded','false');gameMenu.onclick=e=>{if(e.target===gameMenu){const r=gameMenu.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeMenu()}};
+  menuButton.onclick=e=>{if(consumeInspectorHoldClick(menuButton,e))return;if(GAME.state().running||uiBusy||drag.active)return;press.cancel();syncRoutePreviewSetting();syncCascadePlaybackSetting();syncStarAssistSetting();gameMenu.showModal();menuButton.setAttribute('aria-expanded','true')};$('closeMenu').onclick=closeMenu;gameMenu.onclose=()=>menuButton.setAttribute('aria-expanded','false');gameMenu.onclick=e=>{if(e.target===gameMenu){const r=gameMenu.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeMenu()}};
   $('scoreDetail').onclick=()=>openScoreDetails('score');$('targetDetail').onclick=()=>openScoreDetails('target');
   overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','overlayTitle');
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')pausePlaytest();else resumePlaytest()});window.addEventListener('pagehide',pausePlaytest);
   document.addEventListener('keydown',e=>{if(!overlay.classList.contains('show'))return;if(e.key==='Escape'&&auxOverlay){e.preventDefault();closeAuxOverlay();return}if(e.key==='Tab'){const buttons=[...overlay.querySelectorAll('button:not(:disabled),[tabindex="0"]')].filter(b=>b.getClientRects().length);if(!buttons.length)return;const first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&(document.activeElement===first||!overlay.contains(document.activeElement))){e.preventDefault();last.focus()}else if(!e.shiftKey&&(document.activeElement===last||!overlay.contains(document.activeElement))){e.preventDefault();first.focus()}}});
   routePreviewSetting?.querySelectorAll('[data-route-preview]').forEach(button=>button.addEventListener('click',()=>setRoutePreviewMode(button.dataset.routePreview)));
   cascadePlaybackSetting?.querySelectorAll('[data-cascade-playback]').forEach(button=>button.addEventListener('click',()=>setCascadePlayback(button.dataset.cascadePlayback)));
+  starAssistSetting?.querySelectorAll('[data-star-assist]').forEach(button=>button.addEventListener('click',()=>setStarAssist(button.dataset.starAssist)));
   $('cascadeOfferKeep')?.addEventListener('click',()=>cascadeOffer.close());
   $('cascadeOfferEnable')?.addEventListener('click',()=>{setCascadePlayback('fast');cascadeOffer.close()});
   shopBtn.onclick=openPermanentShop;moveBtn.onclick=activateMove;rerollBtn.onclick=activateReroll;undoBtn.onclick=activateUndo;resetBtn.onclick=()=>{if(uiBusy)return;if(!confirm('Start a new run?'))return;closeMenu();newRun()};helpBtn.onclick=openRulebook;copyBtn.onclick=()=>{closeMenu();copyRun()};viewBtn.onclick=()=>{closeMenu();viewRun=!viewRun;renderLog();if(auxOverlay?.type==='inspector')renderAuxOverlay()};

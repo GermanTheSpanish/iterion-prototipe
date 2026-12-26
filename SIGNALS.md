@@ -51,7 +51,7 @@ Double Echo creates exactly one Echo and follows the already-selected
 downstream tree. It copies the full Score into both arms of each recorded T,
 then adds their terminal results. An Echo created inside an arm only follows
 that arm's downstream subtree, not its ancestor's sibling. Echo does not
-create Echoes, consume extra star rewards or change the chosen routes.
+create Echoes, consume extra coloured-line rewards or change the chosen routes.
 
 ## POWER resolution and supply
 
@@ -75,9 +75,9 @@ preceding operation. Printed values and the initial a+b trigger never scale.
 `selectionOutput` exposes the unpowered result when a scoring replay occurs.
 
 Final scoring order: selected signal tree with POWER, DD and ZM → add the one Echo
-if activated → apply the additive Circuit multiplier once → floor. Stars,
+if activated → apply the additive Circuit multiplier once → floor. Coloured lines,
 Long Run and Circuit Resonance use the union of exact physical activations.
-No duplicate star payment is introduced by a split.
+No duplicate coloured-line payment is introduced by a split.
 
 The existing search budget remains bounded and reports truncation. A fork
 reserves enough budget to enter both arms rather than awarding an unvisited
