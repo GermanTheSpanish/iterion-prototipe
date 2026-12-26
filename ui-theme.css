@@ -783,14 +783,16 @@ body.monoidCommerceActive .commerceModal .marketOffer{padding:5px 10px 5px!impor
  body.monoidCommerceActive .commerceModal .marketOffer,.commerceModal .compactMarket .marketOffer.marketCompactOffer{padding:4px 8px!important}
 }
 @media(max-height:700px){
- .commerceModal .compactMarket .marketChoiceTitle{display:none!important}
+ .commerceModal .compactMarket .marketChoiceTitle{margin:0!important;font-size:8px!important}
  .compactMarket .shopFoot{display:none!important}
  .commerceModal h2{font-size:15px!important;margin-bottom:2px!important}
  .compactMarket .shopHero strong{font-size:16px!important}
  .modDiagramScene.compact svg{height:40px}
  .marketOfferName{font-size:13px!important}
 }
-@media(max-height:700px){.commerceModal .compactMarket .marketOfferGrid{gap:4px!important}.modDiagramScene.compact svg{height:36px}}
+@media(max-height:700px){.commerceModal .compactMarket .marketOfferGrid{gap:4px!important}.modDiagramScene.compact svg{height:41px}}
 @media(max-height:700px){.commerceModal .marketOfferGrid{gap:3px!important}.compactMarket .shopHero .label{display:none}}
 .boardCoachLayer.tutorial .boardCoachActions{pointer-events:none}
 .boardCoachLayer.tutorial .boardCoachActions button{pointer-events:auto}
+@media(max-height:700px){.compactMarket .shopHero strong{font-size:14px!important}.commerceModal .modalActions button{min-height:34px!important}}
+@media(max-height:700px){.commerceModal .compactMarket .marketOffer.marketCompactOffer{padding:3px 8px!important}.marketOfferEffect{line-height:1.12!important}}

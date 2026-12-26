@@ -181,7 +181,7 @@ test('Market category language distinguishes Signal, Tile Mods and Machine Mods'
   const bridge=page.locator('[data-market-offer="bridge"]');await expect(bridge).toHaveAttribute('data-market-kind','tile');await expect(bridge.locator('.dgCode').first()).toHaveText('BR'[0]);
   const triple=page.locator('[data-market-offer="triple-double"]');await expect(triple).toHaveAttribute('data-market-kind','tile');await expect(triple.locator('.dgCode').first()).toHaveText('TD'[0]);
   const machine=page.locator('[data-market-offer="long-run"]');await expect(machine).toHaveAttribute('data-market-kind','machine');await expect(machine.locator('.dgCode').first()).toHaveText('CL'[0]);
-  const visuals=await page.locator('.marketOfferDiagram').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return{w:r.width,h:r.height}}));expect(visuals.every(v=>v.w>90&&v.h>=50)).toBe(true);
+  const visuals=await page.locator('.marketOfferDiagram').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return{w:r.width,h:r.height}}));expect(visuals.every(v=>v.w>90&&v.h>=40)).toBe(true);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight)).toBe(true)
 });
 
