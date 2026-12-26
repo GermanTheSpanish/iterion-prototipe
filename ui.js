@@ -285,12 +285,12 @@
     performanceSamples.length=0;GAME=next;activeRun=GAME;H.bindRun(GAME.state().runId);bindPlaytestRun();localStorage.setItem(TUTORIAL_KEY,'made');persistGame({suppressProgressionReward:true});handFx.fill('normal');showGame()
   }
   const tutorialCopy=[
-    'Place the double. Every machine opens with one.',
-    'Connect the 2 to a matching 2.',
-    'Connect the 3. Even values add; the odd branch multiplies on the next signal.',
-    'Connect the 4 side of the zero tile. It becomes a return point.',
-    'Route back through zero: watch multiplication, rebound, then clear.',
-    'Shop sells supplies during a round. Market offers lasting changes between stages.'
+    'Place the Double. Every machine opens with one. Double-tap to rotate.',
+    'Connect 2 to 2. The signal enters the touching half and leaves through the other.',
+    'Connect the 3. Predict the exit before you release. Even adds; odd multiplies.',
+    'Connect the 4. Zero turns the signal back.',
+    'Build from the other end. Every tile is a way in and a way out.',
+    'One buy this Market. Read the card: effect, example, and what you lose if the shape breaks.'
   ];
   function prepareTutorialHand(tileId){const s=GAME.state(),tile=s.set.find(t=>t.id===tileId);s.hand=Array(D.HAND_SIZE).fill(null);s.hand[0]=tile;s.reserve=s.reserve.filter(t=>t.id!==tileId);s.blocked=false;s.needsReroll=false;s.cleared=false;s.running=false}
   function placementCandidates(i){
@@ -532,7 +532,7 @@
       const t=s.hand[i],slot=document.createElement('div');slot.className='handSlot';
       if(handFx[i]==='hidden'||(drag.active&&drag.index===i)){handEl.appendChild(slot);continue}
       if(handFx[i]==='back'){const shell=document.createElement('div');shell.innerHTML=mini(t||{a:0,b:0},'back');slot.appendChild(shell.firstChild);handEl.appendChild(slot);continue}
-      if(t){const power=powerMultiplier(t),b=document.createElement('button'),startPress=e=>beginTilePress(e,{kind:'hand',index:i,tileId:t.id,allowDrag:true});b.className='tile'+(mask[i]?'':' unplayable');b.disabled=uiBusy||!!s.pendingCircuit||!!s.pendingModPlacement;b.setAttribute('aria-disabled',b.disabled?'true':'false');b.setAttribute('aria-label',`${t.special==='adapter'&&!t.adapterResolved?'Adapter. Connect to one value for a double, or bridge two ends.':`Domino ${t.a}|${t.b}.`}${power>1?` POWER ×${power}.`:''}${mask[i]?'':' No legal placement.'} Hold to inspect.`);b.innerHTML=mini(t,handFx[i]);b.onpointerdown=e=>{e.stopPropagation();startPress(e)};slot.onpointerdown=e=>{if(b.disabled)return;startPress(e)};slot.dataset.handTouch='true';slot.appendChild(b)}
+      if(t){const power=powerMultiplier(t),b=document.createElement('button'),startPress=e=>beginTilePress(e,{kind:'hand',index:i,tileId:t.id,allowDrag:true});b.className='tile'+(mask[i]?'':' unplayable');b.disabled=uiBusy||!!s.pendingCircuit||!!s.pendingModPlacement;b.setAttribute('aria-disabled',b.disabled?'true':'false');b.setAttribute('aria-label',`${t.special==='adapter'&&!t.adapterResolved?'Adapter. Connect to one value for a double, or bridge two ends.':`Domino ${t.a}|${t.b}.`}${power>1?` POWER ×${power}.`:''}${mask[i]?'':' No legal placement.'} Hold to inspect.`);b.innerHTML=mini(t,handFx[i]);b.ondblclick=e=>{e.preventDefault();if(!GAME.state().pieces.length&&GAME.rotateRoot()){emitMachineAudio('object',{kind:'rotate'});toast(`Opening tile ${ARROW[GAME.state().rootRR]}`);render()}};b.onpointerdown=e=>{e.stopPropagation();startPress(e)};slot.onpointerdown=e=>{if(b.disabled)return;startPress(e)};slot.dataset.handTouch='true';slot.appendChild(b)}
       handEl.appendChild(slot)
     }
   }
@@ -1134,7 +1134,7 @@
   }
   function showOperation(e,lastOp,lane,index){
     const half=V.operationHalf(e,lastOp),pp=pc(e.piece),cube=pp?.cubes.find(x=>x.half===half)||pp?.cubes[0];pulsePiece(pp,lane,index);if(!cube||e.value===0)return;
-    const kind=e.op==='multiply'?'multiply':'add',operation=e.type==='echo-copy'?'COPY':V.scoreOperationLabel(e);
+    const kind=e.op==='multiply'?'multiply':'add',baseOperation=e.type==='echo-copy'?'COPY':V.scoreOperationLabel(e),operation=tutorial?`IN → ${baseOperation} → OUT`:baseOperation;
     return fx(cube.x+1,cube.y+1,operation,e.after,`operationFlash ${kind}`,index,lane.family==='echo'?'echoLane':lane.path.endsWith('B')?'lane1':'lane0',false,tutorial?560:V.CASCADE.operationFlashMs)
   }
   function showCascadeSubtotal(item){

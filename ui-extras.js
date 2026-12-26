@@ -81,7 +81,25 @@
       #modifierTutorialDialog[open]{grid-template-rows:auto auto minmax(168px,1fr) auto auto auto}
       .modifierTutorTitle{font-size:29px}.modifierTutorVisual{margin:10px 0;padding:4px 0}.modifierTutorScene{min-height:168px}.modifierTutorSceneInner{gap:7px}.modifierTutorSceneState{font-size:9px}.modifierTutorTile{width:54px;height:92px}.modifierTutorTile .domino{transform:scale(1.28)}.modifierTutorTerminal{grid-template-columns:54px 54px}.modifierTutorCorner{grid-template-columns:54px 54px;grid-template-rows:92px 92px}.modifierTutorPort{gap:22px}.modifierTutorChain .modifierTutorTile{width:57px;height:58px}.modifierTutorChain .modifierTutorTile .domino{transform:rotate(90deg) scale(.82)}.modifierTutorBody{font-size:16px}.modifierTutorNote{font-size:13px}.modifierTutorActions{margin-top:10px}.modifierTutorActions button{min-height:44px}
     }
-    @media(prefers-reduced-motion:reduce){.titleCard h1 .titleLetter,.modifierTutorTerminal .focus,.modifierTutorCorner .north,.modifierTutorCorner .east,.modifierTutorCornerState strong,.modifierTutorPortArrow,.modifierTutorChain .modifierTutorTile{opacity:1;transform:none;animation:none}}
+    .modifierTutorScene{position:relative}
+    .modifierSignal{position:absolute;width:16px;height:16px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 5px color-mix(in srgb,var(--ink) 18%,transparent);z-index:3;pointer-events:none}
+    .modifierValue{position:absolute;z-index:4;padding:3px 8px;border:1.5px solid var(--ink);border-radius:999px;background:var(--paper);color:var(--ink);font:900 15px/1.2 ui-monospace,Menlo,monospace}
+    .modifierCornerSignal{animation:modifierCornerSignal 2.6s ease-in-out infinite}
+    .modifierCornerValue{animation:modifierCornerValue 2.6s ease-in-out infinite}
+    @keyframes modifierCornerSignal{0%{left:24%;top:12%;opacity:0}12%{opacity:1}38%{left:24%;top:52%}55%{left:38%;top:62%}82%{left:66%;top:62%;opacity:1}100%{left:74%;top:62%;opacity:0}}
+    @keyframes modifierCornerValue{0%,34%{left:12%;top:34%;opacity:0}42%{opacity:1}58%{left:34%;top:70%}82%,100%{left:62%;top:70%;opacity:1}}
+    .modifierPortSignal{animation:modifierPortSignal 2.6s ease-in-out infinite}
+    .modifierPortValue{animation:modifierPortValue 2.6s ease-in-out infinite}
+    @keyframes modifierPortSignal{0%{left:8%;top:44%;opacity:0}14%{opacity:1}34%{left:29%;top:44%;opacity:1}42%{left:29%;top:44%;opacity:0;transform:scale(.3)}54%{left:66%;top:44%;opacity:0;transform:scale(.3)}62%{left:66%;top:44%;opacity:1;transform:scale(1)}86%{left:88%;top:44%;opacity:1}100%{left:94%;top:44%;opacity:0}}
+    @keyframes modifierPortValue{0%,30%{left:16%;top:22%;opacity:0}38%,50%{left:20%;top:22%;opacity:1}58%{left:58%;top:22%;opacity:1}86%,100%{left:76%;top:22%;opacity:1}}
+    .modifierChainSignal{animation:modifierChainSignal 2.8s ease-in-out infinite}
+    .modifierStarPay{position:absolute;top:18%;color:var(--ink);font:900 15px/1 ui-monospace,Menlo,monospace;animation:modifierStarPay 2.8s ease-in-out infinite}
+    @keyframes modifierChainSignal{0%{left:4%;top:46%;opacity:0}10%{opacity:1}88%{left:88%;top:46%;opacity:1}100%{left:95%;top:46%;opacity:0}}
+    @keyframes modifierStarPay{0%,30%{opacity:0;transform:translateY(6px)}45%,85%{opacity:1;transform:translateY(0)}100%{opacity:0}}
+    .modifierTutorBody{min-height:54px}.modifierTutorNote{min-height:42px}
+    #modifierTutorialDialog.stepIn .modifierTutorTitle,#modifierTutorialDialog.stepIn .modifierTutorVisual,#modifierTutorialDialog.stepIn .modifierTutorBody,#modifierTutorialDialog.stepIn .modifierTutorNote{animation:modifierStepIn .22s ease-out both}
+    @keyframes modifierStepIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+    @media(prefers-reduced-motion:reduce){.modifierSignal,.modifierValue,.modifierStarPay{animation:none!important;opacity:1!important}.titleCard h1 .titleLetter,.modifierTutorTerminal .focus,.modifierTutorCorner .north,.modifierTutorCorner .east,.modifierTutorCornerState strong,.modifierTutorPortArrow,.modifierTutorChain .modifierTutorTile{opacity:1;transform:none;animation:none}}
   `;
   doc.head.appendChild(style);
 
@@ -119,10 +137,10 @@
 
   let tutorialHub=null,modifierDialog=null,modifierStep=0;
   const modifierSteps=[
-    {id:'terminal',title:'MODS LIVE ON TILES',body:'A Market Mod belongs to one physical tile. It stays installed even if its condition later turns off.',note:'Hold any Modded tile to see BUILD, REWARD and whether it is active now.'},
-    {id:'corner',title:'BUILD → REWARD',body:'Build the condition around the tile, then the Mod changes what that tile contributes when the signal activates it.',note:'CORNER uses physical neighbours: exactly two at a right angle gives ×3.'},
-    {id:'zero-port',title:'SOME MODS CHANGE SIGNALS',body:'Not every Mod is a multiplier. ZERO PORT links two Zero tiles so the signal teleports instead of rebounding.',note:'The Inspector shows the exact rule and the live state.'},
-    {id:'long-run',title:'SOME MODS CHANGE THE MACHINE',body:'LONG CHAIN belongs to the machine, not one domino. A route through 10+ unique tiles makes every activated Star pay once.',note:'You do not need to memorise 28 Mods. Read the Market, then inspect what you install.'}
+    {id:'corner',title:'CORNER COUNTS ×3',body:'Two neighbours at a right angle: this tile counts ×3. Signal in: 6. Signal out: 18.',note:'Break the corner and the Mod is lost.'},
+    {id:'zero-port',title:'ZERO PORT TELEPORTS',body:'The signal reaches a Zero and reappears at the other Zero. No rebound, value unchanged: 8 in, 8 out.',note:'Some Mods change the route, not the number.'},
+    {id:'long-run',title:'LONG CHAIN PAYS STARS',body:'Route the signal through 10+ unique tiles and every Star it activates pays.',note:'Some Mods belong to the whole machine, not one tile.'},
+    {id:'market',title:'READ THE MARKET CARD',body:'Every card says what it does, shows the shape and tells you if your machine can use it now.',note:'20 Mods and 3 consumables. You never need to memorise them.'}
   ];
   const P={0:[],1:[[50,50]],2:[[28,28],[72,72]],3:[[28,28],[50,50],[72,72]],4:[[28,28],[72,28],[28,72],[72,72]],5:[[28,28],[72,28],[50,50],[28,72],[72,72]],6:[[28,23],[72,23],[28,50],[72,50],[28,77],[72,77]]};
   const pips=n=>(P[n]||[]).map(([x,y])=>`<i class="spip" style="left:${x}%;top:${y}%"></i>`).join('');
@@ -132,17 +150,16 @@
   }
   function modifierTutorTile(a,b,abbr='',classes=''){return`<div class="modifierTutorTile ${classes}">${dominoMarkup(a,b,abbr)}</div>`}
   function modifierVisual(step){
-    if(step.id==='terminal')return`<div class="modifierTutorScene" aria-label="Terminal Mod installed on one physical tile"><div class="modifierTutorSceneInner"><div class="modifierTutorTerminal">${modifierTutorTile(1,2,'','neighbour')}${modifierTutorTile(2,3,'TE','focus')}</div><div class="modifierTutorSceneState"><strong>INSTALLED</strong><span>ONE TILE</span></div></div></div>`;
-    if(step.id==='corner')return`<div class="modifierTutorScene" aria-label="Corner Mod: build two perpendicular neighbours, then the Mod becomes active at times three"><div class="modifierTutorSceneInner"><div class="modifierTutorCorner">${modifierTutorTile(1,2,'','north')}${modifierTutorTile(2,3,'CO','focus')}${modifierTutorTile(3,4,'','east')}</div><div class="modifierTutorSceneState modifierTutorCornerState"><span>BUILD</span><strong>ACTIVE ×3</strong></div></div></div>`;
-    if(step.id==='zero-port')return`<div class="modifierTutorScene" aria-label="Zero Port teleports the signal between two physical Zero tiles"><div class="modifierTutorSceneInner"><div class="modifierTutorPort">${modifierTutorTile(0,2,'ZP','focus')}<span class="modifierTutorPortArrow" aria-hidden="true">⇢</span>${modifierTutorTile(0,5,'ZP','focus')}</div><div class="modifierTutorSceneState"><span>ZERO</span><strong>TELEPORT</strong><span>ZERO</span></div></div></div>`;
-    if(step.id==='long-run')return`<div class="modifierTutorScene" aria-label="Long Chain activates across a route of ten or more unique physical tiles"><div class="modifierTutorSceneInner"><div class="modifierTutorChain">${modifierTutorTile(1,2)}${modifierTutorTile(2,3)}${modifierTutorTile(3,4)}${modifierTutorTile(4,5)}<span class="modifierTutorChainMore">… 10+</span></div><div class="modifierTutorSceneState"><span>ROUTE</span><strong>10+ UNIQUE TILES</strong></div></div></div>`;
-    return MG?.diagramHtml?.(step.id,false)||`<div class="modifierTutorScene"><strong>${step.title}</strong></div>`
+    if(step.id==='corner')return`<div class="modifierTutorScene" aria-label="Corner: signal enters with 6, the tile counts times three, signal leaves with 18"><div class="modifierTutorSceneInner"><div class="modifierTutorCorner">${modifierTutorTile(2,2,'','north')}${modifierTutorTile(2,3,'CR','focus')}${modifierTutorTile(3,3,'','east')}</div><div class="modifierTutorSceneState modifierTutorCornerState"><span>6 IN</span><strong>COUNTS ×3</strong><span>18 OUT</span></div></div><span class="modifierSignal modifierCornerSignal"></span><span class="modifierValue modifierCornerValue">6 → 18</span></div>`;
+    if(step.id==='zero-port')return`<div class="modifierTutorScene" aria-label="Zero Port: signal vanishes at one Zero tile and reappears at the other Zero, value unchanged"><div class="modifierTutorSceneInner"><div class="modifierTutorPort">${modifierTutorTile(0,2,'ZP','focus')}<span class="modifierTutorPortArrow" aria-hidden="true">⇢</span>${modifierTutorTile(0,5,'ZP','focus')}</div><div class="modifierTutorSceneState"><span>8 IN</span><strong>TELEPORT · NO REBOUND</strong><span>8 OUT</span></div></div><span class="modifierSignal modifierPortSignal"></span><span class="modifierValue modifierPortValue">8</span></div>`;
+    if(step.id==='long-run')return`<div class="modifierTutorScene" aria-label="Long Chain: signal lights a long route and every Star pays"><div class="modifierTutorSceneInner"><div class="modifierTutorChain">${modifierTutorTile(1,2)}${modifierTutorTile(2,3)}${modifierTutorTile(3,4)}${modifierTutorTile(4,5)}<span class="modifierTutorChainMore">… 10+</span></div><div class="modifierTutorSceneState"><span>10+ UNIQUE TILES</span><strong>EVERY ★ PAYS</strong></div></div><span class="modifierSignal modifierChainSignal"></span><span class="modifierStarPay" style="left:22%">★ +1c</span><span class="modifierStarPay" style="left:52%;animation-delay:.5s">★ +1c</span><span class="modifierStarPay" style="left:78%;animation-delay:1s">★ +1c</span></div>`;
+    return`<div class="modifierTutorScene" aria-label="Market card example"><div class="modifierTutorSceneInner"><div class="modifierTutorTerminal">${modifierTutorTile(2,3,'CR','focus')}${modifierTutorTile(0,2,'ZP','neighbour')}</div><div class="modifierTutorSceneState"><span>EFFECT</span><strong>SHAPE</strong><span>YOUR MACHINE</span></div></div></div>`
   }
 
   function ensureTutorialHub(){
     if(tutorialHub)return tutorialHub;
     tutorialHub=doc.createElement('dialog');tutorialHub.id='tutorialHub';tutorialHub.className='gameMenu tutorialHub';
-    tutorialHub.innerHTML='<div class="menuHead"><h2>Tutorials</h2><button class="iconButton" aria-label="Close tutorials">×</button></div><p class="tutorialHubIntro">Learn the language, then discover the systems as you need them.</p><button class="tutorialChoice" data-tutorial="basics"><strong>BASICS · 2 MIN</strong><small>Placement, signal, parity, Zero, rebound and T-Split.</small></button><button class="tutorialChoice" data-tutorial="modifiers"><strong>MODIFIERS · 2 MIN</strong><small>How Market Mods live on tiles: BUILD → REWARD.</small></button><button class="tutorialChoice" data-tutorial="systems"><strong>GAME MECHANICS · 3 MIN</strong><small>Circuits, machine modifiers and POWER.</small></button>';
+    tutorialHub.innerHTML='<div class="menuHead"><h2>Tutorials</h2><button class="iconButton" aria-label="Close tutorials">×</button></div><p class="tutorialHubIntro">Learn the language, then discover the systems as you need them.</p><button class="tutorialChoice" data-tutorial="basics"><strong>BASICS · 2 MIN</strong><small>In one side, out the other. Placement, parity, Zero and T-Split.</small></button><button class="tutorialChoice" data-tutorial="modifiers"><strong>MODIFIERS · 2 MIN</strong><small>How Market Mods live on tiles: BUILD → REWARD.</small></button><button class="tutorialChoice" data-tutorial="systems"><strong>GAME MECHANICS · 3 MIN</strong><small>Circuits, machine modifiers and POWER.</small></button>';
     doc.body.appendChild(tutorialHub);
     tutorialHub.querySelector('.iconButton').addEventListener('click',()=>tutorialHub.close());
     tutorialHub.addEventListener('click',event=>{
@@ -164,7 +181,7 @@
     modifierDialog.querySelector('.modifierTutorBody').textContent=step.body;
     modifierDialog.querySelector('.modifierTutorNote').textContent=step.note;
     const back=modifierDialog.querySelector('.modifierBack'),next=modifierDialog.querySelector('.modifierNext');
-    back.textContent=modifierStep?'BACK':'CLOSE';next.textContent=modifierStep===modifierSteps.length-1?'DONE':'NEXT';
+    back.textContent=modifierStep?'BACK':'CLOSE';next.textContent=modifierStep===modifierSteps.length-1?'DONE':'NEXT';modifierDialog.classList.remove('stepIn');void modifierDialog.offsetWidth;modifierDialog.classList.add('stepIn');
   }
   function ensureModifierDialog(){
     if(modifierDialog)return modifierDialog;
