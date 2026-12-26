@@ -1094,11 +1094,13 @@
     if(retain)return retainCascadeFx(d);
     while(board.querySelectorAll('.opfx:not(.signalValue):not(.cascadeRetained)').length>V.CASCADE.maxLabels)board.querySelector('.opfx:not(.signalValue):not(.cascadeRetained)')?.remove();setTimeout(()=>d.remove(),duration);return d
   }
-  const activePulses=new Map();
-  function pulsePiece(pp,lane,index){
+  const activePulses=new Map();let activeHalfPulses=0;
+  function pulsePiece(pp,lane,index,event){
     if(!pp)return;const el=board.querySelector(`[data-tile-id="${pp.tile.id}"]`);if(!el)return;
     const cls=lane.family==='echo'?'signalEcho':lane.path.endsWith('B')?'signalLane1':'signalLane0',token={};let owners=activePulses.get(el);if(!owners){owners=new Map();activePulses.set(el,owners)}owners.set(token,cls);el.classList.add('signalActive',cls);
     setTimeout(()=>{owners.delete(token);if(![...owners.values()].includes(cls))el.classList.remove(cls);if(!owners.size){el.classList.remove('signalActive');activePulses.delete(el)}},V.effectLifetime(index));
+    const plan=V.signalHalfPlan?.(event,index),cube=plan?el.querySelector(`.cube[data-half="${plan.half}"]`):null;
+    if(cube&&activeHalfPulses<28){activeHalfPulses++;cube.classList.add('signalHalfLit');cube.style.setProperty('--signal-half-opacity',String(plan.opacity));setTimeout(()=>{cube.classList.remove('signalHalfLit');cube.style.removeProperty('--signal-half-opacity');activeHalfPulses=Math.max(0,activeHalfPulses-1)},plan.durationMs)}
   }
   function laneId(lane){return lane.family+(lane.path?'.'+lane.path:'')}
   function laneLabel(lane){return V.laneLabel(lane.family,lane.path)}
@@ -1146,8 +1148,8 @@
     d.style.left=selected.x+'px';d.style.top=selected.y+'px'
   }
   function showOperation(e,lastOp,lane,index){
-    const half=V.operationHalf(e,lastOp),pp=pc(e.piece),cube=pp?.cubes.find(x=>x.half===half)||pp?.cubes[0];pulsePiece(pp,lane,index);if(!cube||e.value===0)return;
-    const kind=e.op==='multiply'?'multiply':'add',baseOperation=e.type==='echo-copy'?'COPY':V.scoreOperationLabel(e),operation=tutorial?`IN → ${baseOperation} → OUT`:baseOperation;
+    const half=V.operationHalf(e,lastOp),pp=pc(e.piece),cube=pp?.cubes.find(x=>x.half===half)||pp?.cubes[0];pulsePiece(pp,lane,index,e);if(!cube||e.value===0)return;
+    const kind=e.op==='multiply'?'multiply':'add',baseOperation=e.type==='echo-copy'?'COPY':V.scoreOperationLabel(e),operation=baseOperation;
     return fx(cube.x+1,cube.y+1,operation,e.after,`operationFlash ${kind}`,index,lane.family==='echo'?'echoLane':lane.path.endsWith('B')?'lane1':'lane0',false,tutorial?560:V.CASCADE.operationFlashMs)
   }
   function showCascadeSubtotal(item){
@@ -1156,7 +1158,7 @@
     const label=document.createElement('small'),number=document.createElement('strong');label.textContent=item.label;number.textContent=compact(item.output);d.append(label,number);board.appendChild(d);placeCascadeLabel(d,cube,{family:item.family,path:item.path||''});return d
   }
   async function settleCascadeScore(events,baseOutput,finalOutput,fallbackPiece){
-    clearTransientFx();board.querySelectorAll('.cascadeSubtotal').forEach(el=>el.remove());board.querySelectorAll('.signalActive,.signalLane0,.signalLane1,.signalEcho').forEach(el=>el.classList.remove('signalActive','signalLane0','signalLane1','signalEcho'));activePulses.clear();
+    clearTransientFx();board.querySelectorAll('.cascadeSubtotal').forEach(el=>el.remove());board.querySelectorAll('.signalActive,.signalLane0,.signalLane1,.signalEcho').forEach(el=>el.classList.remove('signalActive','signalLane0','signalLane1','signalEcho'));board.querySelectorAll('.signalHalfLit').forEach(el=>el.classList.remove('signalHalfLit'));activePulses.clear();activeHalfPulses=0;
     const accelerated=!tutorial&&fastForwardEnabled()&&events.length>V.CASCADE.playbackEventThreshold,items=V.cascadeSettlementPlan(events,baseOutput,fallbackPiece,tutorial?8:accelerated?V.CASCADE.acceleratedContributions:V.CASCADE.contributionLimit),cards=[],allPieceIds=[...new Set(items.flatMap(item=>item.pieceIds||[]))];
     let firstCard=null;if(items[0]){firstCard=showCascadeSubtotal(items[0]);cards.push(firstCard);setCascadeHighlight(items[0].pieceIds||[],[])}
     cascadeControl.phase='summary';emitMachineAudio('cascade-summary');board.dataset.cascadePhase='summary';

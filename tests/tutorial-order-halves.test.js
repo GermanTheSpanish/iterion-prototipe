@@ -1,0 +1,16 @@
+const assert=require('assert'),fs=require('fs'),path=require('path');
+const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const ux=read('ux-pass.js'),extras=read('ui-extras.js'),ui=read('ui.js'),theme=read('ui-theme.css'),index=read('index.html'),controller=read('tutorial-controller.js');
+assert.ok(extras.indexOf('data-tutorial="basics"')<extras.indexOf('data-tutorial="systems"')&&extras.indexOf('data-tutorial="systems"')<extras.indexOf('data-tutorial="modifiers"'),'order Basics, Game Mechanics, Modifiers');
+assert.match(theme,/body\.tutorialCoachTop \.app/,'coach in flow above board');
+assert.match(theme,/\.boardCoachLayer\.tutorial\{position:relative/,'coach never overlays machine');
+assert.match(index,/Leave tutorial/);assert.doesNotMatch(ux,/data-ux-action="leave">LEAVE/,'no LEAVE inside coach card');
+assert.match(controller,/market-corner/);assert.match(controller,/eligibleTileIds=\['d3-4','d5-6'\]/,'two tiles accept CORNER');
+assert.match(ux,/Same placement:/,'before/after Score');
+assert.match(ux,/tutorialHiddenSlot/,'minimal hand');assert.match(ux,/tutorialScoreVisible/,'Score only when lesson talks about it');
+assert.match(ui,/signalHalfPlan/);assert.match(theme,/signalHalfLit/);
+const V=require('../presentation.js');
+assert.deepEqual(V.signalHalfPlan({entryHalf:1},0),{half:1,durationMs:420,opacity:.92});
+assert.ok(V.signalHalfPlan({entryHalf:0},200).opacity<V.signalHalfPlan({entryHalf:0},0).opacity,'huge cascades degrade, no strobe');
+assert.equal(V.signalHalfPlan({},0),null);
+console.log('tutorial order + signal halves ok');

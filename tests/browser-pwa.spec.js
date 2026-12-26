@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const BUILD='20261225.6',NEXT_BUILD='20261225.7';
+const BUILD='20261225.7',NEXT_BUILD='20261225.8';
 
 async function openTutorialHub(page){const persistent=page.locator('#tutorialHubButton');if(await persistent.isVisible())await persistent.click();else await page.locator('#learnMonoid').click();await expect(page.locator('#tutorialHub')).toBeVisible()}
 async function startTutorialFromHub(page,kind){await openTutorialHub(page);await page.locator(`#tutorialHub [data-tutorial="${kind}"]`).click()}
@@ -51,12 +51,10 @@ test('MODIFIERS tutorial is real gameplay on the real board, no drawn dialog',as
   await page.setViewportSize({width:390,height:844});await page.goto('http://127.0.0.1:4173/');await page.locator('#titleCard').click();await openTutorialHub(page);await page.locator('[data-tutorial="modifiers"]').click();
   await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.tutorialKind)).toBe('modifiers');
   await expect(page.locator('#modifierTutorialDialog')).toHaveCount(0);
-  await expect(page.locator('#monoidBoardCoach h2')).toHaveText('LETTERS ON THE BACK');
-  await expect(page.locator('#monoidBoardCoach')).toContainText('Tap the black tile to flip it');
-  await expect(page.locator('#board .piece')).toHaveCount(2);
-  expect(await page.evaluate(()=>window.__monoidGame.candidatesForIndex(0).length)).toBe(1);
-  expect(await page.evaluate(()=>window.__monoidGame.state().cornerTileId)).toBe('d3-4');
-  const mark=page.locator('#board .tileModMark');await expect(mark).toHaveCount(1);await expect(mark).toHaveText('CR');expect(await mark.locator('span').count()).toBe(2);
+  await expect(page.locator('#overlayTitle')).toHaveText('MARKET');
+  await expect(page.locator('.tutorialMarketPurpose')).toContainText('Mods are bought here');
+  await expect(page.locator('#board .piece')).toHaveCount(6);
+  expect(await page.evaluate(()=>window.__monoidGame.state().tutorialCornerBefore)).toEqual(expect.objectContaining({'d3-4':expect.any(Number),'d5-6':expect.any(Number)}));
 });
 
 test('board-led mobile layout uses MONOID as menu and gives the board the full gameplay width',async({page})=>{
@@ -73,7 +71,7 @@ test('board-led mobile layout uses MONOID as menu and gives the board the full g
 
 test('tutorial starts directly with the first tile and a Leave action',async({page})=>{
   await page.setViewportSize({width:390,height:844});await page.goto('http://127.0.0.1:4173/');await page.locator('#titleCard').click();await startTutorialFromHub(page,'basics');
-  await expect(page.locator('#monoidBoardCoach h2')).toHaveText('THE FIRST TILE');await expect(page.locator('#monoidBoardCoach')).toContainText('Double-tap it to rotate');await expect(page.locator('#monoidBoardCoach [data-ux-action="leave"]')).toBeVisible()
+  await expect(page.locator('#monoidBoardCoach h2')).toHaveText('THE FIRST TILE');await expect(page.locator('#monoidBoardCoach')).toContainText('Double-tap it to rotate');await expect(page.locator('#leaveTutorial')).toHaveText('Leave tutorial')
 });
 
 test('manual update check confirms the current build',async({page})=>{
