@@ -34,13 +34,13 @@
     {title:'HAND',body:'These are the tiles you can play.',target:()=>handRail}
   ];
   const tutorialCopy=[
-    {title:'THE FIRST TILE',body:()=>ux.rotationSeen?'Rotated. Now place the Double anywhere.':'Drag the Double, then shake left ↔ right to rotate it.\nRelease it anywhere on the board.'},
-    {title:'MAKE A CONNECTION',body:()=> 'Matching numbers touch.\nConnect the 2 wherever you want.'},
-    {title:'BUILD THE SIGNAL',body:()=> 'EVEN adds. ODD multiplies.\nConnect the 3.'},
-    {title:'ZERO',body:()=> "Zero doesn't score.\nIt turns the signal back. Connect the 4."},
-    {title:'REBOUND',body:()=> 'Build from the other end.\nWhen the route reaches Zero, the signal rebounds.'},
-    {title:'EXTEND THE ARM',body:()=> 'Keep building from that arm.\nMake the machine longer.'},
-    {title:'T-SPLIT',body:()=> 'A Double can split a signal when both ends are connected.\nTry entering the Double from the side.'}
+    {title:'THE FIRST TILE',body:()=>ux.rotationSeen?'Rotated. Now place the Double anywhere.':'Every machine opens with a Double.\nDouble-tap it to rotate — or shake while dragging. Then place it anywhere.'},
+    {title:'IN ONE SIDE, OUT THE OTHER',body:()=> 'Connect 2 to 2. Watch: the signal enters through the half that touches, the tile works, and it leaves through the other half.'},
+    {title:'PREDICT THE EXIT',body:()=> 'EVEN adds. ODD multiplies.\nBefore you release the 3, say where the signal will come out.'},
+    {title:'ZERO TURNS IT BACK',body:()=> 'Connect the 4. Zero does not score: the signal hits it and rebounds the way it came.'},
+    {title:'BUILD FROM THE OTHER END',body:()=> 'The rebound gave you a second arm.\nExtend it: every new tile is a new way in and out.'},
+    {title:'MAKE IT LONGER',body:()=> 'Keep building from that arm.\nA longer machine gives the signal more to do.'},
+    {title:'T-SPLIT',body:()=> 'Enter a Double from the side and the signal splits out both ends.\nTry it.'}
   ];
   const tutorialPips={0:[],1:[[50,50]],2:[[28,28],[72,72]],3:[[28,28],[50,50],[72,72]],4:[[28,28],[72,28],[28,72],[72,72]],5:[[28,28],[72,28],[50,50],[28,72],[72,72]],6:[[28,23],[72,23],[28,50],[72,50],[28,77],[72,77]]};
 
@@ -98,7 +98,7 @@
   function hideCoach(nextMode='idle'){clearModeCoachTimer();clearClassicGuideTimer();clearFreshOpeningTimer();clearModeOnboardingVisuals();coach.hidden=true;coachKey='';ux.mode=nextMode;if(nextMode!=='tour')ux.tourStep=null;clearHighlights();document.body.classList.remove('monoidTourActive')}
 
   function renderTour(){const step=tour[ux.tourStep];if(!step)return finishTour();document.body.classList.add('monoidTourActive');highlight(step.target());showCoach('tour',ux.tourStep,`LEARN MONOID · ${ux.tourStep+1}/${tour.length}`,step.title,step.body,'<button data-ux-action="leave">LEAVE</button><span>TAP TO CONTINUE</span>')}
-  function startTour(){ux.tourStep=0;renderTour()}
+  function startTour(){requestAnimationFrame(()=>{finishTour();scheduleSync()})}
   function advanceTour(){if(ux.mode!=='tour')return;if(ux.tourStep<tour.length-1){ux.tourStep++;renderTour();return}finishTour()}
   function finishTour(){localStorage.setItem(TOUR_KEY,'seen');document.body.classList.remove('monoidTourActive');ux.mode='tutorial';ux.tourStep=null;renderTutorialCoach()}
 
@@ -150,9 +150,9 @@
   function showClassicGuide(step,title,body){localStorage.setItem(CLASSIC_GUIDE_KEY,String(step+1));showCoach('classicGuide',step,`CLASSIC · ${step+1}/3`,title,body);classicGuideTimer=setTimeout(()=>{classicGuideTimer=0;if(ux.mode==='classicGuide')hideCoach()},CLASSIC_COACH_MS)}
   function showClassicEventGuide(key,title,body){markClassicEventGuide(key);showCoach('classicGuide',`event:${key}`,'CLASSIC · DISCOVERY',title,body);classicGuideTimer=setTimeout(()=>{classicGuideTimer=0;if(ux.mode==='classicGuide')hideCoach()},CLASSIC_COACH_MS)}
   function classicSignalFacts(s){
-    let zero=false,split=false;
+    let zero=false,split=false;const circuit=Object.keys(s.circuitRanks||{}).length>0||!!s.pendingCircuit;
     for(const event of s.events||[]){if(Number(event?.rebounds)>0)zero=true;if(Number(event?.signal?.splits)>0||event?.reason==='split-complete')split=true;const trace=event?.signal?.trace||event?.signalShadow?.trace||event?.trace||[];if(trace.some(item=>item?.type==='rebound'))zero=true;if(trace.some(item=>item?.type==='signal-fork'))split=true;if(zero&&split)break}
-    return{zero,split}
+    return{zero,split,circuit}
   }
   function syncClassicGuide(flow,game){
     const fresh=PROFILE?.currentContext?.()==='fresh',s=game?.state?.(),eligible=fresh&&flow.screen==='game'&&s&&(s.gameMode||'classic')==='classic'&&!s.endlessMode&&!app.hidden;
@@ -164,11 +164,12 @@
     const step=classicGuideStep();
     if(step===0&&pieces>=1){showClassicGuide(0,'TARGET','Reach <strong>TARGET</strong> before <strong>MOVES</strong> run out.');return}
     if(step===1&&pieces>=1){showClassicGuide(1,'INSPECT','Hold any <strong>TILE</strong> to open its <strong>INSPECTOR</strong>.');return}
-    if(step===2&&pieces>=2){showClassicGuide(2,'SIGNAL','Each placement fires the <strong>SIGNAL</strong>.<br><strong>EVEN</strong> adds · <strong>ODD</strong> multiplies.');return}
+    if(step===2&&pieces>=2){showClassicGuide(2,'SIGNAL','The signal enters through the half that touches and leaves through the other.<br><strong>EVEN</strong> adds · <strong>ODD</strong> multiplies.');return}
     if(step<3)return;
     const seen=classicEventGuideState(),facts=classicSignalFacts(s);
     if(facts.zero&&!seen.zero){showClassicEventGuide('zero','ZERO','A <strong>ZERO</strong> rebounds the <strong>SIGNAL</strong> back through the machine.');return}
     if(facts.split&&!seen.split){showClassicEventGuide('split','T-SPLIT','A <strong>T-SPLIT</strong> sends the <strong>SIGNAL</strong> down two routes.<br>Both outputs are added together.');return}
+    if(facts.circuit&&!seen.circuit){showClassicEventGuide('circuit','CIRCUIT','You closed a loop. A <strong>CIRCUIT</strong> rewards the signal for passing through it.');return}
     if(wins>=1&&!seen.machine)showClassicEventGuide('machine','MACHINE STAYS','Your <strong>MACHINE</strong> stays between rounds.<br>Keep building it.')
   }
   function showRunBriefing({forceModeIntro=false}={}){const config=modeOnboardingConfig();pendingForcedModeIntro=!!(forceModeIntro&&config);if(showFirstBrief())return true;const force=pendingForcedModeIntro;pendingForcedModeIntro=false;return config?showModeReveal(config.id,{force}):false}

@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const BUILD='20261225.2',NEXT_BUILD='20261225.3';
+const BUILD='20261225.3',NEXT_BUILD='20261225.4';
 
 async function openTutorialHub(page){const persistent=page.locator('#tutorialHubButton');if(await persistent.isVisible())await persistent.click();else await page.locator('#learnMonoid').click();await expect(page.locator('#tutorialHub')).toBeVisible()}
 async function startTutorialFromHub(page,kind){await openTutorialHub(page);await page.locator(`#tutorialHub [data-tutorial="${kind}"]`).click()}
@@ -51,10 +51,10 @@ test('modifier mini tutorial uses game domino language and a clean full-screen h
   await page.setViewportSize({width:390,height:844});await page.goto('http://127.0.0.1:4173/');await page.locator('#titleCard').click();await openTutorialHub(page);await page.locator('[data-tutorial="modifiers"]').click();
   const dialog=page.locator('#modifierTutorialDialog');await expect(dialog).toBeVisible();const dialogBox=await dialog.boundingBox();expect(dialogBox.width).toBeGreaterThanOrEqual(389);expect(dialogBox.height).toBeGreaterThanOrEqual(843);
   const steps=[
-    {title:'MODS LIVE ON TILES',locator:'.modifierTutorNote',text:'Hold any Modded tile',tiles:2},
-    {title:'BUILD → REWARD',locator:'.modifierTutorNote',text:'CORNER',tiles:3},
-    {title:'SOME MODS CHANGE SIGNALS',locator:'.modifierTutorBody',text:'ZERO PORT',tiles:2},
-    {title:'SOME MODS CHANGE THE MACHINE',locator:'.modifierTutorBody',text:'LONG CHAIN',tiles:4}
+    {title:'CORNER COUNTS ×3',locator:'.modifierTutorBody',text:'Signal in: 6',tiles:3},
+    {title:'ZERO PORT TELEPORTS',locator:'.modifierTutorBody',text:'8 in, 8 out',tiles:2},
+    {title:'LONG CHAIN PAYS STARS',locator:'.modifierTutorBody',text:'10+ unique tiles',tiles:4},
+    {title:'READ THE MARKET CARD',locator:'.modifierTutorNote',text:'20 Mods and 3 consumables',tiles:2}
   ];
   for(let i=0;i<steps.length;i++){
     const step=steps[i];await expect(page.locator('.modifierTutorTitle')).toHaveText(step.title);await expect(page.locator('.modifierTutorVisual .domino')).toHaveCount(step.tiles);await expect(page.locator(step.locator)).toContainText(step.text);await expect(page.locator('.modifierTutorKicker')).toHaveText(`MODIFIERS · ${i+1}/4`);await page.locator('.modifierNext').click()
@@ -64,7 +64,7 @@ test('modifier mini tutorial uses game domino language and a clean full-screen h
 
 test('modifier mini tutorial stays readable on compact phones and respects reduced motion',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:375,height:667});await page.goto('http://127.0.0.1:4173/');await page.locator('#titleCard').click();await openTutorialHub(page);await page.locator('[data-tutorial="modifiers"]').click();
-  await expect(page.locator('#modifierTutorialDialog')).toBeVisible();const layout=await page.evaluate(()=>{const dialog=document.querySelector('#modifierTutorialDialog'),body=document.querySelector('.modifierTutorBody'),note=document.querySelector('.modifierTutorNote'),focus=document.querySelector('.modifierTutorTerminal .focus');return{scrolls:dialog.scrollHeight>dialog.clientHeight||dialog.scrollWidth>dialog.clientWidth,bodySize:parseFloat(getComputedStyle(body).fontSize),noteSize:parseFloat(getComputedStyle(note).fontSize),animation:getComputedStyle(focus).animationName}});expect(layout.scrolls).toBe(false);expect(layout.bodySize).toBeGreaterThanOrEqual(16);expect(layout.noteSize).toBeGreaterThanOrEqual(13);expect(layout.animation).toBe('none');
+  await expect(page.locator('#modifierTutorialDialog')).toBeVisible();const layout=await page.evaluate(()=>{const dialog=document.querySelector('#modifierTutorialDialog'),body=document.querySelector('.modifierTutorBody'),note=document.querySelector('.modifierTutorNote'),focus=document.querySelector('.modifierSignal');return{scrolls:dialog.scrollHeight>dialog.clientHeight||dialog.scrollWidth>dialog.clientWidth,bodySize:parseFloat(getComputedStyle(body).fontSize),noteSize:parseFloat(getComputedStyle(note).fontSize),animation:getComputedStyle(focus).animationName}});expect(layout.scrolls).toBe(false);expect(layout.bodySize).toBeGreaterThanOrEqual(16);expect(layout.noteSize).toBeGreaterThanOrEqual(13);expect(layout.animation).toBe('none');
 });
 
 test('board-led mobile layout uses MONOID as menu and gives the board the full gameplay width',async({page})=>{
@@ -79,9 +79,9 @@ test('board-led mobile layout uses MONOID as menu and gives the board the full g
   expect(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight&&document.documentElement.scrollWidth<=innerWidth)).toBe(true)
 });
 
-test('tutorial tour prioritises TAP TO CONTINUE over Leave',async({page})=>{
+test('tutorial starts directly with the first tile and a Leave action',async({page})=>{
   await page.setViewportSize({width:390,height:844});await page.goto('http://127.0.0.1:4173/');await page.locator('#titleCard').click();await startTutorialFromHub(page,'basics');
-  await expect(page.locator('#monoidBoardCoach')).toContainText('TAP TO CONTINUE');const hierarchy=await page.evaluate(()=>{const card=document.querySelector('#monoidBoardCoach'),tap=card.querySelector('.boardCoachActions span'),leave=card.querySelector('[data-ux-action="leave"]');return{tapSize:parseFloat(getComputedStyle(tap).fontSize),tapWeight:Number(getComputedStyle(tap).fontWeight),leaveSize:parseFloat(getComputedStyle(leave).fontSize),leaveOpacity:parseFloat(getComputedStyle(leave).opacity)}});expect(hierarchy.tapSize).toBeGreaterThan(hierarchy.leaveSize);expect(hierarchy.tapWeight).toBeGreaterThan(700);expect(hierarchy.leaveOpacity).toBeLessThan(.6)
+  await expect(page.locator('#monoidBoardCoach h2')).toHaveText('THE FIRST TILE');await expect(page.locator('#monoidBoardCoach')).toContainText('Double-tap it to rotate');await expect(page.locator('#monoidBoardCoach [data-ux-action="leave"]')).toBeVisible()
 });
 
 test('manual update check confirms the current build',async({page})=>{

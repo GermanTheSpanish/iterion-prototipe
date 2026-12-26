@@ -1,0 +1,14 @@
+const assert=require('assert'),fs=require('fs'),path=require('path');
+const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const ux=read('ux-pass.js'),ui=read('ui.js'),extras=read('ui-extras.js'),help=read('help.js');
+assert.match(ux,/IN ONE SIDE, OUT THE OTHER/,'central mental model taught by doing');
+assert.match(ux,/PREDICT THE EXIT/,'prediction before release');
+assert.match(ux,/startTour.*finishTour/,'no five-tap tour before playing');
+assert.match(ui,/IN → \$\{baseOperation\} → OUT/,'cascade labels show entry, operation, exit in tutorial');
+assert.match(ui,/ondblclick/,'double-tap rotate alternative exists');
+assert.match(ux,/Double-tap it to rotate — or shake while dragging/,'shake is not the only taught path');
+assert.match(extras,/Break the corner and the Mod is lost/,'topology mod loss told truthfully');
+assert.doesNotMatch(extras,/stays installed even if its condition/,'false installed text removed');
+assert.match(ux,/showClassicEventGuide\('circuit','CIRCUIT'/,'circuit coach only when it first happens');
+assert.match(help,/double-tap it to rotate/);
+console.log('tutorial signal in/out regression tests passed');
