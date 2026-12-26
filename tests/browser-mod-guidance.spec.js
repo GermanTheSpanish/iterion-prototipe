@@ -12,14 +12,33 @@ async function startWithCorner(page){
   await page.goto('http://127.0.0.1:4173/');await page.locator('#titleCard').click();await page.locator('#startRun').click();
 }
 
-test('Modifier primer animates the signal through each Mod with before and after values',async({page})=>{
+test('MODIFIERS tutorial fires each Mod through real placements and ends in the real Market',async({page})=>{
   await page.setViewportSize({width:390,height:844});await page.goto('http://127.0.0.1:4173/');await page.locator('#titleCard').click();await page.locator('#learnMonoid').click();
-  await page.locator('#tutorialHub [data-tutorial="modifiers"]').click();await expect(page.locator('#modifierTutorialDialog')).toBeVisible();
-  await expect(page.locator('.modifierTutorTitle')).toHaveText('CORNER COUNTS ×3');await expect(page.locator('.modifierTutorScene .domino')).toHaveCount(3);await expect(page.locator('.modifierTutorSceneState')).toContainText('6 IN');await expect(page.locator('.modifierTutorSceneState')).toContainText('18 OUT');await expect(page.locator('.modifierTutorNote')).toContainText('Break the corner and the Mod is lost');
-  expect(await page.locator('.modifierCornerSignal').evaluate(el=>getComputedStyle(el).animationName)).toContain('modifierCornerSignal');
-  await page.locator('.modifierNext').click();await expect(page.locator('.modifierTutorTitle')).toHaveText('ZERO PORT TELEPORTS');await expect(page.locator('.modifierTutorScene .domino')).toHaveCount(2);await expect(page.locator('.modifierTutorSceneState')).toContainText('NO REBOUND');expect(await page.locator('.modifierPortSignal').evaluate(el=>getComputedStyle(el).animationName)).toContain('modifierPortSignal');
-  await page.locator('.modifierNext').click();await expect(page.locator('.modifierTutorTitle')).toHaveText('LONG CHAIN PAYS STARS');await expect(page.locator('.modifierTutorScene .domino')).toHaveCount(4);await expect(page.locator('.modifierTutorSceneState')).toContainText('EVERY ★ PAYS');expect(await page.locator('.modifierChainSignal').evaluate(el=>getComputedStyle(el).animationName)).toContain('modifierChainSignal');
-  await page.locator('.modifierNext').click();await expect(page.locator('.modifierTutorTitle')).toHaveText('READ THE MARKET CARD');await expect(page.locator('.modifierTutorNote')).toContainText('20 Mods and 3 consumables');await expect(page.locator('#modifierTutorialDialog')).not.toContainText('28 Mods');
+  await page.locator('#tutorialHub [data-tutorial="modifiers"]').click();
+  await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.modifiersPhase)).toBe('corner');
+  const place=async()=>{const tile=page.locator('#hand .tile').first(),box=await tile.boundingBox();
+    const target=await page.evaluate(()=>{const g=window.__monoidGame,E=window.IterionEngine,D=window.IterionData,t=g.state().hand[0],c=g.candidatesForIndex(0)[0],r=document.querySelector('#board').getBoundingClientRect();const p=E.pieceFrom(t,c.x,c.y,0,c.rr,-1);return{x:r.left+((p.rect.minx+p.rect.maxx)/2/E.G)*r.width,y:r.top+((p.rect.miny+p.rect.maxy)/2/E.H)*r.height+(D.DRAG_Y_OFFSET||0)}});
+    const sx=box.x+box.width/2,sy=box.y+box.height/2;await page.mouse.move(sx,sy);await page.mouse.down();await page.mouse.move(sx+18,sy,{steps:2});await page.mouse.move(target.x,target.y,{steps:8});await page.mouse.up();
+    await expect.poll(()=>page.evaluate(()=>window.__monoidGame.state().running),{timeout:15000}).toBe(false)};
+  await place();expect(await page.evaluate(()=>window.__monoidGame.state().score)).toBe(216);
+  await expect(page.locator('#monoidBoardCoach')).toContainText('counted ×9');
+  await page.locator('[data-ux-action="modifiers-next"]').click();
+  await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.modifiersPhase)).toBe('zero-port');
+  await expect(page.locator('#board .tileModMark')).toHaveText(['ZP','ZP']);
+  await place();expect(await page.evaluate(()=>window.__monoidGame.state().score)).toBe(99);
+  await expect(page.locator('#monoidBoardCoach')).toContainText('No rebound');
+  await page.locator('[data-ux-action="modifiers-next"]').click();
+  await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.modifiersPhase)).toBe('long-run');
+  await expect(page.locator('#board .upgradeDot')).toHaveCount(3);
+  expect(await page.locator('#board .upgradeDot').first().evaluate(el=>getComputedStyle(el).display)).not.toBe('none');
+  await place();expect(await page.evaluate(()=>window.__monoidGame.state().score)).toBe(1544);
+  await expect(page.locator('#monoidBoardCoach')).toContainText('Every ★ paid');
+  await page.locator('[data-ux-action="modifiers-next"]').click();
+  await expect(page.locator('#overlayTitle')).toHaveText('MARKET');
+  await expect(page.locator('.marketOffer')).toHaveCount(3);
+  await page.locator('#overlayPrimary').click();
+  await expect(page.locator('#monoidBoardCoach h2')).toHaveText('READ THE MARKET CARD');
+  await expect(page.locator('#monoidBoardCoach')).toContainText('20 Mods and 3 consumables');
 });
 
 test('Inspector shows schematic, player-facing rule and live Mod status',async({page})=>{

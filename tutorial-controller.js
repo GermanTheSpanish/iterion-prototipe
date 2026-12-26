@@ -27,8 +27,34 @@
       const facade={...game,state:()=>proxy};tutorialKinds.set(facade,'systems');return facade
     }
 
+    // MODIFIERS is real gameplay: each phase preloads a real machine with
+    // the Mod installed and the player makes the placement that fires it.
+    // The cascade, animation and sound are the game's own. No diagrams.
+    const MODIFIER_PHASES={
+      corner:{specs:[['d3-3',4,10,0],['d3-4',8,10,0]],hand:'d4-4',candidate:{x:10,y:6,rr:1},mods:['corner'],cornerTileId:'d3-4',round:0,coins:0},
+      'zero-port':{specs:[['d0-3',2,10,0],['d3-3',6,10,0],['d0-5',12,8,1]],hand:'d5-6',candidate:{x:14,y:10,rr:0},mods:['zero-port'],zeroPortTileIds:['d0-3','d0-5'],round:1,coins:0},
+      'long-run':{specs:[['d1-1',0,4,1],['d1-2',2,4,0,1],['d2-3',6,4,0],['d3-4',10,4,0,1],['d4-5',14,4,0],['d5-6',16,6,1],['d6-6',14,10,0],['d3-6',10,10,0,1],['d3-3',6,10,0],['d3-5',6,12,1]],hand:'d5-5',candidate:{x:6,y:16,rr:1},mods:['long-run'],round:2,coins:20}
+    };
+    const modifierCandidates=new WeakMap();
+    function prepareModifiersPhase(game,phase){
+      const E=root.IterionEngine,D=root.IterionData,s=game.state(),spec=MODIFIER_PHASES[phase];if(!spec)return false;
+      for(const tile of s.set)tile.upgrade=0;
+      s.pieces=spec.specs.map(([id,x,y,rr,up],i)=>{const tile=s.set.find(t=>t.id===id);if(up)tile.upgrade=up;const p=E.pieceFrom(tile,x,y,0,rr,i+1);p.tile={...tile};return p});
+      s.events=[];s.placedTileIds=spec.specs.map(a=>a[0]);s.idc=spec.specs.length;s.turn=spec.specs.length;s.roundTurn=1;s.round=spec.round;s.score=0;s.scoreExact='0';s.best=0;s.coins=spec.coins;s.wins=[];s.circuitRanks={};s.circuitSignatures=[];s.pendingCircuit=null;s.pendingModPlacement=null;s.mods=[...spec.mods];
+      s.cornerTileId=spec.cornerTileId||null;s.zeroPortTileIds=spec.zeroPortTileIds?[...spec.zeroPortTileIds]:[];
+      s.cleared=false;s.blocked=false;s.needsReroll=false;s.running=false;s.failureReason=null;s.shopOpen=false;s.shopType=null;s.shopOffers=[];s.nextShopType='none';s.intermissionResolved=true;s.undoFrame=null;s.roundUpgradeCoins=0;
+      const hand=s.set.find(t=>t.id===spec.hand);s.hand=Array(D.HAND_SIZE).fill(null);s.hand[0]=hand;
+      s.reserve=s.set.filter(t=>!s.placedTileIds.includes(t.id)&&t.id!==spec.hand);
+      if(game.config?.TARGETS)game.config.TARGETS[spec.round]=phase==='long-run'?100:1e9;
+      modifierCandidates.set(game,spec.candidate);scheduleSync();return true
+    }
+    function primeModifiersGame(game){
+      prepareModifiersPhase(game,'corner');
+      const facade={...game};tutorialKinds.set(facade,'modifiers');modifierCandidates.set(facade,modifierCandidates.get(game));return facade
+    }
+
     const baseCreateGame=root.IterionGame?.createGame;
-    if(typeof baseCreateGame==='function')root.IterionGame.createGame=function(engine,options){const game=baseCreateGame.call(this,engine,options);if(nextTutorialKind!=='systems')return game;nextTutorialKind='basics';return primeSystemsGame(game)};
+    if(typeof baseCreateGame==='function')root.IterionGame.createGame=function(engine,options){const game=baseCreateGame.call(this,engine,options);if(nextTutorialKind==='systems'){nextTutorialKind='basics';return primeSystemsGame(game)}if(nextTutorialKind==='modifiers'){nextTutorialKind='basics';return primeModifiersGame(game)}return game};
 
     const canonicalBestSignal=root.IterionEngine?.bestSignal;
     if(typeof canonicalBestSignal==='function')root.IterionEngine.bestSignal=function(startId,pieces,options){const result=canonicalBestSignal.call(this,startId,pieces,options);const flow=gameFlow();if(getTutorialKind()==='basics'&&flow.screen==='tutorial'&&flow.tutorialStep===4&&Number(startId)>=100000)return{...result,rebounds:Math.max(1,result.rebounds||0)};return result};
@@ -47,7 +73,7 @@
       if(tutorialPatch?.game===game)return;restorePatch();
       const candidates=game.candidatesForIndex,openShop=game.openShop,finishPlacement=game.finishPlacement;
       tutorialPatch={game,candidates,openShop,finishPlacement};
-      game.candidatesForIndex=function(i){if(i!==0)return[];return candidates(i)};
+      game.candidatesForIndex=function(i){if(i!==0)return[];const all=candidates(i);if(getTutorialKind()==='modifiers'){const want=modifierCandidates.get(game);if(want)return all.filter(c=>c.x===want.x&&c.y===want.y&&c.rr===want.rr)}return all};
       game.openShop=function(...args){
         if(getTutorialKind()==='basics'&&gameFlow().screen==='tutorial'&&gameFlow().tutorialStep===5&&game.state().turn<7)return true;
         const options=args[0]&&typeof args[0]==='object'?{...args[0],allowUnaffordable:true}:{allowUnaffordable:true};return openShop(options)
@@ -60,10 +86,10 @@
         return result
       }
     }
-    function setNextKind(kind){nextTutorialKind=kind==='systems'?'systems':'basics'}
+    function setNextKind(kind){nextTutorialKind=kind==='systems'||kind==='modifiers'?kind:'basics'}
     function kindFor(game){return tutorialKinds.get(game)||null}
 
-    const api=Object.freeze({setNextKind,kindFor,prepareHand,ensurePatch,restorePatch});
+    const api=Object.freeze({setNextKind,kindFor,prepareHand,prepareModifiersPhase,ensurePatch,restorePatch});
     root.__monoidTutorialControllerInstance=api;
     return api
   }

@@ -2,7 +2,7 @@
   'use strict';
   const $=id=>document.getElementById(id);
   const app=document.querySelector('.app'),board=$('board'),boardShell=document.querySelector('.boardShell'),handRail=document.querySelector('.handRail'),machineModStatus=$('machineModStatus'),overlay=$('overlay'),modal=overlay?.querySelector('.modal'),overlayTitle=$('overlayTitle'),overlayPrimary=$('overlayPrimary');
-  const learn=$('learnMonoid'),replay=$('replayTutorial'),systems=$('systemsTutorial'),startRun=$('startRun'),modeClassic=$('modeClassic'),leaveTutorial=$('leaveTutorial');
+  const learn=$('learnMonoid'),replay=$('replayTutorial'),systems=$('systemsTutorial'),modifiers=$('modifiersTutorial'),startRun=$('startRun'),modeClassic=$('modeClassic'),leaveTutorial=$('leaveTutorial');
   if(!app||!board||!boardShell||!overlay||!modal)return;
 
   const PROFILE=root.MonoidProfile,scopeKey=key=>PROFILE?.storageKey?.(key)||key;
@@ -15,7 +15,7 @@
     peaks:Object.freeze({id:'peaks',kicker:'THE PEAKS · 5|5',name:'THE PEAKS',reveal:'Signal starts at 2.\nCentral Peak Cores overcharge it.\nLEAD → LINK.',orientTitle:'REACH THE PEAK',orient:'The centre of each half is a Peak Core. Route through one before Signal dies.',discoveryTitle:'PEAK CORE',discovery:'Peak Cores add double normal Core charge.',payoffTitle:'PEAK CHARGED',payoff:'Peak Core overcharges Signal. LEAD and LINK abilities still apply.'}),
     islands:Object.freeze({id:'islands',kicker:'THE ISLANDS · 6|6',name:'THE ISLANDS',reveal:'Every Core can found an island.\nDisconnected islands are dormant.\nLink them into the active network.',orientTitle:'BUILD FROM CORES',orient:'A free Core can start a disconnected island. Only linked islands score.',discoveryTitle:'ISLAND',discovery:'Build outward now. Connect it later.',payoffTitle:'ISLANDS LINKED',payoff:'Linked islands join the network and add Signal.'})
   });
-  const ux={mode:'idle',tourStep:null,commerce:null,tutorialKind:null,systemsPhase:null,rotationSeen:false,modeOnboarding:null};
+  const ux={mode:'idle',tourStep:null,commerce:null,tutorialKind:null,systemsPhase:null,modifiersPhase:null,rotationSeen:false,modeOnboarding:null};
   Object.defineProperty(root,'__monoidUx',{configurable:true,get:()=>({...ux})});
 
   document.title=document.title.replace(/^NOMON\b/,'MONOID');
@@ -119,10 +119,30 @@
     }
     highlight(board);showCoach('tutorial','systems-complete','SYSTEMS · 4/4','MACHINE EVOLUTION','Circuits reward structure. Mods reshape behaviour. POWER raises operation magnitude.','<button class="primary" data-ux-action="systems-finish">FINISH</button><button data-ux-action="systems-retry">TRY AGAIN</button>');coach.classList.add('coachBottom')
   }
+
+  const MODIFIER_COACH={
+    corner:{n:1,preload:2,title:'CORNER COUNTS ×3',before:'CORNER lives on the [3|4].\nPlace the [4|4] to close the right angle.',after:'Its ×3 counted ×9.\nBreak the corner and the Mod is lost.',next:'NEXT · ZERO PORT'},
+    'zero-port':{n:2,preload:3,title:'ZERO PORT TELEPORTS',before:'Two zeros are linked by ZERO PORT.\nFeed the right one: place the [5|6].',after:'No rebound.\nThe signal left through the other zero.',next:'NEXT · LONG CHAIN'},
+    'long-run':{n:3,preload:10,title:'LONG CHAIN PAYS STARS',before:'LONG CHAIN is active and three tiles carry a ★.\nPlace the last tile: send the signal through all of them.',after:'Ten tiles activated. Every ★ paid: +3c, not just the biggest.',next:'NEXT · MARKET'}
+  };
+  function renderModifiersCoach(){
+    const game=currentGame(),s=game?.state?.();if(!game||!s)return;
+    if(ux.modifiersPhase==='market'){
+      if(s.shopOpen&&s.shopType==='market'){coach.hidden=true;return}
+      highlight(board);showCoach('tutorial','modifiers-complete','MODIFIERS · 4/4','READ THE MARKET CARD','That was the real Market. Every card says what it does, shows the shape and tells you if your machine can use it now.\n20 Mods and 3 consumables. You never need to memorise them.','<button class="primary" data-ux-action="modifiers-finish">FINISH</button><button data-ux-action="modifiers-retry">TRY AGAIN</button>');coach.classList.add('coachBottom');return
+    }
+    const copy=MODIFIER_COACH[ux.modifiersPhase];if(!copy)return;
+    const done=s.pieces.length>copy.preload&&!s.running;
+    highlight(document.querySelector('#hand .tile:not(.tutorialLocked)')||document.querySelector('#hand .tile'));
+    if(done)showCoach('tutorial',`modifiers-${ux.modifiersPhase}-done`,`MODIFIERS · ${copy.n}/4`,copy.title,copy.after,`<button class="primary" data-ux-action="modifiers-next">${copy.next}</button><button data-ux-action="leave">LEAVE</button>`);
+    else showCoach('tutorial',`modifiers-${ux.modifiersPhase}`,`MODIFIERS · ${copy.n}/4`,copy.title,copy.before,'<button data-ux-action="leave">LEAVE</button>');
+    coach.classList.add('coachBottom')
+  }
   function renderTutorialCoach(){
     const flow=gameFlow();if(flow.screen!=='tutorial'){if(ux.mode==='tutorial')hideCoach();return}if(ux.mode==='tour')return;
     const commerce=overlay.classList.contains('show')&&modal.classList.contains('commerceModal');if(commerce){if(ux.mode==='tutorial')coach.hidden=true;return}
     if(ux.tutorialKind==='systems'){syncTutorialHandVisuals();syncTutorialHandLocks();renderSystemsCoach();return}
+    if(ux.tutorialKind==='modifiers'){syncTutorialHandVisuals();syncTutorialHandLocks();renderModifiersCoach();return}
     const game=currentGame(),step=Math.max(0,Math.min(5,Number(flow.tutorialStep)||0)),turn=game?.state?.().turn||0,copyIndex=step===5?(turn<6?5:6):step,copy=tutorialCopy[copyIndex];
     if(step===0&&!game?.state?.().pieces.length&&game.state().rootRR!==rotationStart)ux.rotationSeen=true;
     ux.mode='tutorial';syncTutorialHandVisuals();syncTutorialHandLocks();highlight(document.querySelector('#hand .tile:not(.tutorialLocked)')||document.querySelector('#hand .tile'));
@@ -180,6 +200,7 @@
 
   const replayOriginal=replay?.onclick;
   function startSystemsTutorial(e){if(typeof replayOriginal!=='function')return;tutorialController.setNextKind('systems');replayOriginal.call(replay,e);requestAnimationFrame(scheduleSync)}
+  function startModifiersTutorial(e){if(typeof replayOriginal!=='function')return;tutorialController.setNextKind('modifiers');replayOriginal.call(replay,e);requestAnimationFrame(scheduleSync)}
   coach.addEventListener('click',e=>{
     const action=e.target.closest('[data-ux-action]')?.dataset.uxAction;
     if(action==='leave'){e.stopPropagation();leaveTutorial?.click();return}
@@ -190,13 +211,16 @@
     if(action==='systems-next'){ux.systemsPhase='power';renderTutorialCoach();return}
     if(action==='systems-finish'){leaveTutorial?.click();return}
     if(action==='systems-retry'){startSystemsTutorial(e);return}
+    if(action==='modifiers-next'){if(ux.modifiersPhase==='long-run'){ux.modifiersPhase='market';const mg=currentGame(),ms=mg?.state?.();if(ms){ms.cleared=true;ms.nextShopType='market';ms.intermissionResolved=false}mg?.openIntermission?.();root.dispatchEvent(new CustomEvent('monoid:tutorial-render'));coach.hidden=true;return}const order=['corner','zero-port','long-run'],next=order[order.indexOf(ux.modifiersPhase)+1];if(next){ux.modifiersPhase=next;tutorialController.prepareModifiersPhase(currentGame(),next);root.dispatchEvent(new CustomEvent('monoid:tutorial-render'));renderTutorialCoach()}return}
+    if(action==='modifiers-finish'){leaveTutorial?.click();return}
+    if(action==='modifiers-retry'){startModifiersTutorial(e);return}
     if(ux.mode==='tour')advanceTour()
   });
 
   function wrapTutorialTrigger(button){if(!button||button.__monoidUxWrapped)return;const original=button.onclick;if(typeof original!=='function')return;button.__monoidUxWrapped=true;button.onclick=function(e){tutorialController.setNextKind('basics');const value=original.call(this,e);requestAnimationFrame(scheduleSync);return value}}
   function scheduleNewRunBriefing(previousGame,previousRunId,{skipWhenSaved=false,forceModeIntro=false,hadSaved=false}={}){let attempts=0;const probe=()=>{const game=currentGame(),runId=game?.state?.().runId||null,started=gameFlow().screen==='game'&&game&&(game!==previousGame||runId!==previousRunId);if(started){if(!(skipWhenSaved&&hadSaved))showRunBriefing({forceModeIntro});return}attempts++;if(attempts<30)requestAnimationFrame(probe)};requestAnimationFrame(probe)}
   function wrapNewRunTrigger(button,{skipWhenSaved=false,forceModeIntro=false}={}){if(!button||button.__monoidBriefWrapped)return;const original=button.onclick;if(typeof original!=='function')return;button.__monoidBriefWrapped=true;button.onclick=function(e){const hadSaved=!!localStorage.getItem(ACTIVE_RUN_KEY),previousGame=currentGame(),previousRunId=previousGame?.state?.().runId||null,value=original.call(this,e);scheduleNewRunBriefing(previousGame,previousRunId,{skipWhenSaved,forceModeIntro,hadSaved});return value}}
-  wrapTutorialTrigger(learn);wrapTutorialTrigger(replay);if(systems)systems.onclick=startSystemsTutorial;wrapNewRunTrigger(startRun,{forceModeIntro:true});wrapNewRunTrigger(modeClassic,{skipWhenSaved:true});
+  wrapTutorialTrigger(learn);wrapTutorialTrigger(replay);if(systems)systems.onclick=startSystemsTutorial;if(modifiers)modifiers.onclick=startModifiersTutorial;wrapNewRunTrigger(startRun,{forceModeIntro:true});wrapNewRunTrigger(modeClassic,{skipWhenSaved:true});
 
   app.addEventListener('pointerdown',e=>{
     if(ux.mode==='firstBrief'&&!coach.contains(e.target)){acknowledgeFirstBrief();return}
@@ -220,8 +244,8 @@
   function syncExperience(){
     document.title=document.title.replace(/^NOMON\b/,'MONOID');if(wordmark&&wordmark.textContent.trim()==='NOMON')wordmark.textContent='MONOID';
     const flow=gameFlow(),game=currentGame();
-    if(flow.screen==='tutorial'&&game&&game!==lastTutorialGame){lastTutorialGame=game;ux.tutorialKind=tutorialController.kindFor(game)||'basics';ux.systemsPhase=ux.tutorialKind==='systems'?'circuit':null;ux.rotationSeen=false;rotationStart=game.state().rootRR||0;tutorialController.ensurePatch();if(ux.tutorialKind==='basics'){tutorialController.prepareHand(game,'d2-2');startTour()}else{hideCoach('tutorial');renderSystemsCoach()}}
-    else if(flow.screen!=='tutorial'&&lastTutorialGame){lastTutorialGame=null;tutorialController.restorePatch();ux.tutorialKind=null;ux.systemsPhase=null;ux.rotationSeen=false}
+    if(flow.screen==='tutorial'&&game&&game!==lastTutorialGame){lastTutorialGame=game;ux.tutorialKind=tutorialController.kindFor(game)||'basics';ux.systemsPhase=ux.tutorialKind==='systems'?'circuit':null;ux.modifiersPhase=ux.tutorialKind==='modifiers'?'corner':null;ux.rotationSeen=false;rotationStart=game.state().rootRR||0;tutorialController.ensurePatch();if(ux.tutorialKind==='basics'){tutorialController.prepareHand(game,'d2-2');startTour()}else if(ux.tutorialKind==='modifiers'){tutorialController.prepareModifiersPhase(game,'corner');root.dispatchEvent(new CustomEvent('monoid:tutorial-render'));hideCoach('tutorial');renderModifiersCoach()}else{hideCoach('tutorial');renderSystemsCoach()}}
+    else if(flow.screen!=='tutorial'&&lastTutorialGame){lastTutorialGame=null;tutorialController.restorePatch();ux.tutorialKind=null;ux.systemsPhase=null;ux.modifiersPhase=null;ux.rotationSeen=false}
     if(app.hidden&&ux.mode!=='idle'&&ux.mode!=='endlessBrief')hideCoach();
     tutorialController.ensurePatch();syncPendingDraw();syncTutorialHandVisuals();syncTutorialHandLocks();syncSystemsPhase(game);syncCommerce();maybeShowEndlessBriefAfterTransition(game);syncModeOnboarding(flow,game);
     if(flow.screen==='game'&&PROFILE?.currentContext?.()==='fresh'&&localStorage.getItem(FIRST_BRIEF_KEY)!=='seen'&&ux.mode==='idle'&&!game?.state?.().running)showFirstBrief();

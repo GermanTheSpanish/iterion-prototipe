@@ -31,9 +31,9 @@ assert.doesNotMatch(html,/reboundGlyph/);
 assert.match(html,/\.reboundArrow\{/);
 assert.match(html,/\.tileModMark\{/);
 assert.match(ui,/--mod-shift:\$\{\(i-\(marks\.length-1\)\/2\)\*5\}px/,'Any number of coexisting modifiers must remain centred and separated without becoming badges');
-assert.match(ui,/<span>\$\{(?:label|mark\.label)\[0\]\}<\/span><span>\$\{(?:label|mark\.label)\[1\]\}<\/span>/,'Each modifier letter must occupy one physical half');
-assert.match(html,/\.piece\.h>\.tileModMark\{grid-template-columns:1fr 1fr/,'Horizontal modifiers must read left to right');
-assert.match(html,/\.piece\.v>\.tileModMark\{grid-template-rows:1fr 1fr/,'Vertical modifiers must read top to bottom');
+assert.match(ui,/<span>\$\{mark\.label\}<\/span>/,'Modifier code reads as one centred badge, never split across halves');assert.doesNotMatch(ui,/mark\.label\[0\]/,'No letter-per-half modifier marks');
+assert.match(html,/\.tileModMark\{[^}]*align-items:center;justify-content:center/,'Modifier badge is centred on the tile');
+
 assert.match(html,/background:transparent;color:rgba\(21,21,21,\.68\);font:900 8px/,'Modifier lettering must remain a bold direct print, not a badge');
 assert.match(html,/<div class="boardTop">[^\n]*id="machineModStatus"/,'Long Chain status belongs above the board, not in the header');
 assert.doesNotMatch(ui,/board\.style\.backgroundColor='#fff'/,'Board colour must remain theme-controlled in Endless');
