@@ -12,47 +12,43 @@ async function startWithCorner(page){
   await page.goto('http://127.0.0.1:4173/');await page.locator('#titleCard').click();await page.locator('#startRun').click();
 }
 
-test('MODIFIERS tutorial fires each Mod through real placements and ends in the real Market',async({page})=>{
+test('MODIFIERS tutorial starts in the Market, applies CORNER and compares Score',async({page})=>{
   await page.setViewportSize({width:390,height:844});await page.goto('http://127.0.0.1:4173/');await page.locator('#titleCard').click();await page.locator('#learnMonoid').click();
+  const choices=await page.locator('#tutorialHub .tutorialChoice strong').allTextContents();
+  expect(choices).toEqual(['BASICS · 2 MIN','GAME MECHANICS · 3 MIN','MODIFIERS · 2 MIN']);
   await page.locator('#tutorialHub [data-tutorial="modifiers"]').click();
-  await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.modifiersPhase)).toBe('reverse');
+  await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.modifiersPhase)).toBe('market-corner');
+  await expect(page.locator('#overlayTitle')).toHaveText('MARKET');
+  await expect(page.locator('.tutorialMarketPurpose')).toContainText('Mods are bought here');
+  await expect(page.locator('.marketOffer')).toHaveCount(3);
+  await expect(page.locator('.marketOffer').first()).toHaveAttribute('data-market-offer','corner');
+  await page.locator('[data-market-mod="corner"]').click();
+  await expect(page.locator('#monoidBoardCoach')).toContainText('Two tiles in this machine can take CORNER');
+  const coachBox=await page.locator('#monoidBoardCoach').boundingBox(),boardBox=await page.locator('#board').boundingBox();
+  expect(coachBox.y+coachBox.height).toBeLessThanOrEqual(boardBox.y+1);
+  await expect(page.locator('#leaveTutorial')).toHaveText('Leave tutorial');
+  const target=page.locator('#board .piece[data-tile-id="d3-4"]'),targetBox=await target.boundingBox();
+  await page.mouse.click(targetBox.x+targetBox.width/2,targetBox.y+targetBox.height/2);
   await expect(page.locator('#monoidBoardCoach')).toContainText('The letters are on the back of the tile');
   await expect(page.locator('#board .tileModMark span')).toHaveText(['C','R']);
   const modTile=page.locator('#board .piece.modTile'),modBox=await modTile.boundingBox();
   await page.mouse.click(modBox.x+modBox.width/2,modBox.y+modBox.height/2);
   await expect(page.locator('#board .piece.modFaceRevealed')).toHaveCount(1);
-  await expect(page.locator('#monoidBoardCoach')).toContainText('[3|4]');
-  await page.locator('[data-ux-action="modifiers-next"]').click();
-  await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.modifiersPhase)).toBe('purpose');
-  await expect(page.locator('#monoidBoardCoach')).toContainText('You buy Mods in the Market, between stages');
-  await expect(page.locator('#monoidBoardCoach')).toContainText('Some are lost if you break their shape');
-  await page.locator('[data-ux-action="modifiers-next"]').click();
-  await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.modifiersPhase)).toBe('corner');
   const place=async()=>{const tile=page.locator('#hand .tile').first(),box=await tile.boundingBox();
     const target=await page.evaluate(()=>{const g=window.__monoidGame,E=window.IterionEngine,D=window.IterionData,t=g.state().hand[0],c=g.candidatesForIndex(0)[0],r=document.querySelector('#board').getBoundingClientRect();const p=E.pieceFrom(t,c.x,c.y,0,c.rr,-1);return{x:r.left+((p.rect.minx+p.rect.maxx)/2/E.G)*r.width,y:r.top+((p.rect.miny+p.rect.maxy)/2/E.H)*r.height+(D.DRAG_Y_OFFSET||0)}});
     const sx=box.x+box.width/2,sy=box.y+box.height/2;await page.mouse.move(sx,sy);await page.mouse.down();await page.mouse.move(sx+18,sy,{steps:2});await page.mouse.move(target.x,target.y,{steps:8});await page.mouse.up();
     await expect.poll(()=>page.evaluate(()=>window.__monoidGame.state().running),{timeout:15000}).toBe(false)};
-  await place();expect(await page.evaluate(()=>window.__monoidGame.state().score)).toBe(216);
-  await expect(page.locator('#monoidBoardCoach')).toContainText('counted ×9');
+  await place();
+  await expect(page.locator('#monoidBoardCoach')).toContainText('Same placement:');
+  await expect(page.locator('#monoidBoardCoach')).toContainText('without CORNER');
   await page.locator('[data-ux-action="modifiers-next"]').click();
   await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.modifiersPhase)).toBe('zero-port');
-  await expect(page.locator('#board .tileModMark')).toHaveText(['ZP','ZP']);
   await place();expect(await page.evaluate(()=>window.__monoidGame.state().score)).toBe(99);
-  await expect(page.locator('#monoidBoardCoach')).toContainText('No rebound');
   await page.locator('[data-ux-action="modifiers-next"]').click();
   await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.modifiersPhase)).toBe('long-run');
-  await expect(page.locator('#board .upgradeDot')).toHaveCount(3);
-  expect(await page.locator('#board .upgradeDot').first().evaluate(el=>getComputedStyle(el).color)).toBe('rgba(0, 0, 0, 0)');
   await place();expect(await page.evaluate(()=>window.__monoidGame.state().score)).toBe(1544);
-  await expect(page.locator('#monoidBoardCoach')).toContainText('Every coloured line paid');
   await page.locator('[data-ux-action="modifiers-next"]').click();
-  await expect(page.locator('#overlayTitle')).toHaveText('MARKET');
-  await expect(page.locator('.marketOffer')).toHaveCount(3);
-  await expect(page.locator('.marketOffer').first()).toHaveAttribute('data-market-offer','corner');
-  await expect(page.locator('.marketOffer .modDiagramScene')).toHaveCount(3);
-  await expect(page.locator('.marketOfferExample')).toHaveCount(0);
-  await page.locator('#overlayPrimary').click();
-  await expect(page.locator('#monoidBoardCoach h2')).toHaveText('READ THE MARKET CARD');
+  await expect(page.locator('#monoidBoardCoach h2')).toHaveText('YOU KNOW MODS');
   await expect(page.locator('#monoidBoardCoach')).toContainText('20 Mods and 3 consumables');
 });
 
@@ -74,7 +70,7 @@ test('Market card shows effect, example, diagram and state without a tap',async(
     }}}});
   });
   await page.goto('http://127.0.0.1:4173/');await page.locator('#titleCard').click();await page.locator('#startRun').click();await expect(page.locator('.marketStructuredOffer.marketCompactOffer')).toHaveCount(3);
-  const corner=page.locator('[data-market-offer="corner"]');await expect(corner.locator('.marketOfferEffect')).toContainText('×3');await expect(corner.locator('.marketOfferExample')).toContainText('×6');await expect(corner.locator('.marketOfferDiagram .modDiagram')).toHaveCount(1);await expect(corner.locator('.marketOfferState')).toContainText('can take it');await expect(corner.locator('.marketOfferWarning')).toContainText('Lost forever');
+  const corner=page.locator('[data-market-offer="corner"]');await expect(corner.locator('.marketOfferEffect')).toContainText('×3');await expect(corner.locator('.marketOfferExample')).toHaveCount(0);await expect(corner.locator('.marketOfferDiagram .modDiagram')).toHaveCount(1);await expect(corner.locator('.marketOfferState')).toContainText('can take it');await expect(corner.locator('.marketOfferWarning')).toContainText('Lost if the corner breaks');
   const line=page.locator('[data-market-offer="long-line"]');await expect(line.locator('.marketOfferEffect')).toContainText('×2');await expect(line.locator('.marketOfferDiagram .modDiagram')).toHaveCount(1);
   await expect(page.locator('.shopFoot')).toContainText('MARKETS EVERY 3 ROUNDS');
   const target=corner.locator('[data-market-inspect="corner"]'),box=await target.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.waitForTimeout(550);await page.mouse.up();

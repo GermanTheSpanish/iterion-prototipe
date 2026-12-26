@@ -23,11 +23,11 @@ assert(ui.includes('marketOfferMeta'),'state + loss/prereq meta line');
 // Tutorial fixes.
 const ux=read('ux-pass.js');
 assert(ux.includes('between stages — every 3 rounds'),'truthful Market cadence');
-assert(ux.includes("next:'NEXT · WHAT MODS DO'"),'reverse NEXT label matches destination');
-assert(ux.includes("ms.shopOffers=['corner','mint','overload']"),'first tutorial Market offers easy mods, never BROKER');
+assert(ux.includes('market-corner'),'modifiers start in the Market');assert(ux.includes('Same placement:'),'before/after Score comparison');
+assert(read('tutorial-controller.js').includes("s.shopOffers=['corner','mint','overload']"),'first tutorial Market offers easy mods, never BROKER');
 assert(ux.includes('positionTutorialCoach(game)'),'coach placed away from machine');
 assert(ui.includes("targetEl.textContent=tutorial?'—':view.target"),'neutral TARGET in tutorial');
-assert(read('ui-extras.js').includes("next.className='primary'"),'NEXT MODIFIERS is primary after BASICS');
+assert(read('ui-extras.js').includes('NEXT · GAME MECHANICS'),'Basics leads to Game Mechanics');
 // No visible star text in runtime surfaces.
 for(const f of ['ui.js','ux-pass.js','mods.js','mod-guidance.js','help.js','index.html']){
   assert(!/\bstars?\b/i.test(read(f).replace(/starAssist|data-star-assist|starCoins/g,'')),f+' visible star text');

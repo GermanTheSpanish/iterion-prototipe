@@ -77,7 +77,7 @@
   function ensureTutorialHub(){
     if(tutorialHub)return tutorialHub;
     tutorialHub=doc.createElement('dialog');tutorialHub.id='tutorialHub';tutorialHub.className='gameMenu tutorialHub';
-    tutorialHub.innerHTML='<div class="menuHead"><h2>Tutorials</h2><button class="iconButton" aria-label="Close tutorials">×</button></div><p class="tutorialHubIntro">Learn the language, then discover the systems as you need them.</p><button class="tutorialChoice" data-tutorial="basics"><strong>BASICS · 2 MIN</strong><small>In one side, out the other. Placement, parity, Zero and T-Split.</small></button><button class="tutorialChoice" data-tutorial="modifiers"><strong>MODIFIERS · 2 MIN</strong><small>Real placements: CORNER, ZERO PORT, LONG CHAIN, then the Market.</small></button><button class="tutorialChoice" data-tutorial="systems"><strong>GAME MECHANICS · 3 MIN</strong><small>Circuits, machine modifiers and POWER.</small></button>';
+    tutorialHub.innerHTML='<div class="menuHead"><h2>Tutorials</h2><button class="iconButton" aria-label="Close tutorials">×</button></div><p class="tutorialHubIntro">Learn the language, then discover the systems as you need them.</p><button class="tutorialChoice" data-tutorial="basics"><strong>BASICS · 2 MIN</strong><small>In one side, out the other. Placement, parity, Zero and T-Split.</small></button><button class="tutorialChoice" data-tutorial="systems"><strong>GAME MECHANICS · 3 MIN</strong><small>Circuits, machine modifiers and POWER.</small></button><button class="tutorialChoice" data-tutorial="modifiers"><strong>MODIFIERS · 2 MIN</strong><small>Start in the Market: buy CORNER, apply it, watch the Score change.</small></button>';
     doc.body.appendChild(tutorialHub);
     tutorialHub.querySelector('.iconButton').addEventListener('click',()=>tutorialHub.close());
     tutorialHub.addEventListener('click',event=>{
@@ -108,8 +108,8 @@
     syncTutorialEntryButtons();
     const ux=root.__monoidUx||{};
     const basicsDone=ux.tutorialKind==='basics'&&overlay?.classList.contains('show')&&overlayTitle?.textContent.trim()==='TILE SHOP'&&overlayPrimary?.textContent.trim()==='FINISH';
-    let next=$('nextModifiersFromBasics');
-    if(basicsDone&&!next){next=doc.createElement('button');next.id='nextModifiersFromBasics';next.className='primary';next.textContent='NEXT · MODIFIERS';overlayPrimary.classList.remove('primary');overlayPrimary.parentElement?.insertBefore(next,overlayPrimary);next.addEventListener('click',()=>waitForSelectionThen(()=>modifiers?.click()))}
+    let next=$('nextGameMechanicsFromBasics');
+    if(basicsDone&&!next){next=doc.createElement('button');next.id='nextGameMechanicsFromBasics';next.className='primary';next.textContent='NEXT · GAME MECHANICS';overlayPrimary.classList.remove('primary');overlayPrimary.parentElement?.insertBefore(next,overlayPrimary);next.addEventListener('click',()=>waitForSelectionThen(()=>systems?.click()))}
     if(!basicsDone&&next)next.remove();
 
     if(coach){const kicker=coach.querySelector('.boardCoachKicker');if(kicker?.textContent.startsWith('SYSTEMS ·'))kicker.textContent=kicker.textContent.replace(/^SYSTEMS/,'GAME MECHANICS')}
@@ -122,5 +122,6 @@
   installBuildStamp();animateTitle();tuneGameplayChrome();installTutorialHubButton();
   ensureTutorialHub();
   new MutationObserver(syncTutorialContinuations).observe(doc.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden'],characterData:true});
+  overlayPrimary?.addEventListener('click',event=>{const ux=root.__monoidUx||{};if(ux.tutorialKind==='basics'&&overlayTitle?.textContent.trim()==='TILE SHOP'&&overlayPrimary.textContent.trim()==='FINISH'){event.preventDefault();event.stopImmediatePropagation();root.dispatchEvent(new CustomEvent('monoid:tutorial-closing'))}},true);
   syncTutorialContinuations();
 })(window);

@@ -72,22 +72,18 @@
   function tutorialDots(n){return(tutorialPips[n]||[]).map(([x,y])=>`<i class="spip" style="left:${x}%;top:${y}%"></i>`).join('')}
   function tutorialDomino(tile){return`<div class="domino"><div class="half"><div class="spips">${tutorialDots(tile?.a??0)}</div></div><div class="half"><div class="spips">${tutorialDots(tile?.b??0)}</div></div></div>`}
   function syncTutorialHandVisuals(){
-    const active=gameFlow().screen==='tutorial',game=currentGame();if(!active||!game){document.querySelectorAll('.tutorialVisualDecoy').forEach(el=>el.remove());return}
-    const s=game.state(),slots=[...document.querySelectorAll('#hand .handSlot')],primary=slots[0]?.querySelector('.tile');
+    const active=gameFlow().screen==='tutorial',game=currentGame();
+    document.querySelectorAll('.tutorialVisualDecoy').forEach(el=>el.remove());
+    document.querySelectorAll('#hand .handSlot').forEach((slot,index)=>slot.classList.toggle('tutorialHiddenSlot',active&&index!==0));
+    if(!active||!game)return;
+    const s=game.state(),primary=document.querySelector('#hand .handSlot .tile');
     if(primary&&s.hand[0]&&primary.dataset.tutorialVisualId!==s.hand[0].id){primary.innerHTML=tutorialDomino(s.hand[0]);primary.dataset.tutorialVisualId=s.hand[0].id}
-    const used=new Set((s.pieces||[]).map(p=>p.tile?.id).filter(Boolean));if(s.hand[0]?.id)used.add(s.hand[0].id);
-    const decoys=(s.reserve||[]).filter(t=>!used.has(t.id)).slice(0,Math.max(0,(root.IterionData?.HAND_SIZE||5)-1));
-    for(let i=1;i<slots.length;i++){
-      if(slots[i].querySelector('.tile:not(.tutorialVisualDecoy)'))continue;let button=slots[i].querySelector('.tutorialVisualDecoy'),tile=decoys[i-1];if(!tile){button?.remove();continue}
-      if(!button){button=document.createElement('button');button.type='button';button.className='tile tutorialLocked tutorialVisualDecoy';button.disabled=true;button.setAttribute('aria-disabled','true');slots[i].appendChild(button)}
-      if(button.dataset.tileId!==tile.id){button.dataset.tileId=tile.id;button.innerHTML=tutorialDomino(tile);button.setAttribute('aria-label',`Domino ${tile.a}|${tile.b}. Tutorial: use the highlighted tile.`)}
-    }
   }
   function clearHighlights(){document.querySelectorAll('.monoidTourHighlight').forEach(el=>el.classList.remove('monoidTourHighlight'))}
   function highlight(el){clearHighlights();if(el)el.classList.add('monoidTourHighlight')}
-  function syncCoachRect(){if(coach.hidden)return;const r=board.getBoundingClientRect(),key=[r.left,r.top,r.width,r.height].map(n=>Math.round(n*10)/10).join(':');if(coach.dataset.rectKey===key)return;coach.dataset.rectKey=key;Object.assign(coach.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})}
+  function syncCoachRect(){if(coach.hidden||ux.mode==='tutorial')return;const r=board.getBoundingClientRect(),key=[r.left,r.top,r.width,r.height].map(n=>Math.round(n*10)/10).join(':');if(coach.dataset.rectKey===key)return;coach.dataset.rectKey=key;Object.assign(coach.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})}
   function coachMarkup(kicker,title,body,actions=''){return `<div class="boardCoachCard"><span class="boardCoachKicker">${kicker}</span><h2>${title}</h2><p>${body}</p>${actions?`<div class="boardCoachActions">${actions}</div>`:''}</div>`}
-  function showCoach(mode,key,kicker,title,body,actions=''){ux.mode=mode;coach.hidden=false;coach.className=`boardCoachLayer ${mode}`;const nextKey=`${mode}:${key}`;if(coachKey!==nextKey){coachKey=nextKey;coach.innerHTML=coachMarkup(kicker,title,body,actions)}syncCoachRect()}
+  function showCoach(mode,key,kicker,title,body,actions=''){ux.mode=mode;coach.hidden=false;coach.className=`boardCoachLayer ${mode}`;if(mode==='tutorial'){const area=document.querySelector('.gameArea');if(area&&coach.parentElement!==app)app.insertBefore(coach,area);document.body.classList.add('tutorialCoachTop')}else{if(coach.parentElement!==document.body)document.body.appendChild(coach);document.body.classList.remove('tutorialCoachTop')}const nextKey=`${mode}:${key}`;if(coachKey!==nextKey){coachKey=nextKey;coach.innerHTML=coachMarkup(kicker,title,body,actions);const card=coach.querySelector('.boardCoachCard');if(card){card.classList.remove('coachEnter');void card.offsetWidth;card.classList.add('coachEnter')}}syncCoachRect()}
   function clearModeCoachTimer(){if(modeCoachTimer){clearTimeout(modeCoachTimer);modeCoachTimer=0}}
   function clearClassicGuideTimer(){if(classicGuideTimer){clearTimeout(classicGuideTimer);classicGuideTimer=0}}
   function clearFreshOpeningTimer(){if(freshOpeningTimer){clearTimeout(freshOpeningTimer);freshOpeningTimer=0}}
@@ -95,9 +91,9 @@
   function modeOnboardingCoreCharge(){const signal=currentGame()?.snapshot?.().signal;return signal?.enabled?Math.max(0,Math.floor(Number(signal.coreCharge)||0)):0}
   function clearModeOnboardingVisuals(){document.body.classList.remove('monoidModeOrientActive');clearModeOnboardingCoreCharges();document.querySelectorAll('.coreNode.modeOnboardingCore').forEach(el=>el.classList.remove('modeOnboardingCore'));document.querySelectorAll('.boardVoid.modeOnboardingVoid').forEach(el=>el.classList.remove('modeOnboardingVoid'))}
   function applyModeCoreHighlight(coreId=null,{showCharge=false}={}){clearModeOnboardingCoreCharges();document.querySelectorAll('.coreNode.modeOnboardingCore').forEach(el=>el.classList.remove('modeOnboardingCore'));const nodes=[...document.querySelectorAll('.coreNode')],targets=coreId?nodes.filter(el=>el.dataset.coreId===coreId):nodes,charge=showCharge?modeOnboardingCoreCharge():0;targets.forEach(el=>{el.classList.add('modeOnboardingCore');if(showCharge&&charge>0){const badge=document.createElement('span');badge.className='modeOnboardingCoreCharge';badge.setAttribute('aria-hidden','true');badge.innerHTML=`<i></i><b>+${charge}</b>`;el.appendChild(badge)}})}
-  function hideCoach(nextMode='idle'){clearModeCoachTimer();clearClassicGuideTimer();clearFreshOpeningTimer();clearModeOnboardingVisuals();coach.hidden=true;coachKey='';ux.mode=nextMode;if(nextMode!=='tour')ux.tourStep=null;clearHighlights();document.body.classList.remove('monoidTourActive')}
+  function hideCoach(nextMode='idle'){document.body.classList.remove('tutorialCoachTop','tutorialScoreVisible');clearModeCoachTimer();clearClassicGuideTimer();clearFreshOpeningTimer();clearModeOnboardingVisuals();coach.hidden=true;coachKey='';ux.mode=nextMode;if(nextMode!=='tour')ux.tourStep=null;clearHighlights();document.body.classList.remove('monoidTourActive')}
 
-  function renderTour(){const step=tour[ux.tourStep];if(!step)return finishTour();document.body.classList.add('monoidTourActive');highlight(step.target());showCoach('tour',ux.tourStep,`LEARN MONOID · ${ux.tourStep+1}/${tour.length}`,step.title,step.body,'<button data-ux-action="leave">LEAVE</button><span>TAP TO CONTINUE</span>')}
+  function renderTour(){const step=tour[ux.tourStep];if(!step)return finishTour();document.body.classList.add('monoidTourActive');highlight(step.target());showCoach('tour',ux.tourStep,`LEARN MONOID · ${ux.tourStep+1}/${tour.length}`,step.title,step.body,'<span>TAP TO CONTINUE</span>')}
   function startTour(){requestAnimationFrame(()=>{finishTour();scheduleSync()})}
   function advanceTour(){if(ux.mode!=='tour')return;if(ux.tourStep<tour.length-1){ux.tourStep++;renderTour();return}finishTour()}
   function finishTour(){localStorage.setItem(TOUR_KEY,'seen');document.body.classList.remove('monoidTourActive');ux.mode='tutorial';ux.tourStep=null;renderTutorialCoach()}
@@ -105,52 +101,58 @@
   function syncTutorialHandLocks(){
     const active=gameFlow().screen==='tutorial';document.querySelectorAll('#hand .tile').forEach((button,index)=>{const locked=active&&index!==0;button.classList.toggle('tutorialLocked',locked);if(locked){if(!button.disabled)button.disabled=true;if(button.getAttribute('aria-disabled')!=='true')button.setAttribute('aria-disabled','true');if(!button.getAttribute('aria-label')?.includes('Tutorial: use the highlighted tile.'))button.setAttribute('aria-label',(button.getAttribute('aria-label')||'Domino')+' Tutorial: use the highlighted tile.')}})
   }
-  function positionTutorialCoach(game){const E=root.IterionEngine,s=game?.state?.();if(!s)return;const rects=(s.pieces||[]).map(p=>p.rect).filter(Boolean),tile=s.hand?.[0],candidate=game?.candidatesForIndex?.(0)?.[0];if(tile&&candidate)rects.push(E.pieceFrom(tile,candidate.x,candidate.y,0,candidate.rr,-1).rect);if(!rects.length){coach.classList.add('coachBottom');return}const top=Math.min(...rects.map(r=>r.miny)),bottom=Math.max(...rects.map(r=>r.maxy)),centreY=(top+bottom)/2;coach.classList.toggle('coachBottom',centreY<E.H*.5)}
+  function positionTutorialCoach(game){coach.classList.remove('coachBottom','coachCircuit')}
   function renderSystemsCoach(){
     const game=currentGame(),s=game?.state?.();if(!game||!s)return;
     if(ux.systemsPhase==='circuit'){
-      highlight($('circuitChoice'));showCoach('tutorial','systems-circuit','SYSTEMS · 1/4','CIRCUITS','A closed physical loop creates a Circuit.\nChoose one outlined tile to develop.');coach.classList.add('coachBottom','coachCircuit');return
+      highlight($('circuitChoice'));showCoach('tutorial','systems-circuit','GAME MECHANICS · 1/4','CIRCUITS','A closed physical loop creates a Circuit.\nChoose one outlined tile to develop.');coach.classList.add('coachBottom','coachCircuit');return
     }
     if(ux.systemsPhase==='mod'){
-      highlight(machineModStatus||board);showCoach('tutorial','systems-mod','SYSTEMS · 2/4','MODIFIERS','Markets can change one physical tile or the whole machine.\nLONG CHAIN is active here.','<button class="primary" data-ux-action="systems-next">NEXT · POWER</button>');coach.classList.add('coachBottom');return
+      highlight(machineModStatus||board);showCoach('tutorial','systems-mod','GAME MECHANICS · 2/4','MACHINE MODIFIERS','Some Market buys change the whole machine, not one tile.\nLONG CHAIN is active here. Tile Mods come next, in MODIFIERS.','<button class="primary" data-ux-action="systems-next">NEXT · POWER</button>');coach.classList.add('coachBottom');return
     }
     if(ux.systemsPhase==='power'){
-      highlight(document.querySelector('#hand .tile:not(.tutorialLocked)')||document.querySelector('#hand .tile'));showCoach('tutorial','systems-power','SYSTEMS · 3/4','POWER','POWER tiles keep their printed numbers, matching and parity.\nTheir scoring operations use ×2 magnitude. Place this tile anywhere legal.');positionTutorialCoach(game);return
+      highlight(document.querySelector('#hand .tile:not(.tutorialLocked)')||document.querySelector('#hand .tile'));showCoach('tutorial','systems-power','GAME MECHANICS · 3/4','POWER','POWER tiles keep their printed numbers, matching and parity.\nTheir scoring operations use ×2 magnitude. Place this tile anywhere legal.');positionTutorialCoach(game);return
     }
-    highlight(board);showCoach('tutorial','systems-complete','SYSTEMS · 4/4','MACHINE EVOLUTION','Circuits reward structure. Mods reshape behaviour. POWER raises operation magnitude.','<button class="primary" data-ux-action="systems-finish">FINISH</button><button data-ux-action="systems-retry">TRY AGAIN</button>');coach.classList.add('coachBottom')
+    highlight(board);showCoach('tutorial','systems-complete','GAME MECHANICS · 4/4','MACHINE EVOLUTION','You learned: Circuits reward structure, machine modifiers reshape behaviour, POWER raises operation magnitude.\nNext: MODIFIERS, where Mods are bought in the Market and live on one tile.','<button class="primary" data-ux-action="systems-finish">FINISH</button><button data-ux-action="systems-retry">TRY AGAIN</button>');coach.classList.add('coachBottom')
   }
 
   const MODIFIER_COACH={
-    reverse:{n:1,preload:2,title:'LETTERS ON THE BACK',before:'The letters are on the back of the tile.\nTap the black tile to flip it and see the numbers.',after:'[3|4]. Tap it again and it flips back.\nThe Mod lives on this tile.',next:'NEXT · WHAT MODS DO'},
-    purpose:{n:2,preload:2,title:'WHAT MODS DO',before:'',after:'You buy Mods in the Market, between stages — every 3 rounds.\nA Mod lives on one tile of your machine and changes what the signal does as it passes through.\nSome are lost if you break their shape.',next:'NEXT · CORNER'},
-    corner:{n:3,preload:2,title:'CORNER COUNTS ×3',before:'CORNER lives on the [3|4].\nPlace the [4|4] to close the right angle.',after:'Its ×3 counted ×9.\nBreak the corner and the Mod is lost.',next:'NEXT · ZERO PORT'},
-    'zero-port':{n:4,preload:3,title:'ZERO PORT TELEPORTS',before:'Two zeros are linked by ZERO PORT.\nFeed the right one: place the [5|6].',after:'No rebound.\nThe signal left through the other zero.',next:'NEXT · LONG CHAIN'},
-    'long-run':{n:5,preload:10,title:'LONG CHAIN PAYS EVERY LINE',before:'LONG CHAIN is active. Three tiles are split by a coloured line: the colour is the level.\nPlace the last tile: send the signal through all of them.',after:'Ten tiles activated. Every coloured line paid: +3c, not just the highest.',next:'NEXT · MARKET'}
+    'zero-port':{n:2,preload:3,title:'ZERO PORT TELEPORTS',before:'Two zeros are linked by ZERO PORT.\nFeed the right one: place the [5|6].',after:'No rebound.\nThe signal left through the other zero.',next:'NEXT · LONG CHAIN'},
+    'long-run':{n:3,preload:10,title:'LONG CHAIN PAYS EVERY LINE',before:'LONG CHAIN is active. Three tiles are split by a coloured line: the colour is the level.\nPlace the last tile: send the signal through all of them.',after:'Ten tiles activated. Every coloured line paid: +3c, not just the highest.',next:'NEXT · FINISH'}
   };
   function renderModifiersCoach(){
     const game=currentGame(),s=game?.state?.();if(!game||!s)return;
-    if(ux.modifiersPhase==='market'){
+    document.body.classList.toggle('tutorialScoreVisible',ux.modifiersPhase==='market-corner'&&s.pieces.length>6&&!s.running||ux.modifiersPhase==='complete');
+    if(ux.modifiersPhase==='market-corner'){
       if(s.shopOpen&&s.shopType==='market'){coach.hidden=true;return}
-      highlight(board);showCoach('tutorial','modifiers-complete','MODIFIERS · 6/6','READ THE MARKET CARD','That was the real Market. Every card says what it does, shows the shape and tells you if your machine can use it now.\n20 Mods and 3 consumables. You never need to memorise them.','<button class="primary" data-ux-action="modifiers-finish">FINISH</button><button data-ux-action="modifiers-retry">TRY AGAIN</button>');coach.classList.add('coachBottom');return
+      const installed=s.cornerTileId,before=installed?s.tutorialCornerBefore?.[installed]:null;
+      document.querySelectorAll('#hand .tile').forEach(button=>{button.disabled=!installed||!ux.reverseSeen});
+      if(s.pendingModPlacement){highlight(board);showCoach('tutorial','modifiers-choose','MODIFIERS · 1/4','CHOOSE A TILE','Two tiles in this machine can take CORNER: the [3|4] and the [5|6].\nTap one. The Mod will live on that tile.');return}
+      if(installed&&s.pieces.length>6&&!s.running){highlight(board);const after=s.score,delta=before!=null?after-before:null;showCoach('tutorial','modifiers-corner-done','MODIFIERS · 1/4','CORNER COUNTS ×3',`Same placement: ${before??'—'} without CORNER, ${after} with it${delta!=null?` (+${delta})`:''}.\nBreak the corner and the Mod is lost.`,'<button class="primary" data-ux-action="modifiers-next">NEXT · ZERO PORT</button>');return}
+      if(installed&&!ux.reverseSeen){const revealed=!!document.querySelector('#board .piece.modFaceRevealed');if(revealed)ux.reverseSeen=true;highlight(document.querySelector('#board .piece.modTile, #board .piece.modFaceRevealed'));showCoach('tutorial',revealed?'modifiers-reverse-done':'modifiers-reverse','MODIFIERS · 1/4','LETTERS ON THE BACK',revealed?'Tap it again and it flips back.\nNow place the tile in your hand to feed the corner.':'The letters are on the back of the tile.\nTap the black tile to flip it and see the numbers.');return}
+      if(installed){highlight(document.querySelector('#hand .tile'));showCoach('tutorial','modifiers-corner-fire','MODIFIERS · 1/4','FEED THE CORNER','Place the tile in your hand.\nWatch the entry half of each tile light as the signal passes.');return}
+      highlight(board);showCoach('tutorial','modifiers-market','MODIFIERS · 1/4','MODS LIVE ON A TILE','Mods are bought in the Market, between stages — every 3 rounds.\nBuy CORNER.');return
+    }
+    if(ux.modifiersPhase==='complete'){
+      highlight(board);showCoach('tutorial','modifiers-complete','MODIFIERS · 4/4','YOU KNOW MODS','You learned: Mods are bought in the Market, live on one tile, letters on the back, tap to flip, and some are lost if you break their shape.\n20 Mods and 3 consumables. You never need to memorise them.\nNext: start a run and buy your first Mod.','<button class="primary" data-ux-action="modifiers-finish">DONE</button><button data-ux-action="modifiers-retry">TRY AGAIN</button>');return
     }
     const copy=MODIFIER_COACH[ux.modifiersPhase];if(!copy)return;
-    document.querySelectorAll('#hand .tile').forEach((button,index)=>{if(ux.modifiersPhase==='reverse'||ux.modifiersPhase==='purpose')button.disabled=true;else if(index===0)button.disabled=false});
-    const done=ux.modifiersPhase==='purpose'?true:ux.modifiersPhase==='reverse'?!!document.querySelector('#board .piece.modFaceRevealed')||ux.reverseSeen===true:s.pieces.length>copy.preload&&!s.running;
-    if(ux.modifiersPhase==='reverse'&&done)ux.reverseSeen=true;
-    highlight(ux.modifiersPhase==='reverse'?document.querySelector('#board .piece.modTile, #board .piece.modFaceRevealed'):document.querySelector('#hand .tile:not(.tutorialLocked)')||document.querySelector('#hand .tile'));
-    if(done)showCoach('tutorial',`modifiers-${ux.modifiersPhase}-done`,`MODIFIERS · ${copy.n}/6`,copy.title,copy.after,`<button class="primary" data-ux-action="modifiers-next">${copy.next}</button><button data-ux-action="leave">LEAVE</button>`);
-    else showCoach('tutorial',`modifiers-${ux.modifiersPhase}`,`MODIFIERS · ${copy.n}/6`,copy.title,copy.before,'<button data-ux-action="leave">LEAVE</button>');
+    document.querySelectorAll('#hand .tile').forEach((button,index)=>{if(index===0)button.disabled=false});
+    const done=s.pieces.length>copy.preload&&!s.running;
+    highlight(document.querySelector('#hand .tile:not(.tutorialLocked)')||document.querySelector('#hand .tile'));
+    if(done)showCoach('tutorial',`modifiers-${ux.modifiersPhase}-done`,`MODIFIERS · ${copy.n}/4`,copy.title,copy.after,`<button class="primary" data-ux-action="modifiers-next">${copy.next}</button>`);
+    else showCoach('tutorial',`modifiers-${ux.modifiersPhase}`,`MODIFIERS · ${copy.n}/4`,copy.title,copy.before,'');
     positionTutorialCoach(game)
   }
   function renderTutorialCoach(){
     const flow=gameFlow();if(flow.screen!=='tutorial'){if(ux.mode==='tutorial')hideCoach();return}if(ux.mode==='tour')return;
-    const commerce=overlay.classList.contains('show')&&modal.classList.contains('commerceModal');if(commerce){if(ux.mode==='tutorial')coach.hidden=true;return}
-    if(ux.tutorialKind==='systems'){syncTutorialHandVisuals();syncTutorialHandLocks();renderSystemsCoach();return}
+    if(ux.basicsClosing)return;const commerce=overlay.classList.contains('show')&&modal.classList.contains('commerceModal');if(commerce){if(ux.mode==='tutorial')coach.hidden=true;return}
+    if(ux.tutorialKind==='systems'){document.body.classList.toggle('tutorialScoreVisible',ux.systemsPhase==='complete');syncTutorialHandVisuals();syncTutorialHandLocks();renderSystemsCoach();return}
     if(ux.tutorialKind==='modifiers'){syncTutorialHandVisuals();syncTutorialHandLocks();renderModifiersCoach();return}
     const game=currentGame(),step=Math.max(0,Math.min(5,Number(flow.tutorialStep)||0)),turn=game?.state?.().turn||0,copyIndex=step===5?(turn<6?5:6):step,copy=tutorialCopy[copyIndex];
     if(step===0&&!game?.state?.().pieces.length&&game.state().rootRR!==rotationStart)ux.rotationSeen=true;
-    ux.mode='tutorial';syncTutorialHandVisuals();syncTutorialHandLocks();highlight(document.querySelector('#hand .tile:not(.tutorialLocked)')||document.querySelector('#hand .tile'));
-    showCoach('tutorial',`${copyIndex}-${ux.rotationSeen?'rotated':'ready'}`,`BASICS · ${copyIndex+1}/${tutorialCopy.length}`,copy.title,copy.body(),'<button id="monoidCoachLeave" data-ux-action="leave">LEAVE</button>');positionTutorialCoach(game)
+    ux.mode='tutorial';document.body.classList.remove('tutorialScoreVisible');syncTutorialHandVisuals();syncTutorialHandLocks();highlight(document.querySelector('#hand .tile:not(.tutorialLocked)')||document.querySelector('#hand .tile'));
+    showCoach('tutorial',`${copyIndex}-${ux.rotationSeen?'rotated':'ready'}`,`BASICS · ${copyIndex+1}/${tutorialCopy.length}`,copy.title,copy.body(),'');positionTutorialCoach(game)
   }
 
   function showModeReveal(modeId,{force=false}={}){const config=MODE_ONBOARDING[modeId];if(!config||(!force&&modeIntroSeen(modeId))||app.hidden)return false;clearModeCoachTimer();clearModeOnboardingVisuals();ux.modeOnboarding={mode:modeId,step:'reveal',coreId:null};showCoach('modeReveal',modeId,config.kicker,config.name,config.reveal,'<button class="primary" data-ux-action="start-mode">PLAY</button>');return true}
@@ -213,9 +215,11 @@
     if(action==='enter-endless'){enterEndless();return}
     if(action==='back-endless'){backEndless();return}
     if(action==='systems-next'){ux.systemsPhase='power';renderTutorialCoach();return}
+    if(action==='basics-next-mechanics'){ux.basicsClosing=false;leaveTutorial?.click();setTimeout(()=>systems?.click(),60);return}
+    if(action==='basics-done'){ux.basicsClosing=false;leaveTutorial?.click();return}
     if(action==='systems-finish'){leaveTutorial?.click();return}
     if(action==='systems-retry'){startSystemsTutorial(e);return}
-    if(action==='modifiers-next'){if(ux.modifiersPhase==='long-run'){ux.modifiersPhase='market';const mg=currentGame(),ms=mg?.state?.();if(ms){ms.cleared=true;ms.nextShopType='market';ms.intermissionResolved=false}mg?.openIntermission?.();if(ms&&ms.shopOpen&&ms.shopType==='market')ms.shopOffers=['corner','mint','overload'];root.dispatchEvent(new CustomEvent('monoid:tutorial-render'));coach.hidden=true;return}const order=['reverse','purpose','corner','zero-port','long-run'],next=order[order.indexOf(ux.modifiersPhase)+1];if(next){ux.modifiersPhase=next;tutorialController.prepareModifiersPhase(currentGame(),next);root.dispatchEvent(new CustomEvent('monoid:tutorial-render'));renderTutorialCoach()}return}
+    if(action==='modifiers-next'){const order=['market-corner','zero-port','long-run','complete'],next=order[order.indexOf(ux.modifiersPhase)+1];if(next){ux.modifiersPhase=next;if(next!=='complete')tutorialController.prepareModifiersPhase(currentGame(),next);root.dispatchEvent(new CustomEvent('monoid:tutorial-render'));renderTutorialCoach()}return}
     if(action==='modifiers-finish'){leaveTutorial?.click();return}
     if(action==='modifiers-retry'){startModifiersTutorial(e);return}
     if(ux.mode==='tour')advanceTour()
@@ -232,6 +236,7 @@
     if(ux.tutorialKind==='systems'&&(ux.systemsPhase==='circuit'||ux.systemsPhase==='mod')&&handRail.contains(e.target)){e.preventDefault();e.stopImmediatePropagation()}
   },true);
 
+  root.addEventListener('monoid:tutorial-closing',()=>{if(ux.tutorialKind!=='basics')return;overlay.classList.remove('show');ux.basicsClosing=true;showCoach('tutorial','basics-closing','BASICS · DONE','YOU KNOW THE SIGNAL','You learned: in one side, out the other; even adds, odd multiplies; Zero rebounds; a Double splits.\nNext: GAME MECHANICS — Circuits, machine modifiers and POWER.','<button class="primary" data-ux-action="basics-next-mechanics">NEXT · GAME MECHANICS</button><button data-ux-action="basics-done">DONE</button>')});
   root.addEventListener('monoid:endless-transition-started',()=>{if(localStorage.getItem('iterion.entryBypass.v1')==='true')return;pendingEndlessBriefAfterTransition=true;root.__monoidEndlessBriefPending=true;scheduleSync()});
   function maybeShowEndlessBriefAfterTransition(game){if(!pendingEndlessBriefAfterTransition||!game)return;const state=game.state(),snap=game.snapshot();if(!snap?.endless?.active||state.shopOpen||state.pendingModPlacement||state.pendingCircuit||overlay.classList.contains('show')||ux.commerce||ux.mode!=='idle')return;pendingEndlessBriefAfterTransition=false;showEndlessBrief(null,{entered:true})}
 
@@ -242,13 +247,13 @@
     }
     if(title==='MARKET'&&!modal.classList.contains('compactCommerceModal')){const foot=document.querySelector('.shopFoot');if(foot){const endless=document.body.classList.contains('endlessPalette');setText(foot,endless?'Buy one mod, or leave it. Inflation and Endless Strain raise prices.':'Buy one mod, or leave it. Each purchase raises Inflation by 1.')}}
   }
-  function syncCommerce(){const title=overlayTitle?.textContent.trim(),active=overlay.classList.contains('show')&&modal.classList.contains('commerceModal')&&(title==='TILE SHOP'||title==='MARKET');document.body.classList.remove('monoidCommerceActive');if(!active){ux.commerce=null;return}ux.commerce=title.toLowerCase();enhanceCommerceCopy(title);if(ux.mode==='tutorial')coach.hidden=true}
+  function syncCommerce(){const title=overlayTitle?.textContent.trim(),active=overlay.classList.contains('show')&&modal.classList.contains('commerceModal')&&(title==='TILE SHOP'||title==='MARKET');document.body.classList.remove('monoidCommerceActive');if(!active){ux.commerce=null;return}ux.commerce=title.toLowerCase();enhanceCommerceCopy(title);if(ux.mode==='tutorial')coach.hidden=true;if(title==='MARKET'&&ux.tutorialKind==='modifiers'&&ux.modifiersPhase==='market-corner'&&!modal.querySelector('.tutorialMarketPurpose')){const purpose=document.createElement('p');purpose.className='tutorialMarketPurpose';purpose.textContent='Mods are bought here, in the Market between stages. A Mod lives on one tile and changes what the signal does as it passes through. Buy CORNER.';modal.querySelector('#overlayBody')?.prepend(purpose)}}
 
   function syncSystemsPhase(game){if(ux.tutorialKind!=='systems'||!game)return;const s=game.state();if(ux.systemsPhase==='circuit'&&!s.pendingCircuit&&Object.keys(s.circuitRanks||{}).length)ux.systemsPhase='mod';if(ux.systemsPhase==='power'&&s.pieces.some(p=>p.tile?.id===SYSTEMS_POWER_ID))ux.systemsPhase='complete'}
   function syncExperience(){
     document.title=document.title.replace(/^NOMON\b/,'MONOID');if(wordmark&&wordmark.textContent.trim()==='NOMON')wordmark.textContent='MONOID';
     const flow=gameFlow(),game=currentGame();
-    if(flow.screen==='tutorial'&&game&&game!==lastTutorialGame){lastTutorialGame=game;ux.tutorialKind=tutorialController.kindFor(game)||'basics';ux.systemsPhase=ux.tutorialKind==='systems'?'circuit':null;ux.modifiersPhase=ux.tutorialKind==='modifiers'?'reverse':null;ux.reverseSeen=false;ux.rotationSeen=false;rotationStart=game.state().rootRR||0;tutorialController.ensurePatch();if(ux.tutorialKind==='basics'){tutorialController.prepareHand(game,'d2-2');startTour()}else if(ux.tutorialKind==='modifiers'){tutorialController.prepareModifiersPhase(game,'corner');root.dispatchEvent(new CustomEvent('monoid:tutorial-render'));hideCoach('tutorial');renderModifiersCoach()}else{hideCoach('tutorial');renderSystemsCoach()}}
+    if(flow.screen==='tutorial'&&game&&game!==lastTutorialGame){lastTutorialGame=game;ux.tutorialKind=tutorialController.kindFor(game)||'basics';ux.systemsPhase=ux.tutorialKind==='systems'?'circuit':null;ux.modifiersPhase=ux.tutorialKind==='modifiers'?'market-corner':null;ux.reverseSeen=false;ux.rotationSeen=false;rotationStart=game.state().rootRR||0;tutorialController.ensurePatch();if(ux.tutorialKind==='basics'){tutorialController.prepareHand(game,'d2-2');startTour()}else if(ux.tutorialKind==='modifiers'){root.dispatchEvent(new CustomEvent('monoid:tutorial-render'));hideCoach('tutorial');renderModifiersCoach()}else{hideCoach('tutorial');renderSystemsCoach()}}
     else if(flow.screen!=='tutorial'&&lastTutorialGame){lastTutorialGame=null;tutorialController.restorePatch();ux.tutorialKind=null;ux.systemsPhase=null;ux.modifiersPhase=null;ux.rotationSeen=false}
     if(app.hidden&&ux.mode!=='idle'&&ux.mode!=='endlessBrief')hideCoach();
     tutorialController.ensurePatch();syncPendingDraw();syncTutorialHandVisuals();syncTutorialHandLocks();syncSystemsPhase(game);syncCommerce();maybeShowEndlessBriefAfterTransition(game);syncModeOnboarding(flow,game);
