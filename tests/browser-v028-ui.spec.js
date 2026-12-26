@@ -55,7 +55,7 @@ test('v028 POWER reads as pale material and Overkills use explicit physical cent
   await expect(tile).toHaveClass(/overkillTier2/);await expect(horizontalPiece).toHaveClass(/overkillTier3/);await expect(verticalPiece).toHaveClass(/overkillTier1/);
   expect(await tile.locator('.powerMark').evaluate(el=>getComputedStyle(el).opacity)).toBe('0');
   expect(await tile.locator('.circuitRankMark').evaluate(el=>getComputedStyle(el).display)).toBe('none');
-  expect(await tile.locator('.upgradeDot').evaluate(el=>getComputedStyle(el).display)).toBe('none');
+  expect(await tile.locator('.upgradeDot').evaluate(el=>getComputedStyle(el).display)).not.toBe('none');
   const handDivider=await tile.locator('.half').nth(1).evaluate(el=>{const s=getComputedStyle(el);return{color:s.borderTopColor,width:s.borderTopWidth}});expect(handDivider.color).toBe('rgb(154, 112, 181)');expect(parseFloat(handDivider.width)).toBeGreaterThanOrEqual(3);
   const horizontal=await horizontalPiece.locator('.cube').nth(1).evaluate(el=>{const s=getComputedStyle(el);return{color:s.borderLeftColor,width:s.borderLeftWidth}});expect(horizontal.color).toBe('rgb(211, 154, 47)');expect(parseFloat(horizontal.width)).toBeGreaterThanOrEqual(3);
   const vertical=await verticalPiece.locator('.cube').nth(1).evaluate(el=>{const s=getComputedStyle(el);return{color:s.borderTopColor,width:s.borderTopWidth}});expect(vertical.color).toBe('rgb(79, 134, 183)');expect(parseFloat(vertical.width)).toBeGreaterThanOrEqual(3);
@@ -79,15 +79,15 @@ test('v029 tile modifiers stay large but quiet behind physical values in reading
   await page.setViewportSize({width:390,height:844});await page.goto('http://127.0.0.1:4173/');
   await page.evaluate(()=>{
     const board=document.querySelector('#board');
-    const make=(cls,left)=>{const d=document.createElement('div');d.className=`piece ${cls}`;d.style.cssText=`position:absolute;left:${left}px;top:10px;width:${cls.includes('h')?'80px':'30px'};height:${cls.includes('h')?'30px':'80px'}`;d.innerHTML='<div class="cube"><span class="pips"><i class="pip"></i></span></div><div class="cube"><span class="pips"><i class="pip"></i></span></div><i class="tileModMark dd" style="--mod-shift:-3px"><span>D</span><span>D</span></i><i class="tileModMark de" style="--mod-shift:3px"><span>D</span><span>E</span></i>';board.appendChild(d);return d};
+    const make=(cls,left)=>{const d=document.createElement('div');d.className=`piece ${cls}`;d.style.cssText=`position:absolute;left:${left}px;top:10px;width:${cls.includes('h')?'80px':'30px'};height:${cls.includes('h')?'30px':'80px'}`;d.innerHTML='<div class="cube"><span class="pips"><i class="pip"></i></span></div><div class="cube"><span class="pips"><i class="pip"></i></span></div><i class="tileModMark dd" style="--mod-shift:-3px"><span>DD</span></i><i class="tileModMark de" style="--mod-shift:3px"><span>DE</span></i>';board.appendChild(d);return d};
     make('h',10);make('v circuitTile',110);
   });
   const horizontal=page.locator('#board .piece.h').last(),vertical=page.locator('#board .piece.v').last();
   const boxes=await horizontal.locator('.tileModMark.dd span').evaluateAll(els=>els.map(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el.parentElement);return{x:r.x,y:r.y,w:r.width,h:r.height,color:s.color,background:s.backgroundColor,border:s.borderTopWidth}}));
-  expect(boxes[0].x).toBeLessThan(boxes[1].x);expect(boxes[0].w).toBeCloseTo(boxes[1].w,0);expect(boxes[0].background).toBe('rgba(0, 0, 0, 0)');expect(boxes[0].border).toBe('0px');expect(boxes[0].color).toBe('rgba(17, 17, 17, 0.2)');const horizontalStyle=await horizontal.locator('.tileModMark.dd').evaluate(el=>({size:parseFloat(getComputedStyle(el).fontSize),weight:Number(getComputedStyle(el).fontWeight)}));expect(horizontalStyle.size).toBeGreaterThanOrEqual(3);expect(horizontalStyle.size).toBeLessThanOrEqual(16);expect(horizontalStyle.weight).toBeGreaterThanOrEqual(900);
+  expect(boxes.length).toBe(1);expect(boxes[0].background).toBe('rgba(0, 0, 0, 0)');expect(boxes[0].border).toBe('0px');expect(boxes[0].color).toBe('rgba(17, 17, 17, 0.2)');const horizontalStyle=await horizontal.locator('.tileModMark.dd').evaluate(el=>({size:parseFloat(getComputedStyle(el).fontSize),weight:Number(getComputedStyle(el).fontWeight)}));expect(horizontalStyle.size).toBeGreaterThanOrEqual(3);expect(horizontalStyle.size).toBeLessThanOrEqual(16);expect(horizontalStyle.weight).toBeGreaterThanOrEqual(900);
   expect(await horizontal.locator('.pips').first().evaluate(el=>getComputedStyle(el).opacity)).toBe('1');
   const verticalBoxes=await vertical.locator('.tileModMark.dd span').evaluateAll(els=>els.map(el=>{const r=el.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height,color:getComputedStyle(el.parentElement).color}}));
-  expect(verticalBoxes[0].y).toBeLessThan(verticalBoxes[1].y);expect(verticalBoxes[0].h).toBeCloseTo(verticalBoxes[1].h,0);expect(verticalBoxes[0].color).toBe('rgba(255, 255, 255, 0.3)');
+  expect(verticalBoxes.length).toBe(1);expect(verticalBoxes[0].color).toBe('rgba(255, 255, 255, 0.3)');
   await expect(horizontal.locator('.tileModMark')).toHaveText(['DD','DE']);await expect(vertical.locator('.tileModMark')).toHaveText(['DD','DE']);
   await page.screenshot({path:testInfo.outputPath('tile-modifiers-by-half.png')});
 });

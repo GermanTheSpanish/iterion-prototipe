@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const BUILD='20261225.3',NEXT_BUILD='20261225.4';
+const BUILD='20261225.4',NEXT_BUILD='20261225.5';
 
 async function openTutorialHub(page){const persistent=page.locator('#tutorialHubButton');if(await persistent.isVisible())await persistent.click();else await page.locator('#learnMonoid').click();await expect(page.locator('#tutorialHub')).toBeVisible()}
 async function startTutorialFromHub(page,kind){await openTutorialHub(page);await page.locator(`#tutorialHub [data-tutorial="${kind}"]`).click()}
@@ -47,24 +47,15 @@ test('title reveal follows DOMINO order without a pre-animation flash',async({pa
   await openTutorialHub(page);await expect(page.locator('#tutorialHub')).toContainText('BASICS · 2 MIN');await expect(page.locator('#tutorialHub')).toContainText('GAME MECHANICS · 3 MIN');await expect(page.locator('#tutorialHub')).toContainText('MODIFIERS · 2 MIN')
 });
 
-test('modifier mini tutorial uses game domino language and a clean full-screen hierarchy',async({page})=>{
+test('MODIFIERS tutorial is real gameplay on the real board, no drawn dialog',async({page})=>{
   await page.setViewportSize({width:390,height:844});await page.goto('http://127.0.0.1:4173/');await page.locator('#titleCard').click();await openTutorialHub(page);await page.locator('[data-tutorial="modifiers"]').click();
-  const dialog=page.locator('#modifierTutorialDialog');await expect(dialog).toBeVisible();const dialogBox=await dialog.boundingBox();expect(dialogBox.width).toBeGreaterThanOrEqual(389);expect(dialogBox.height).toBeGreaterThanOrEqual(843);
-  const steps=[
-    {title:'CORNER COUNTS ×3',locator:'.modifierTutorBody',text:'Signal in: 6',tiles:3},
-    {title:'ZERO PORT TELEPORTS',locator:'.modifierTutorBody',text:'8 in, 8 out',tiles:2},
-    {title:'LONG CHAIN PAYS STARS',locator:'.modifierTutorBody',text:'10+ unique tiles',tiles:4},
-    {title:'READ THE MARKET CARD',locator:'.modifierTutorNote',text:'20 Mods and 3 consumables',tiles:2}
-  ];
-  for(let i=0;i<steps.length;i++){
-    const step=steps[i];await expect(page.locator('.modifierTutorTitle')).toHaveText(step.title);await expect(page.locator('.modifierTutorVisual .domino')).toHaveCount(step.tiles);await expect(page.locator(step.locator)).toContainText(step.text);await expect(page.locator('.modifierTutorKicker')).toHaveText(`MODIFIERS · ${i+1}/4`);await page.locator('.modifierNext').click()
-  }
-  await expect(dialog).toBeHidden()
-});
-
-test('modifier mini tutorial stays readable on compact phones and respects reduced motion',async({page})=>{
-  await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:375,height:667});await page.goto('http://127.0.0.1:4173/');await page.locator('#titleCard').click();await openTutorialHub(page);await page.locator('[data-tutorial="modifiers"]').click();
-  await expect(page.locator('#modifierTutorialDialog')).toBeVisible();const layout=await page.evaluate(()=>{const dialog=document.querySelector('#modifierTutorialDialog'),body=document.querySelector('.modifierTutorBody'),note=document.querySelector('.modifierTutorNote'),focus=document.querySelector('.modifierSignal');return{scrolls:dialog.scrollHeight>dialog.clientHeight||dialog.scrollWidth>dialog.clientWidth,bodySize:parseFloat(getComputedStyle(body).fontSize),noteSize:parseFloat(getComputedStyle(note).fontSize),animation:getComputedStyle(focus).animationName}});expect(layout.scrolls).toBe(false);expect(layout.bodySize).toBeGreaterThanOrEqual(16);expect(layout.noteSize).toBeGreaterThanOrEqual(13);expect(layout.animation).toBe('none');
+  await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.tutorialKind)).toBe('modifiers');
+  await expect(page.locator('#modifierTutorialDialog')).toHaveCount(0);
+  await expect(page.locator('#monoidBoardCoach h2')).toHaveText('CORNER COUNTS ×3');
+  await expect(page.locator('#board .piece')).toHaveCount(2);
+  expect(await page.evaluate(()=>window.__monoidGame.candidatesForIndex(0).length)).toBe(1);
+  expect(await page.evaluate(()=>window.__monoidGame.state().cornerTileId)).toBe('d3-4');
+  const mark=page.locator('#board .tileModMark');await expect(mark).toHaveCount(1);await expect(mark).toHaveText('CR');expect(await mark.locator('span').count()).toBe(1);
 });
 
 test('board-led mobile layout uses MONOID as menu and gives the board the full gameplay width',async({page})=>{

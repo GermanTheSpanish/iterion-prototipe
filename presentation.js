@@ -147,7 +147,7 @@
       .powerTile:not(.circuitTile) .half+.half,.piece.powerTile:not(.circuitTile).h .cube+.cube,.piece.powerTile:not(.circuitTile).v .cube+.cube{border-color:#4b4a45}
       .powerMark{opacity:0!important}
       .circuitRankMark{display:none!important}
-      .upgradeDot{display:none!important}
+      .upgradeDot{display:block!important}
       .overkillTier1{--overkill-color:#4f86b7}.overkillTier2{--overkill-color:#9a70b5}.overkillTier3{--overkill-color:#d39a2f}
       .domino.overkillTier1 .half+.half,.domino.overkillTier2 .half+.half,.domino.overkillTier3 .half+.half{border-top-color:var(--overkill-color)!important;border-top-width:3px!important}
       .piece.h.overkillTier1 .cube+.cube,.piece.h.overkillTier2 .cube+.cube,.piece.h.overkillTier3 .cube+.cube{border-left-color:var(--overkill-color)!important;border-left-width:3px!important}
