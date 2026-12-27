@@ -8,9 +8,9 @@ assert.match(index,/Leave tutorial/);assert.doesNotMatch(ux,/data-ux-action="lea
 assert.match(controller,/market-corner/);assert.match(controller,/eligibleTileIds=\['d3-4','d5-6'\]/,'two tiles accept CORNER');
 assert.match(ux,/Same placement:/,'before/after Score');
 assert.match(ux,/tutorialHiddenSlot/,'minimal hand');assert.match(ux,/tutorialScoreVisible/,'Score only when lesson talks about it');
-assert.match(ui,/signalHalfPlan/);assert.match(theme,/signalHalfLit/);
+assert.match(ui,/signalPipPlan/);assert.match(theme,/signalPipPulse/);assert.doesNotMatch(theme,/signalHalfLit/);
 const V=require('../presentation.js');
-assert.deepEqual(V.signalHalfPlan({entryHalf:1},0),{half:1,durationMs:420,opacity:.92});
-assert.ok(V.signalHalfPlan({entryHalf:0},200).opacity<V.signalHalfPlan({entryHalf:0},0).opacity,'huge cascades degrade, no strobe');
-assert.equal(V.signalHalfPlan({},0),null);
+assert.deepEqual(V.signalPipPlan({entryHalf:1,op:'multiply'},0),{entryHalf:1,exitHalf:0,sign:'×',tileDurationMs:440,pipDurationMs:220,scale:1.38});
+assert.ok(V.signalPipPlan({entryHalf:0},200).scale<V.signalPipPlan({entryHalf:0},0).scale,'huge cascades degrade, no strobe');
+assert.equal(V.signalPipPlan({},0),null);
 console.log('tutorial order + signal halves ok');

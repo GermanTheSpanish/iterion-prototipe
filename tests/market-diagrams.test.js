@@ -6,11 +6,11 @@ const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 for(const g of MG.all()){
   const html=MG.diagramHtml(g.id,true);
   assert(html.includes('modDiagramScene'),g.id+' diagram scene');
-  assert(html.includes('dgPulse')&&html.includes('animateMotion'),g.id+' animated signal');
+  assert(html.includes('dgPip')&&!html.includes('dgPulse'),g.id+' pip-set animation, no yellow dot');
   assert(html.includes('dgTile'),g.id+' real domino proportions');
   assert(!/\bstars?\b/i.test(html+g.market+g.cardNote),g.id+' must not say star');
 }
-assert(MG.diagramHtml('corner',true).includes('M19 24 H64.5 V56'),'corner signal turns 90 degrees');
+assert(MG.diagramHtml('corner',true).includes('translate(64.5 43.5) rotate(90)'),'corner layout turns 90 degrees, pip sets pulse in order');
 assert(MG.diagramHtml('long-run',true).includes('dgLine'),'collector shows coloured lines');
 assert(MG.diagramHtml('zero-port',true).includes('dgPortal'),'zero port teleports');
 // Market card: name, diagram, one effect line, state, note, price. No example/verb redundancy.

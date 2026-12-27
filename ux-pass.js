@@ -70,7 +70,7 @@
   }
 
   function tutorialDots(n){return(tutorialPips[n]||[]).map(([x,y])=>`<i class="spip" style="left:${x}%;top:${y}%"></i>`).join('')}
-  function tutorialDomino(tile){return`<div class="domino"><div class="half"><div class="spips">${tutorialDots(tile?.a??0)}</div></div><div class="half"><div class="spips">${tutorialDots(tile?.b??0)}</div></div></div>`}
+  function tutorialDomino(tile){const power=Number(tile?.powerMultiplier)||(Number(tile?.generation)>1?Math.min(4,Number(tile.generation)):1);return`<div class="domino${power>1?` powerTile power${power}`:''}"><div class="half"><div class="spips">${tutorialDots(tile?.a??0)}</div></div><div class="half"><div class="spips">${tutorialDots(tile?.b??0)}</div></div>${power>1?`<i class="powerMark" aria-hidden="true">×${power}</i>`:''}</div>`}
   function syncTutorialHandVisuals(){
     const active=gameFlow().screen==='tutorial',game=currentGame();
     document.querySelectorAll('.tutorialVisualDecoy').forEach(el=>el.remove());
@@ -105,15 +105,15 @@
   function renderSystemsCoach(){
     const game=currentGame(),s=game?.state?.();if(!game||!s)return;
     if(ux.systemsPhase==='circuit'){
-      highlight($('circuitChoice'));showCoach('tutorial','systems-circuit','GAME MECHANICS · 1/4','CIRCUITS','A closed physical loop creates a Circuit.\nChoose one outlined tile to develop.');coach.classList.add('coachBottom','coachCircuit');return
+      highlight($('circuitChoice'));showCoach('tutorial','systems-circuit','GAME MECHANICS · 1/4','CIRCUITS','A closed physical loop creates a Circuit.\nChoose one outlined tile to develop: it gains a rank that amplifies your final Score every Move.');positionTutorialCoach(game);return
     }
     if(ux.systemsPhase==='mod'){
-      highlight(machineModStatus||board);showCoach('tutorial','systems-mod','GAME MECHANICS · 2/4','MACHINE MODIFIERS','Some Market buys change the whole machine, not one tile.\nLONG CHAIN is active here. Tile Mods come next, in MODIFIERS.','<button class="primary" data-ux-action="systems-next">NEXT · POWER</button>');coach.classList.add('coachBottom');return
+      highlight(machineModStatus||board);showCoach('tutorial','systems-mod','GAME MECHANICS · 2/4','MACHINE MODIFIERS','Some Market buys change the whole machine, not one tile.\nLONG CHAIN is active here. Tile Mods come next, in MODIFIERS.','<button class="primary" data-ux-action="systems-next">NEXT · POWER</button>');positionTutorialCoach(game);return
     }
     if(ux.systemsPhase==='power'){
-      highlight(document.querySelector('#hand .tile:not(.tutorialLocked)')||document.querySelector('#hand .tile'));showCoach('tutorial','systems-power','GAME MECHANICS · 3/4','POWER','POWER tiles keep their printed numbers, matching and parity.\nTheir scoring operations use ×2 magnitude. Place this tile anywhere legal.');positionTutorialCoach(game);return
+      highlight(document.querySelector('#hand .tile:not(.tutorialLocked)')||document.querySelector('#hand .tile'));showCoach('tutorial','systems-power','GAME MECHANICS · 3/4','POWER','POWER tiles keep their printed numbers, matching and parity.\nThe blue tile is POWER ×2: its number counts twice as much — a +2 counts as +4, a ×2 as ×4. Place it anywhere legal.');positionTutorialCoach(game);return
     }
-    highlight(board);showCoach('tutorial','systems-complete','GAME MECHANICS · 4/4','MACHINE EVOLUTION','You learned: Circuits reward structure, machine modifiers reshape behaviour, POWER raises operation magnitude.\nNext: MODIFIERS, where Mods are bought in the Market and live on one tile.','<button class="primary" data-ux-action="systems-finish">FINISH</button><button data-ux-action="systems-retry">TRY AGAIN</button>');coach.classList.add('coachBottom')
+    highlight(board);showCoach('tutorial','systems-complete','GAME MECHANICS · 4/4','MACHINE EVOLUTION','You learned: Circuits reward structure, machine modifiers reshape behaviour, POWER makes a tile number count twice as much.\nNext: MODIFIERS, where Mods are bought in the Market and live on one tile.','<button class="primary" data-ux-action="systems-finish">FINISH</button><button data-ux-action="systems-retry">TRY AGAIN</button>');positionTutorialCoach(game)
   }
 
   const MODIFIER_COACH={
@@ -130,8 +130,8 @@
       if(s.pendingModPlacement){highlight(board);showCoach('tutorial','modifiers-choose','MODIFIERS · 1/4','CHOOSE A TILE','Two tiles in this machine can take CORNER: the [3|4] and the [5|6].\nTap one. The Mod will live on that tile.');return}
       if(installed&&s.pieces.length>6&&!s.running){highlight(board);const after=s.score,delta=before!=null?after-before:null;showCoach('tutorial','modifiers-corner-done','MODIFIERS · 1/4','CORNER COUNTS ×3',`Same placement: ${before??'—'} without CORNER, ${after} with it${delta!=null?` (+${delta})`:''}.\nBreak the corner and the Mod is lost.`,'<button class="primary" data-ux-action="modifiers-next">NEXT · ZERO PORT</button>');return}
       if(installed&&!ux.reverseSeen){const revealed=!!document.querySelector('#board .piece.modFaceRevealed');if(revealed)ux.reverseSeen=true;highlight(document.querySelector('#board .piece.modTile, #board .piece.modFaceRevealed'));showCoach('tutorial',revealed?'modifiers-reverse-done':'modifiers-reverse','MODIFIERS · 1/4','LETTERS ON THE BACK',revealed?'Tap it again and it flips back.\nNow place the tile in your hand to feed the corner.':'The letters are on the back of the tile.\nTap the black tile to flip it and see the numbers.');return}
-      if(installed){highlight(document.querySelector('#hand .tile'));showCoach('tutorial','modifiers-corner-fire','MODIFIERS · 1/4','FEED THE CORNER','Place the tile in your hand.\nWatch the entry half of each tile light as the signal passes.');return}
-      highlight(board);showCoach('tutorial','modifiers-market','MODIFIERS · 1/4','MODS LIVE ON A TILE','Mods are bought in the Market, between stages — every 3 rounds.\nBuy CORNER.');return
+      if(installed){highlight(document.querySelector('#hand .tile'));showCoach('tutorial','modifiers-corner-fire','MODIFIERS · 1/4','FEED THE CORNER','Place the tile in your hand.\nWatch the pips grow in order: entry number first, then + or × on the other half.');return}
+      highlight(board);showCoach('tutorial','modifiers-market','MODIFIERS · 1/4','MODS LIVE ON A TILE','Mods are bought in the Market, between stages — every 3 rounds.\nBuy CORNER and tap one of the two tiles that can take it.','<button class="primary" data-ux-action="modifiers-reopen-market">OPEN MARKET</button>');return
     }
     if(ux.modifiersPhase==='complete'){
       highlight(board);showCoach('tutorial','modifiers-complete','MODIFIERS · 4/4','YOU KNOW MODS','You learned: Mods are bought in the Market, live on one tile, letters on the back, tap to flip, and some are lost if you break their shape.\n20 Mods and 3 consumables. You never need to memorise them.\nNext: start a run and buy your first Mod.','<button class="primary" data-ux-action="modifiers-finish">DONE</button><button data-ux-action="modifiers-retry">TRY AGAIN</button>');return
@@ -220,6 +220,7 @@
     if(action==='systems-finish'){leaveTutorial?.click();return}
     if(action==='systems-retry'){startSystemsTutorial(e);return}
     if(action==='modifiers-next'){const order=['market-corner','zero-port','long-run','complete'],next=order[order.indexOf(ux.modifiersPhase)+1];if(next){ux.modifiersPhase=next;if(next!=='complete')tutorialController.prepareModifiersPhase(currentGame(),next);root.dispatchEvent(new CustomEvent('monoid:tutorial-render'));renderTutorialCoach()}return}
+    if(action==='modifiers-reopen-market'){const game=currentGame(),s=game?.state?.();if(s&&!s.cornerTileId&&!s.pendingModPlacement){s.cleared=true;s.nextShopType='market';s.intermissionResolved=false;game.openIntermission?.();if(s.shopOpen&&s.shopType==='market')s.shopOffers=['corner','mint','overload'];root.dispatchEvent(new CustomEvent('monoid:tutorial-render'))}return}
     if(action==='modifiers-finish'){leaveTutorial?.click();return}
     if(action==='modifiers-retry'){startModifiersTutorial(e);return}
     if(ux.mode==='tour')advanceTour()

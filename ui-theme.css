@@ -753,7 +753,15 @@ body.monoidCommerceActive .commerceModal .marketOffer{border:1px solid var(--lin
 .dgLine{stroke-width:2.4}
 .dgRoute{fill:none;stroke:#d98a1f;stroke-width:1.6;opacity:.55;stroke-linecap:round;stroke-linejoin:round}
 .dgPortal{fill:none;stroke:#d98a1f;stroke-width:1.6;stroke-dasharray:3 3;opacity:.8}
-.dgPulse{fill:#e8930c;stroke:#fff8ec;stroke-width:.8}
+.dgTile .dgPip{transform-box:fill-box;transform-origin:center;animation:dgPipPulse 3.6s ease-in-out infinite;animation-delay:var(--dg-delay,0s)}
+@keyframes dgPipPulse{0%,18%,100%{transform:scale(1)}8%{transform:scale(1.7)}}
+.dgStage2{animation:dgStage2 4.8s ease-in-out infinite}.dgStage3{animation:dgStage3 4.8s ease-in-out infinite}
+@keyframes dgStage2{0%,30%{opacity:.12}45%,88%{opacity:1}100%{opacity:.12}}
+@keyframes dgStage3{0%,58%{opacity:.12}72%,88%{opacity:1}100%{opacity:.12}}
+.dgBadgeStage1{animation:dgBadge1 4.8s ease-in-out infinite}.dgBadgeStage2{animation:dgBadge2 4.8s ease-in-out infinite}.dgBadgeStage3{animation:dgBadge3 4.8s ease-in-out infinite}
+@keyframes dgBadge1{0%,30%{opacity:.85}42%,100%{opacity:0}}
+@keyframes dgBadge2{0%,34%{opacity:0}46%,58%{opacity:.85}70%,100%{opacity:0}}
+@keyframes dgBadge3{0%,62%{opacity:0}74%,90%{opacity:.85}100%{opacity:0}}
 .dgBadge{fill:currentColor;font:750 7.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-anchor:middle;opacity:.8}
 .dgGhost{opacity:.22}
 .dgGrow{animation:dgGrow 3.2s ease-in-out infinite}
@@ -762,7 +770,7 @@ body.monoidCommerceActive .commerceModal .marketOffer{border:1px solid var(--lin
 .dgPay2{animation-delay:.7s}.dgPay3{animation-delay:1.6s}
 @keyframes dgPay{0%,30%{opacity:0}45%,85%{opacity:1}100%{opacity:0}}
 @media(max-height:700px){.modDiagramScene.compact svg{height:54px}.marketOfferEffect{font-size:11.5px!important}}
-@media(prefers-reduced-motion:reduce){.dgGrow,.dgPay,.dgPay2,.dgPay3{animation:none!important;opacity:1!important}.dgPulse{display:none}}
+@media(prefers-reduced-motion:reduce){.dgGrow,.dgPay,.dgPay2,.dgPay3,.dgStage2,.dgStage3{animation:none!important;opacity:1!important}.dgTile .dgPip{animation:none}.dgBadgeStage1,.dgBadgeStage2{opacity:0}.dgBadgeStage3{opacity:.85}}
 
 .compactMarket .shopHero{padding:2px 0 4px!important}.compactMarket .shopFoot{margin-top:2px!important}
 .modDiagramScene,.modDiagramScene.compact{height:auto!important;margin:0!important;border:0!important;overflow:visible!important}
@@ -772,7 +780,7 @@ body.monoidCommerceActive .commerceModal .marketOffer{border:1px solid var(--lin
 body.monoidCommerceActive .commerceModal .marketOffer{padding:5px 10px 5px!important}
 .commerceModal .compactMarket .marketOffer.marketCompactOffer{display:grid!important;grid-template-columns:46% 54%;grid-template-areas:"head head" "diagram effect" "diagram meta";column-gap:10px;align-items:center}
 .marketOfferHead{grid-area:head}.marketOfferDiagram{grid-area:diagram}.marketOfferEffect{grid-area:effect;align-self:end}.marketOfferMeta{grid-area:meta;align-self:start;flex-direction:column;gap:1px}
-.modDiagramScene.compact svg{height:74px;width:100%}
+.modDiagramScene.compact svg{height:72px;width:100%}
 @media(max-height:700px){
  .compactMarket .shopHero .shopInflation{display:none}
  .compactMarket .shopHero{padding:0!important}
@@ -790,22 +798,34 @@ body.monoidCommerceActive .commerceModal .marketOffer{padding:5px 10px 5px!impor
  .modDiagramScene.compact svg{height:40px}
  .marketOfferName{font-size:13px!important}
 }
-@media(max-height:700px){.commerceModal .compactMarket .marketOfferGrid{gap:4px!important}.modDiagramScene.compact svg{height:41px}}
+@media(max-height:700px){.commerceModal .compactMarket .marketOfferGrid{gap:2px!important}.modDiagramScene.compact svg{height:40px}}
 @media(max-height:700px){.commerceModal .marketOfferGrid{gap:3px!important}.compactMarket .shopHero .label{display:none}}
 .boardCoachLayer.tutorial .boardCoachActions{pointer-events:none}
 .boardCoachLayer.tutorial .boardCoachActions button{pointer-events:auto}
 @media(max-height:700px){.compactMarket .shopHero strong{font-size:14px!important}.commerceModal .modalActions button{min-height:34px!important}}
 @media(max-height:700px){.commerceModal .compactMarket .marketOffer.marketCompactOffer{padding:3px 8px!important}.marketOfferEffect{line-height:1.12!important}}
 
-/* Signal entry half: one colour, brief decay, presentation only. */
-.piece .cube{transition:background-color .18s ease,box-shadow .18s ease}
-.piece .cube.signalHalfLit{background:rgba(242,193,78,var(--signal-half-opacity,.92))!important;box-shadow:inset 0 0 0 2px rgba(21,21,21,.55)}
-.piece.circuitTile .cube.signalHalfLit,.piece.modTile .cube.signalHalfLit{background:rgba(242,193,78,var(--signal-half-opacity,.92))!important}
-@media(prefers-reduced-motion:reduce){.piece .cube{transition:none}}
+/* Signal reading by pips: entry set grows/shrinks, then the other half
+   shows + or × instead of its number. No coloured half. */
+.piece .cube{position:relative}
+.piece .cube .pips{transform-origin:center}
+.piece .cube.signalPipPulse .pips{animation:signalPipPulse var(--pip-ms,220ms) ease-in-out}
+@keyframes signalPipPulse{0%{transform:scale(1)}45%{transform:scale(var(--pip-scale,1.38))}100%{transform:scale(1)}}
+.piece .cube.signalSignHalf .pips{visibility:hidden}
+.piece .signalOpSign{position:absolute;inset:0;display:grid;place-items:center;font:800 clamp(13px,4.2vw,22px)/1 ui-monospace,Menlo,monospace;color:inherit;z-index:6;pointer-events:none;animation:signalPipPulse var(--pip-ms,220ms) ease-in-out}
+.piece.modTile .signalOpSign{color:#f7f5ee}
+@media(prefers-reduced-motion:reduce){.piece .cube.signalPipPulse .pips,.piece .signalOpSign{animation:none}}
 
 /* Tutorial coach: above the board, in flow, never over the machine. */
-body.tutorialCoachTop .app{grid-template-rows:44px auto 28px auto minmax(0,1fr) auto!important}
-body.tutorialCoachTop:not(.tutorialScoreVisible) .scoreStrip{display:none!important}
+body.tutorialCoachTop .app{grid-template-rows:44px 0 28px 128px minmax(0,1fr) auto!important}
+body.tutorialCoachTop .app .scoreStrip{display:none!important}
+body.tutorialCoachTop .metaStrip{visibility:hidden!important}
+body.tutorialCoachTop .metaStrip #machineModStatus{visibility:visible!important}
+body.tutorialCoachTop .railActions,body.tutorialCoachTop .handHeader{visibility:hidden!important}
+body.tutorialCoachTop #monoidBoardCoach{height:128px;overflow:hidden}
+body.tutorialCoachTop .boardCoachCard{height:100%;overflow:hidden}
+.coachEnter{animation:none!important}
+.boardCoachLayer.tutorial.coachCircuit .boardCoachCard{transform:none!important}
 .boardCoachLayer.tutorial{position:relative!important;inset:auto!important;width:100%;height:auto!important;padding:0!important;overflow:visible}
 .boardCoachLayer.tutorial .boardCoachCard{width:100%;padding:9px 12px;box-shadow:none}
 .boardCoachLayer.tutorial .boardCoachCard h2{font-size:18px}
@@ -818,7 +838,7 @@ body.tutorialCoachTop:not(.tutorialScoreVisible) .scoreStrip{display:none!import
 #hand .handSlot.tutorialHiddenSlot{display:none!important}
 .tutorialPanel{position:fixed!important;top:calc(6px + env(safe-area-inset-top))!important;right:10px!important;bottom:auto!important;left:auto!important;width:auto!important;height:auto!important;z-index:650!important}
 .tutorialPanel button{width:auto!important;height:auto!important;min-height:32px!important;padding:6px 8px!important;border:0!important;background:transparent!important;color:var(--muted)!important;font-size:11px!important;font-weight:650!important;letter-spacing:.02em!important;text-transform:none!important}
-.tutorialMarketPurpose{margin:0 0 10px!important;padding:9px 10px;border:1px solid var(--line);background:var(--paper);color:var(--ink)!important;font-size:13px!important;line-height:1.4;text-align:left}
+.tutorialMarketPurpose{margin:0 0 6px!important;padding:7px 10px;border:1px solid var(--line);background:var(--paper);color:var(--ink)!important;font-size:13px!important;line-height:1.4;text-align:left}
 body.tutorialCoachTop .gameHeader{grid-row:1}
 body.tutorialCoachTop .scoreStrip{grid-row:2}
 body.tutorialCoachTop .metaStrip{grid-row:3}
