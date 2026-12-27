@@ -35,12 +35,12 @@
   // signal travelling through tile centres. Presentation only.
   const PIP_POS={0:[],1:[[0,0]],2:[[-.28,-.28],[.28,.28]],3:[[-.3,-.3],[0,0],[.3,.3]],4:[[-.28,-.28],[.28,-.28],[-.28,.28],[.28,.28]],5:[[-.3,-.3],[.3,-.3],[0,0],[-.3,.3],[.3,.3]],6:[[-.28,-.34],[.28,-.34],[-.28,0],[.28,0],[-.28,.34],[.28,.34]]};
   // tile: [a,b,cx,cy,rot,code?,lineColour?,cssClass?]
-  function sceneTile(t){
+  function sceneTile(t,index){
     const[a,b,cx,cy,rot,code,line,cls]=t,w=26,h=13;
     const half=(v,off)=>code
       ?'<text class="dgCode" x="'+off+'" y="0.5">'+escapeHtml(code[off<0?0:1]||'')+'</text>'
       :(PIP_POS[v]||[]).map(([px,py])=>'<circle class="dgPip" cx="'+(off+px*9)+'" cy="'+(py*9)+'" r="1.35"/>').join('');
-    return '<g class="dgTile'+(code?' dgMod':'')+(cls?' '+cls:'')+'" transform="translate('+cx+' '+cy+') rotate('+(rot||0)+')">'
+    return '<g class="dgTile'+(code?' dgMod':'')+(cls?' '+cls:'')+'" style="--dg-delay:'+((index||0)*0.45)+'s" transform="translate('+cx+' '+cy+') rotate('+(rot||0)+')">'
       +'<rect x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+'" rx="2"/>'
       +(line?'<line class="dgLine" x1="0" y1="'+(-h/2)+'" x2="0" y2="'+(h/2)+'" stroke="'+line+'"/>':'<line class="dgSplit" x1="0" y1="'+(-h/2)+'" x2="0" y2="'+(h/2)+'"/>')
       +half(a,-w/4)+half(b,w/4)+'</g>';
@@ -52,13 +52,13 @@
   const SCENES={
     'corner':{vb:'10 6 84 58',tiles:[[3,3,32,24,0],[3,4,58,24,0,'CR'],[4,4,64.5,43.5,90]],paths:['M19 24 H64.5 V56'],badges:[[88,20,'×3']]},
     'long-line':{vb:'0 8 156 52',tiles:[[1,2,20,36,0,'',null,'dgGrow'],[2,3,46,36,0],[3,4,72,36,0,'CV'],[4,5,98,36,0],[5,6,124,36,0,'',null,'dgGrow']],paths:['M7 36 H137'],badges:[[72,16,'×2 → ×3','dgCycle']],wide:true},
-    'overload':{vb:'30 0 84 76',tiles:[[4,4,72,36,90,'OV'],[1,4,72,16.5,90],[4,2,91.5,36,0],[4,3,72,55.5,90],[5,4,52.5,36,0]],paths:['M39 36 H105','M72 4 V68'],badges:[[104,16,'×1→×4']]},
+'overload':{vb:'30 0 84 76',tiles:[[5,4,52.5,36,0],[4,4,72,36,90,'OV'],[4,2,91.5,36,0],[4,3,72,62,90,'',null,'dgStage2'],[1,4,72,10,90,'',null,'dgStage3']],paths:['M39 36 H105'],badges:[[104,16,'×2','dgBadgeStage1'],[104,16,'×3','dgBadgeStage2'],[104,16,'×4','dgBadgeStage3']]},
     'knot':{vb:'36 0 92 76',tiles:[[2,3,72,36,0,'KN'],[3,3,91.5,29.5,90],[3,4,85,49,0],[4,2,65.5,42.5,90],[2,2,52.5,29.5,90],[2,5,59,10,0]],paths:['M72 36 H91.5 V49 H65.5 V36','M72 36 H52.5 V10 H85 V36'],badges:[[112,64,'×4']]},
     'bridge':{vb:'6 8 144 52',tiles:[[1,2,26,36,0],[2,3,52,36,0],[3,4,78,36,0,'BR'],[4,5,104,36,0],[5,6,130,36,0]],paths:['M13 36 H143'],badges:[[78,16,'ONLY LINK · ×2']],wide:true},
     'zero-port':{vb:'6 6 144 62',tiles:[[4,0,26,50,0],[0,3,52,50,0,'ZP'],[0,5,104,22,0,'ZP'],[5,6,130,22,0]],paths:['M13 50 H58','M98 22 H143'],portal:'M58 50 C72 34 84 30 98 22',badges:[[78,62,'TELEPORT']],wide:true},
     'double-echo':{vb:'6 8 124 52',tiles:[[2,4,26,36,0],[4,4,52,36,90,'DE'],[4,5,78,36,0],[5,6,104,36,0]],paths:['M13 36 H117'],echo:true,badges:[[78,16,'MAIN + ECHO']],wide:true},
     'long-run':{vb:'0 0 124 76',tiles:[[1,2,20,18,0,'','#d9a441'],[2,3,46,18,0],[3,4,72,18,0,'','#4a7fd4'],[4,5,98,18,0],[5,6,104.5,37.5,90],[6,6,91,57,0],[6,3,65,57,0,'','#8a5fd4'],[3,3,39,57,0],[3,5,19.5,44,90],[5,5,19.5,63,90,'CL']],paths:['M7 18 H104.5 V57 H19.5 V72'],badges:[[46,10,'+1c','dgPay'],[72,10,'+1c','dgPay2'],[65,72,'+1c','dgPay3']],wide:true},
-    'triple-double':{vb:'30 0 84 76',tiles:[[3,3,72,36,90,'TD'],[1,3,72,16.5,90],[3,2,91.5,36,0],[3,4,72,55.5,90],[5,3,52.5,36,0]],paths:['M39 36 H72','M72 36 H105','M72 36 V4','M72 36 V68'],badges:[[104,16,'1 → 3']]},
+    'triple-double':{vb:'30 0 84 76',tiles:[[3,3,72,36,90,'TD'],[1,3,72,10,90],[3,2,91.5,36,0],[3,4,72,62,90],[5,3,52.5,36,0]],paths:['M39 36 H72','M72 36 H105','M72 36 V4','M72 36 V68'],badges:[[104,16,'1 → 3']]},
     'double-double':{vb:'18 8 96 52',tiles:[[2,4,39,36,0],[4,4,65,36,90,'DD'],[4,5,91,36,0]],paths:['M26 36 H104'],echo:true,badges:[[65,16,'TWICE']]},
     'quantum-port':{vb:'6 2 124 68',tiles:[[4,0,26,36,0],[0,0,52,36,0,'QP'],[0,5,91,18,0],[0,6,91,36,0],[0,3,91,54,0]],paths:['M13 36 H52','M58 36 C70 30 74 22 78 18','M58 36 H78','M58 36 C70 42 74 50 78 54'],badges:[[104,12,'0–5 COPIES']],wide:true},
     'parity-exchange':{vb:'18 8 96 52',tiles:[[2,3,39,36,0],[3,4,65,36,0,'PX'],[4,5,91,36,0]],paths:['M26 36 H104'],badges:[[65,16,'ODD + · EVEN ×']]},
@@ -76,16 +76,12 @@
     const scene=SCENES[id];
     if(!scene)return '<div class="modDiagram modDiagramLine'+(compact?' compact':'')+'" role="img" aria-label="'+escapeHtml(g.market)+'"><b>'+escapeHtml(g.code)+'</b></div>';
     const vb=scene.vb||'0 0 144 76';
-    const routes=scene.paths.map(p=>'<path class="dgRoute" d="'+p+'"/>').join('');
     const portal=scene.portal?'<path class="dgPortal" d="'+scene.portal+'"/>':'';
-    const pulses=scene.paths.map((p,i)=>pulse(p,3.2,i*0.35)).join('')
-      +(scene.echo?pulse(scene.paths[0],3.2,-1.1,'dgEcho'):'')
-      +(scene.portal?pulse(scene.portal,3.2,0,'dgPortalPulse'):'');
     return '<div class="modDiagram modDiagramScene'+(compact?' compact':'')+'" data-diagram="'+escapeHtml(id)+'" role="img" aria-label="'+escapeHtml(g.market)+'">'
       +'<svg viewBox="'+vb+'" preserveAspectRatio="xMidYMid meet" aria-hidden="true">'
-      +routes+portal+scene.tiles.map(sceneTile).join('')
+      +portal+scene.tiles.map(sceneTile).join('')
       +(scene.badges||[]).map(([x,y,t,c])=>badge(x,y,t,c)).join('')
-      +pulses+'</svg></div>';
+      +'</svg></div>';
   }
   function demoHtml(id){return diagramHtml(id,false)}
   function pieceFor(state,tileId){return(state&&state.pieces||[]).find(p=>p&&p.tile&&p.tile.id===tileId)||null}

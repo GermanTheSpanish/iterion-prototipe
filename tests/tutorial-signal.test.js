@@ -4,7 +4,7 @@ const ux=read('ux-pass.js'),ui=read('ui.js'),extras=read('ui-extras.js'),help=re
 assert.match(ux,/IN ONE SIDE, OUT THE OTHER/,'central mental model taught by doing');
 assert.match(ux,/PREDICT THE EXIT/,'prediction before release');
 assert.match(ux,/startTour.*finishTour/,'no five-tap tour before playing');
-assert.doesNotMatch(ui,/IN → \$\{baseOperation\} → OUT/,'no IN/OUT labels over tiles');assert.match(ui,/signalHalfLit/,'entry half lights in cascade');assert.match(ux,/tutorialCoachTop/,'coach above board');assert.match(ux,/Leave tutorial|basics-closing/,'closing summary');
+assert.doesNotMatch(ui,/IN → \$\{baseOperation\} → OUT/,'no IN/OUT labels over tiles');assert.match(ui,/signalPipPulse/,'pip sets pulse in cascade');assert.doesNotMatch(ui,/signalHalfLit/,'no coloured half');assert.match(ux,/tutorialCoachTop/,'coach above board');assert.match(ux,/Leave tutorial|basics-closing/,'closing summary');
 assert.match(ui,/ondblclick/,'double-tap rotate alternative exists');
 assert.match(ux,/Double-tap it to rotate — or shake while dragging/,'shake is not the only taught path');
 assert.match(ux,/Break the corner and the Mod is lost/,'topology mod loss told truthfully');
