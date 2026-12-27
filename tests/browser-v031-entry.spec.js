@@ -74,7 +74,7 @@ test('Basics tutorial completes seven real legal placements and can retry',async
   await expect(page.locator('#monoidBoardCoach h2')).toHaveText('T-SPLIT');await placeTutorialTile(page,null);
   await expect(page.locator('#overlayTitle')).toHaveText('TILE SHOP');await expect(page.locator('#overlayBody')).toContainText('real Tile Shop');await expect(page.locator('#overlayBody')).toContainText('Market appears only between stages');await expect(page.locator('#nextGameMechanicsFromBasics')).toBeVisible();
   expect(await page.evaluate(()=>{const s=window.__monoidGame.snapshot();return s.board.length===7&&s.shop.open})).toBe(true);
-  await page.locator('#overlaySecondary').click();await finishTutorialTour(page);await expect(page.locator('#tutorialStep')).toContainText('1/6');
+  await expect(page.locator('#overlaySecondary')).toBeHidden();await page.locator('#overlayPrimary').click();await page.locator('[data-ux-action="basics-done"]').click();await expect(page.locator('#gameSelection')).toBeVisible();await startTutorialFromHub(page,'basics');await finishTutorialTour(page);await expect(page.locator('#tutorialStep')).toContainText('1/6');
   await page.locator('#leaveTutorial').click();await expect(page.locator('#gameSelection')).toBeVisible();expect(await page.evaluate(()=>localStorage.getItem('iterion.activeRun.v1'))).toBe(saved);
 });
 
@@ -135,7 +135,7 @@ test('critical raised title and screen isolation survive a missing presentation 
   const centerY=title.y+title.height/2;expect(centerY).toBeGreaterThan(844*.40);expect(centerY).toBeLessThan(844*.48);
   const assets=await page.locator('script[src],link[rel="stylesheet"]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('src')||n.getAttribute('href')));
   expect(assets.length).toBeGreaterThan(1);
-  expect(assets.every(url=>url.includes('?v=entry-0311')||url.endsWith('?v=20261225.8'))).toBe(true);
+  expect(assets.every(url=>url.includes('?v=entry-0311')||url.endsWith('?v=20261225.9'))).toBe(true);
   await page.mouse.click(12,12);
   await expect(page.locator('#titleCard')).toBeHidden();
   await expect(page.locator('#gameSelection')).toBeVisible();
