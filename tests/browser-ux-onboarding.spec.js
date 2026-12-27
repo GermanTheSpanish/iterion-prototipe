@@ -79,7 +79,7 @@ test('The Eyes mode onboarding uses reveal, orientation, discovery and payoff on
   await expect(page.locator('#board .coreNode.modeOnboardingCore')).toHaveCount(2);
   const coreChargeBadges=page.locator('#board .coreNode.modeOnboardingCore .modeOnboardingCoreCharge');
   await expect(coreChargeBadges).toHaveCount(2);expect(await coreChargeBadges.locator('b').allTextContents()).toEqual(['+6','+6']);
-  await page.waitForTimeout(2000);await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.mode)).toBe('modeOrient');await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.mode),{timeout:2500}).toBe('idle');
+  await page.waitForTimeout(4200);await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.mode)).toBe('modeOrient');await page.locator('[data-ux-action="dismiss-coach"]').click();await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.mode)).toBe('idle');
   await expect(page.locator('body')).not.toHaveClass(/monoidModeOrientActive/);
   await expect(page.locator('#board .modeOnboardingCoreCharge')).toHaveCount(0);
 
@@ -88,10 +88,10 @@ test('The Eyes mode onboarding uses reveal, orientation, discovery and payoff on
   await expect(page.locator('#monoidBoardCoach h2')).toHaveText('LEAD');
   await expect(page.locator('#monoidBoardCoach')).toContainText('First Core sets the rule.');
   await expect(page.locator(`#board .coreNode[data-core-id="${activation}"].modeOnboardingCore`)).toHaveCount(1);
-  await page.waitForTimeout(1500);await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.mode)).toBe('modeDiscovery');await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.mode),{timeout:4200}).toBe('modePayoff');
+  await page.waitForTimeout(3200);await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.mode)).toBe('modeDiscovery');await page.locator('[data-ux-action="dismiss-coach"]').click();await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.mode)).toBe('modePayoff');
   await expect(page.locator('#monoidBoardCoach h2')).toHaveText('CORE LINKED');
   await expect(page.locator('#monoidBoardCoach')).toContainText('Core adds Signal.');
-  await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.mode),{timeout:3600}).toBe('idle');
+  await page.waitForTimeout(2600);await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.mode)).toBe('modePayoff');await page.locator('[data-ux-action="dismiss-coach"]').click();await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.mode)).toBe('idle');
   const progress=await page.evaluate(()=>JSON.parse(localStorage.getItem('monoid.modeOnboarding.v1')));
   expect(progress.eyes).toEqual({reveal:true,orient:true,discovery:true,payoff:true});
   await page.evaluate(()=>{const s=window.__monoidGame.state(),core=s.cores[1];s.events.push({turn:2,mode:'placement',coreActivations:[{coreId:core.id,role:'lead',order:1,beforeSignal:5,afterSignal:24}]});document.body.dataset.modeOnboardingProbe=String(Date.now())});
@@ -139,7 +139,7 @@ test('The Loom and The Peaks explain LEAD LINK and Peak overcharge without spoil
   await expect(page.locator('#monoidBoardCoach')).toContainText('Signal starts at 2.');
   await expect(page.locator('#monoidBoardCoach')).toContainText('LEAD → LINK');
   await expect(page.locator('#board .coreNode')).toHaveCount(4);await expect(page.locator('#board .boardVoid')).toHaveCount(4);
-  await page.locator('[data-ux-action="start-mode"]').click();await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.mode),{timeout:5200}).toBe('idle');
+  await page.locator('[data-ux-action="start-mode"]').click();await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.mode)).toBe('modeOrient');await page.locator('[data-ux-action="dismiss-coach"]').click();await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.mode)).toBe('idle');
 
   await page.reload();await page.locator('#titleCard').click();await expect(page.locator('#gameSelection')).toBeVisible();await page.evaluate(()=>window.__monoidModes.select(5));page.once('dialog',dialog=>dialog.accept());await page.locator('#startRun').click();
   await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.mode)).toBe('modeReveal');
