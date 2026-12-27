@@ -62,6 +62,7 @@
   function pendingDomino(slotIndex){return document.querySelectorAll('#hand .handSlot')[slotIndex]?.querySelector('.domino')||null}
   function forcePendingDrawBack(){for(const i of drawTrack.pending){const domino=pendingDomino(i);if(domino){domino.classList.add('back');domino.classList.remove('reveal')}}}
   function syncPendingDraw(){
+    if(gameFlow().screen==='tutorial')return;
     const game=currentGame();if(!game)return;const s=game.state(),ids=handIds(game),running=!!s.running;
     if(drawTrack.game!==game){drawTrack={game,running,stable:ids.slice(),pending:new Set(),revealScheduled:false};return}
     if(running){ids.forEach((id,i)=>{if(id!==drawTrack.stable[i])drawTrack.pending.add(i)});forcePendingDrawBack();drawTrack.revealScheduled=false}
@@ -108,12 +109,12 @@
       highlight($('circuitChoice'));showCoach('tutorial','systems-circuit','GAME MECHANICS · 1/4','CIRCUITS','A closed physical loop creates a Circuit.\nChoose one outlined tile to develop: it gains a rank that amplifies your final Score every Move.');positionTutorialCoach(game);return
     }
     if(ux.systemsPhase==='mod'){
-      highlight(machineModStatus||board);showCoach('tutorial','systems-mod','GAME MECHANICS · 2/4','MACHINE MODIFIERS','Some Market buys change the whole machine, not one tile.\nLONG CHAIN is active here. Tile Mods come next, in MODIFIERS.','<button class="primary" data-ux-action="systems-next">NEXT · POWER</button>');positionTutorialCoach(game);return
+      highlight(machineModStatus||board);showCoach('tutorial','systems-mod','GAME MECHANICS · 2/4','MACHINE MODIFIERS','Some Market buys change the whole machine, not one tile.\nLONG CHAIN is active: the coloured lines on the machine below are its levels. Tap NEXT when you have seen them.','<button class="primary" data-ux-action="systems-next">NEXT · POWER</button>');positionTutorialCoach(game);return
     }
     if(ux.systemsPhase==='power'){
-      highlight(document.querySelector('#hand .tile:not(.tutorialLocked)')||document.querySelector('#hand .tile'));showCoach('tutorial','systems-power','GAME MECHANICS · 3/4','POWER','POWER tiles keep their printed numbers, matching and parity.\nThe blue tile is POWER ×2: its number counts twice as much — a +2 counts as +4, a ×2 as ×4. Place it anywhere legal.');positionTutorialCoach(game);return
+      highlight(document.querySelector('#hand .tile:not(.tutorialLocked)')||document.querySelector('#hand .tile'));showCoach('tutorial','systems-power','GAME MECHANICS · 3/4','POWER','POWER tiles keep their printed numbers, matching and parity.\nThe blue tile is POWER ×2: its number counts twice as much — a +2 counts as +4, a ×2 as ×4. Connect its 1 to a matching 1 — pips must match, like every tile.');positionTutorialCoach(game);return
     }
-    highlight(board);showCoach('tutorial','systems-complete','GAME MECHANICS · 4/4','MACHINE EVOLUTION','You learned: Circuits reward structure, machine modifiers reshape behaviour, POWER makes a tile number count twice as much.\nNext: MODIFIERS, where Mods are bought in the Market and live on one tile.','<button class="primary" data-ux-action="systems-finish">FINISH</button><button data-ux-action="systems-retry">TRY AGAIN</button>');positionTutorialCoach(game)
+    highlight(board);showCoach('tutorial','systems-complete','GAME MECHANICS · 4/4','MACHINE EVOLUTION','You learned: Circuits reward structure, machine modifiers reshape behaviour, POWER makes a tile number count twice as much.\nNext: MODIFIERS, where Mods are bought in the Market and live on one tile.','<button class="primary" id="nextModifiersTutorial" data-ux-action="systems-next-modifiers">NEXT · MODIFIERS</button><button data-ux-action="systems-finish">FINISH</button>');positionTutorialCoach(game)
   }
 
   const MODIFIER_COACH={
@@ -217,6 +218,7 @@
     if(action==='systems-next'){ux.systemsPhase='power';renderTutorialCoach();return}
     if(action==='basics-next-mechanics'){ux.basicsClosing=false;leaveTutorial?.click();setTimeout(()=>systems?.click(),60);return}
     if(action==='basics-done'){ux.basicsClosing=false;leaveTutorial?.click();return}
+    if(action==='systems-next-modifiers'){leaveTutorial?.click();setTimeout(()=>modifiers?.click(),60);return}
     if(action==='systems-finish'){leaveTutorial?.click();return}
     if(action==='systems-retry'){startSystemsTutorial(e);return}
     if(action==='modifiers-next'){const order=['market-corner','zero-port','long-run','complete'],next=order[order.indexOf(ux.modifiersPhase)+1];if(next){ux.modifiersPhase=next;if(next!=='complete')tutorialController.prepareModifiersPhase(currentGame(),next);root.dispatchEvent(new CustomEvent('monoid:tutorial-render'));renderTutorialCoach()}return}

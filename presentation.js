@@ -22,7 +22,7 @@
   // grows and shrinks for half the tile's lit duration, entry number first,
   // then the other half, whose number is replaced by the operation sign.
   // Huge cascades degrade shorter and smaller, never a strobe.
-  function signalPipPlan(event,index){const entryHalf=event?.entryHalf??event?.fromHalf;if(entryHalf!==0&&entryHalf!==1)return null;const i=Math.max(0,Math.floor(Number(index)||0)),tileDurationMs=i>120?160:i>40?260:440;return{entryHalf,exitHalf:1-entryHalf,sign:event?.op==='multiply'?'×':'+',tileDurationMs,pipDurationMs:tileDurationMs/2,scale:i>120?1.12:i>40?1.22:1.38}}
+  function signalPipPlan(event,index){const entryHalf=event?.entryHalf??event?.fromHalf;if(entryHalf!==0&&entryHalf!==1)return null;const i=Math.max(0,Math.floor(Number(index)||0)),tileDurationMs=i>120?160:i>40?260:440,signHoldMs=Math.max(120,Math.round(1000/(1+i/6)));return{entryHalf,exitHalf:1-entryHalf,sign:event?.op==='multiply'?'×':'+',tileDurationMs,pipDurationMs:tileDurationMs/2,signHoldMs,scale:i>120?1.12:i>40?1.22:1.38}}
   function fitFontSize(fontSize,measuredWidth,availableWidth){return measuredWidth>availableWidth?fontSize*Math.max(0,availableWidth)/measuredWidth:fontSize}
   function operationOffset(index,salt=0){const offsets=[[-3,-1],[2,-2],[-2,3],[3,1],[1,3],[-4,1],[3,-3]];index=Math.floor(Number(index)||0);salt=Math.floor(Number(salt)||0);const pair=offsets[Math.abs(index*3+salt)%offsets.length];return{x:pair[0],y:pair[1]}}
   // Floating-label declutter: highest priority wins, labels too close

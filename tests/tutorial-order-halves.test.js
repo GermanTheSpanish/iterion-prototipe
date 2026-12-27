@@ -10,7 +10,7 @@ assert.match(ux,/Same placement:/,'before/after Score');
 assert.match(ux,/tutorialHiddenSlot/,'minimal hand');assert.match(ux,/tutorialScoreVisible/,'Score only when lesson talks about it');
 assert.match(ui,/signalPipPlan/);assert.match(theme,/signalPipPulse/);assert.doesNotMatch(theme,/signalHalfLit/);
 const V=require('../presentation.js');
-assert.deepEqual(V.signalPipPlan({entryHalf:1,op:'multiply'},0),{entryHalf:1,exitHalf:0,sign:'×',tileDurationMs:440,pipDurationMs:220,scale:1.38});
+assert.deepEqual(V.signalPipPlan({entryHalf:1,op:'multiply'},0),{entryHalf:1,exitHalf:0,sign:'×',tileDurationMs:440,pipDurationMs:220,signHoldMs:1000,scale:1.38});
 assert.ok(V.signalPipPlan({entryHalf:0},200).scale<V.signalPipPlan({entryHalf:0},0).scale,'huge cascades degrade, no strobe');
 assert.equal(V.signalPipPlan({},0),null);
 console.log('tutorial order + signal halves ok');
