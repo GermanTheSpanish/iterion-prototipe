@@ -4,7 +4,7 @@
   if(!doc||root.__monoidLatePolishInstalled)return;
   root.__monoidLatePolishInstalled=true;
 
-  const BUILD_ID='20261225.10',EXTREME_THRESHOLD=1e27,MAX_MARKET_TILES=3,MG=root.MonoidModGuidance;
+  const BUILD_ID='20261225.11',EXTREME_THRESHOLD=1e27,MAX_MARKET_TILES=3,MG=root.MonoidModGuidance;
   const $=id=>doc.getElementById(id);
   const OFFER_COPY={};
 
@@ -219,6 +219,7 @@
     const overlay=$('overlay'),menu=$('gameMenu'),entry=$('entryFlow'),game=root.__monoidGame,state=game?.state?.();
     if(entry&&!entry.hidden)return false;
     if(root.__monoidEndlessBriefPending||root.__monoidUx?.mode==='endlessBrief'||state?.shopOpen||state?.pendingModPlacement||state?.pendingCircuit)return false;
+    const note=$('teachingNote');if(note&&!note.hidden)return false;
     if(overlay?.classList.contains('show')||menu?.open)return false;
     return !doc.querySelector('dialog[open]:not(#progressionRewardDialog)')
   }

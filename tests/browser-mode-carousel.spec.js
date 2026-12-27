@@ -278,8 +278,9 @@ test('The Eyes makes the Stage 2 Core discovery a visible board event',async({pa
   await page.locator('#overlayBody').click();await expect(page.locator('.roundAdvanceModal')).toHaveClass(/roundRewardComplete/);await expect(page.locator('#board .coreNode')).toHaveCount(2);
   await page.locator('#overlayBody').click();
   await expect(page.locator('#board .coreNode')).toHaveCount(3);
-  await expect(page.locator('.boardMessage')).toContainText(/NEW CORE · (RELAY|RESERVOIR|DISTRIBUTOR|CONDUCTOR) I/);
+  await expect(page.locator('#teachingNote')).toContainText(/NEW CORE · (RELAY|RESERVOIR|DISTRIBUTOR|CONDUCTOR) I/);
   await expect(page.locator('#board .coreNode.coreDiscovered')).toHaveCount(1);
+  await page.waitForTimeout(2200);await expect(page.locator('#teachingNote')).toBeVisible();await page.locator('.teachingNoteClose').click();await expect(page.locator('#teachingNote')).toBeHidden();
   expect(await page.evaluate(()=>window.__monoidGame.state().events.some(event=>event.type==='core-discover'&&event.stage===2))).toBe(true);
 });
 

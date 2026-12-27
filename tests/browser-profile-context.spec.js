@@ -121,7 +121,8 @@ test('Fresh Classic explains Zero and T-Split after the signal uses them',async(
   await page.waitForTimeout(850);await placeOpeningTile(page);
   await page.evaluate(()=>{const s=window.__monoidGame.state();s.events.push({type:'presentation-probe',signal:{trace:[{type:'rebound'}]}});document.body.dataset.classicGuideProbe=String(Date.now())});
   await expect(page.locator('#monoidBoardCoach h2')).toHaveText('ZERO');await expect(page.locator('#monoidBoardCoach')).toContainText('ZERO rebounds the SIGNAL');
-  await page.waitForTimeout(2600);await expect(page.locator('#monoidBoardCoach h2')).toHaveText('ZERO');
+  await page.waitForTimeout(5600);await expect(page.locator('#monoidBoardCoach h2')).toHaveText('ZERO');
+  await page.locator('[data-ux-action="dismiss-coach"]').click();
   await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.mode),{timeout:3000}).toBe('idle');
   await page.evaluate(()=>{const s=window.__monoidGame.state();s.events.push({type:'presentation-probe',signal:{splits:1,trace:[{type:'signal-fork'}]}});document.body.dataset.classicGuideProbe=String(Date.now())});
   await expect(page.locator('#monoidBoardCoach h2')).toHaveText('T-SPLIT');await expect(page.locator('#monoidBoardCoach')).toContainText('two routes');await expect(page.locator('#monoidBoardCoach')).toContainText('outputs are added together');
