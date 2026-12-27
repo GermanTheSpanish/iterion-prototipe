@@ -853,3 +853,18 @@ body.tutorialCoachTop #hand{justify-content:center!important}
 body.tutorialCoachTop .handRail{align-items:center!important}
 .tutorialShop .shopInflation,.tutorialShop .shopFoot,.tutorialShop .marketChoiceTitle,.tutorialShop .adapterShopOffer small,.tutorialShop .randomCompactOffer small{display:none!important}
 .boardCoachLayer.tutorial .boardCoachCard{max-height:128px;overflow:hidden}
+
+/* Video fixes 20261225.10: coach never cuts text or actions */
+body.tutorialCoachTop .app{grid-template-rows:44px 0 28px 184px minmax(0,1fr) auto!important}
+body.tutorialCoachTop #monoidBoardCoach{height:184px;overflow:visible}
+body.tutorialCoachTop .boardCoachCard{height:100%;max-height:none;overflow:visible}
+.boardCoachLayer.tutorial .boardCoachActions{grid-template-columns:1fr 1fr}
+body.tutorialCoachTop #hint,body.tutorialCoachTop #circuitChoice{display:none!important}
+body.tutorialCoachTop #hand{width:100%;justify-content:center!important}
+body.tutorialCoachTop .handRail{justify-content:center!important}
+body.tutorialCoachTop #toast{bottom:calc(150px + env(safe-area-inset-bottom))!important}
+.piece.circuitEligible{outline:3px solid var(--ink)!important;outline-offset:2px;animation:circuitEligiblePulse 1.1s ease-in-out infinite}
+.piece.circuitMember{outline:2px dashed var(--muted);outline-offset:1px}
+@keyframes circuitEligiblePulse{50%{outline-offset:5px}}
+@media(prefers-reduced-motion:reduce){.piece.circuitEligible{animation:none}}
+.tutorialShop .randomCompactOffer,.tutorialShop .shopHero .label,.tutorialShop .shopHero>div:last-child{display:none!important}

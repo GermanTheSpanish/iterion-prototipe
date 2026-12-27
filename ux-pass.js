@@ -78,7 +78,7 @@
     document.querySelectorAll('#hand .handSlot').forEach((slot,index)=>slot.classList.toggle('tutorialHiddenSlot',active&&index!==0));
     if(!active||!game)return;
     const s=game.state(),primary=document.querySelector('#hand .handSlot .tile');
-    if(primary&&s.hand[0]&&primary.dataset.tutorialVisualId!==s.hand[0].id){primary.innerHTML=tutorialDomino(s.hand[0]);primary.dataset.tutorialVisualId=s.hand[0].id}
+    if(primary&&s.hand[0]&&(primary.dataset.tutorialVisualId!==s.hand[0].id||!primary.querySelector('.spips'))){primary.innerHTML=tutorialDomino(s.hand[0]);primary.dataset.tutorialVisualId=s.hand[0].id}
   }
   function clearHighlights(){document.querySelectorAll('.monoidTourHighlight').forEach(el=>el.classList.remove('monoidTourHighlight'))}
   function highlight(el){clearHighlights();if(el)el.classList.add('monoidTourHighlight')}
@@ -112,9 +112,9 @@
       highlight(machineModStatus||board);showCoach('tutorial','systems-mod','GAME MECHANICS · 2/4','MACHINE MODIFIERS','Some Market buys change the whole machine, not one tile.\nLONG CHAIN is active: the coloured lines on the machine below are its levels. Tap NEXT when you have seen them.','<button class="primary" data-ux-action="systems-next">NEXT · POWER</button>');positionTutorialCoach(game);return
     }
     if(ux.systemsPhase==='power'){
-      highlight(document.querySelector('#hand .tile:not(.tutorialLocked)')||document.querySelector('#hand .tile'));showCoach('tutorial','systems-power','GAME MECHANICS · 3/4','POWER','POWER tiles keep their printed numbers, matching and parity.\nThe blue tile is POWER ×2: its number counts twice as much — a +2 counts as +4, a ×2 as ×4. Connect its 1 to a matching 1 — pips must match, like every tile.');positionTutorialCoach(game);return
+      highlight(document.querySelector('#hand .tile:not(.tutorialLocked)')||document.querySelector('#hand .tile'));showCoach('tutorial','systems-power','GAME MECHANICS · 3/4','POWER','The blue tile is POWER ×2: its number counts twice as much — a +2 counts as +4, a ×2 as ×4.\nConnect its 1 to a matching 1 — pips must match, like every tile.');positionTutorialCoach(game);return
     }
-    highlight(board);showCoach('tutorial','systems-complete','GAME MECHANICS · 4/4','MACHINE EVOLUTION','You learned: Circuits reward structure, machine modifiers reshape behaviour, POWER makes a tile number count twice as much.\nNext: MODIFIERS, where Mods are bought in the Market and live on one tile.','<button class="primary" id="nextModifiersTutorial" data-ux-action="systems-next-modifiers">NEXT · MODIFIERS</button><button data-ux-action="systems-finish">FINISH</button>');positionTutorialCoach(game)
+    document.querySelectorAll('#hand .tile').forEach(b=>b.disabled=true);highlight(board);showCoach('tutorial','systems-complete','GAME MECHANICS · 4/4','MACHINE EVOLUTION','You learned: Circuits reward structure, machine modifiers reshape behaviour, POWER makes a tile number count twice as much.\nNext: MODIFIERS, where Mods are bought in the Market and live on one tile.','<button class="primary" id="nextModifiersTutorial" data-ux-action="systems-next-modifiers">NEXT · MODIFIERS</button><button data-ux-action="systems-finish">FINISH</button>');positionTutorialCoach(game)
   }
 
   const MODIFIER_COACH={
@@ -150,7 +150,7 @@
     if(ux.basicsClosing)return;const commerce=overlay.classList.contains('show')&&modal.classList.contains('commerceModal');if(commerce){if(ux.mode==='tutorial')coach.hidden=true;return}
     if(ux.tutorialKind==='systems'){document.body.classList.toggle('tutorialScoreVisible',ux.systemsPhase==='complete');syncTutorialHandVisuals();syncTutorialHandLocks();renderSystemsCoach();return}
     if(ux.tutorialKind==='modifiers'){syncTutorialHandVisuals();syncTutorialHandLocks();renderModifiersCoach();return}
-    const game=currentGame(),step=Math.max(0,Math.min(5,Number(flow.tutorialStep)||0)),turn=game?.state?.().turn||0,copyIndex=step===5?(turn<6?5:6):step,copy=tutorialCopy[copyIndex];
+    const game=currentGame();if(game?.state?.().running&&coachKey)return;if(overlay.classList.contains('show')){coach.hidden=true;return}const step=Math.max(0,Math.min(5,Number(flow.tutorialStep)||0)),turn=game?.state?.().turn||0,copyIndex=step===5?(turn<6?5:6):step,copy=tutorialCopy[copyIndex];
     if(step===0&&!game?.state?.().pieces.length&&game.state().rootRR!==rotationStart)ux.rotationSeen=true;
     ux.mode='tutorial';document.body.classList.remove('tutorialScoreVisible');syncTutorialHandVisuals();syncTutorialHandLocks();highlight(document.querySelector('#hand .tile:not(.tutorialLocked)')||document.querySelector('#hand .tile'));
     showCoach('tutorial',`${copyIndex}-${ux.rotationSeen?'rotated':'ready'}`,`BASICS · ${copyIndex+1}/${tutorialCopy.length}`,copy.title,copy.body(),'');positionTutorialCoach(game)
