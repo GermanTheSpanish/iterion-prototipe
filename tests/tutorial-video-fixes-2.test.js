@@ -1,0 +1,14 @@
+const assert=require('node:assert'),fs=require('node:fs');
+const css=fs.readFileSync('ui-theme.css','utf8'),ux=fs.readFileSync('ux-pass.js','utf8'),pres=fs.readFileSync('presentation.js','utf8'),ui=fs.readFileSync('ui.js','utf8');
+assert.match(css,/grid-template-rows:44px 0 28px 184px/,'coach row tall enough');
+assert.match(css,/\.boardCoachCard\{height:100%;max-height:none;overflow:visible\}/,'card never cuts text');
+assert.match(css,/tutorialCoachTop #hint,body\.tutorialCoachTop #circuitChoice\{display:none/,'no truncated footer');
+assert.match(css,/\.piece\.circuitEligible\{outline:3px/,'eligible outlined');
+assert.match(css,/tutorialShop \.randomCompactOffer/,'random hidden in tutorial shop');
+assert.doesNotMatch(css,/tutorialShop \.adapterShopOffer\{display:none/,'adapter stays');
+assert.match(ui,/ADAPTER/);assert.match(pres,/Number\(event\?\.value\)===0\?'↩'/,'zero rebounds not plus');
+assert.match(ux,/running&&coachKey\)return/,'coach waits for cascade');
+assert.match(ux,/!primary\.querySelector\('\.spips'\)/,'blank hand tile repainted');
+assert.match(ux,/systems-complete'[\s\S]{0,0}/);assert.match(ux,/querySelectorAll\('#hand \.tile'\)\.forEach\(b=>b\.disabled=true\)/,'hand disabled at evolution');
+assert.match(ux,/Connect its 1 to a matching 1/);
+console.log('tutorial-video-fixes-2 ok');
