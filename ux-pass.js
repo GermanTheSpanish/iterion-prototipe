@@ -110,7 +110,7 @@
       highlight($('circuitChoice'));showCoach('tutorial','systems-circuit','GAME MECHANICS · 1/4','CIRCUITS','A closed loop creates a Circuit.\nTap one outlined tile: it gains a rank that amplifies your final Score every Move.');positionTutorialCoach(game);return
     }
     if(ux.systemsPhase==='mod'){
-      highlight(machineModStatus||board);showCoach('tutorial','systems-mod','GAME MECHANICS · 2/4','MACHINE MODIFIERS','Some Market buys change the whole machine.\nLONG CHAIN is active: the coloured lines below are its levels.','<button class="primary" data-ux-action="systems-next">NEXT · POWER</button>');positionTutorialCoach(game);return
+      highlight(machineModStatus||board);showCoach('tutorial','systems-mod','GAME MECHANICS · 2/4','MACHINE MODIFIERS','Some Market buys change the whole machine.\nCOLLECTOR is active: on a long route, the coloured lines below are its levels.','<button class="primary" data-ux-action="systems-next">NEXT · POWER</button>');positionTutorialCoach(game);return
     }
     if(ux.systemsPhase==='power'){
       highlight(document.querySelector('#hand .tile:not(.tutorialLocked)')||document.querySelector('#hand .tile'));showCoach('tutorial','systems-power','GAME MECHANICS · 3/4','POWER','The blue tile is POWER ×2: its number counts twice as much — a +2 counts as +4, a ×2 as ×4.\nConnect its 1 to a matching 1 — pips must match, like every tile.');positionTutorialCoach(game);return
@@ -119,8 +119,8 @@
   }
 
   const MODIFIER_COACH={
-    'zero-port':{n:2,preload:3,title:'ZERO PORT TELEPORTS',before:'Two zeros are linked by ZERO PORT.\nFeed the right one: place the [5|6].',after:'No rebound.\nThe signal left through the other zero.',next:'NEXT · LONG CHAIN'},
-    'long-run':{n:3,preload:10,title:'LONG CHAIN PAYS EVERY LINE',before:'LONG CHAIN is active. Three tiles are split by a coloured line: the colour is the level.\nPlace the last tile: send the signal through all of them.',after:'Ten tiles activated. Every coloured line paid: +3c, not just the highest.',next:'NEXT · FINISH'}
+    'zero-port':{n:2,preload:3,title:'ZERO PORT TELEPORTS',before:'Two zeros are linked by ZERO PORT.\nFeed the right one: place the [5|6].',after:'No rebound.\nThe signal left through the other zero.',next:'NEXT · COLLECTOR'},
+    'long-run':{n:3,preload:10,title:'COLLECTOR PAYS EVERY LINE',before:'COLLECTOR is active on a long route. Three tiles are split by a coloured line: the colour is the level.\nPlace the last tile: send the signal through all of them.',after:'Ten tiles activated. Every coloured line paid: +3c, not just the highest.',next:'NEXT · FINISH'}
   };
   function renderModifiersCoach(){
     const game=currentGame(),s=game?.state?.();if(!game||!s)return;

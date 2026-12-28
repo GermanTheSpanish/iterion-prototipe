@@ -30,7 +30,7 @@ for(let i=0;i<pieces.length;i++)for(let j=i+1;j<pieces.length;j++){
 assert.strictEqual(contacts,4,'single chain of five');
 assert.ok(E.validatePlacement({a:2,b:2},4,6,0,1,pieces).ok,'feeding placement is legal');
 
-// 4. LONG CHAIN indicator renders in tutorial as in the normal game.
+// 4. COLLECTOR indicator renders in tutorial as in the normal game.
 assert.match(ui,/renderMachineModStatus\(view\.longChain\)/,'collector indicator not hidden in tutorial');
 assert.doesNotMatch(ui,/renderMachineModStatus\(tutorial\?/,'no tutorial suppression of long chain status');
 assert.match(css,/tutorialCoachTop \.metaStrip #machineModStatus:not\(\[hidden\]\)\{visibility:visible/,'collector indicator visible in tutorial meta row');

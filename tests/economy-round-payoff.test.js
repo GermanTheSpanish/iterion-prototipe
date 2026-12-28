@@ -31,7 +31,7 @@ assert.match(ui,/roundRewardLeader/,'Reward sources retain dotted leaders');asse
 assert.match(ui,/class="roundClearTarget">TARGET \$\{escapeHtml\(compact\(target\)\)\} · ×\$\{escapeHtml\(display\.multiplier\)\}/,'Target value and multiplier must live inside the score block');
 assert.doesNotMatch(ui,/SCORE TRACE|scoreTraceHtml/,'Round Complete must not render the retired Score Trace text block');
 assert.match(ui,/chainMapButtonHtml\(\)/,'Round Complete must offer the SIGNAL TREE instead');
-assert.match(ui,/lastChain=\{events:sim\.events\|\|\[\],placedId:p\.id,finalOutput\}/,'Signal tree must derive from the resolved cascade events, never reconstructed from board state');
+assert.match(ui,/lastChain=\{events:sim\.events\|\|\[\],placedId:p\.id,trigger,finalOutput\}/,'Signal tree must derive from the resolved cascade events, never reconstructed from board state');
 assert.match(css,/\.roundAdvanceModal \.roundClearScore>small\{font-size:12px/,'Secondary SCORE label must be comfortably legible');
 assert.match(css,/\.roundRewardHeading\{font-size:12px/);assert.match(css,/\.roundRewardRow b\{font-size:12px/);assert.match(css,/\.roundAdvanceHint\{[^}]*font:800 13px/);
 assert.doesNotMatch(ui,/class="roundClearMeta"/,'Round payoff must not render a detached Target row below economy');
