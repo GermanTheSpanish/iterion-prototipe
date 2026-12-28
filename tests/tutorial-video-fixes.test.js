@@ -17,7 +17,7 @@ assert.doesNotMatch(css,/\.coachEnter\{animation:coachEnter/);
 assert.match(ui,/if\(c\)\{const angle=/);
 assert.match(ux,/screen==='tutorial'\)return;\n    const game=currentGame/);
 assert.match(css,/tutorialCoachTop \.app #hand\{width:100%;justify-content:center/);
-assert.match(ui,/renderMachineModStatus\(tutorial\?\{visible:false\}/);
+assert.match(ui,/renderMachineModStatus\(view\.longChain\)/,'long chain indicator shows in tutorial as in normal game');
 assert.match(ui,/hint\.textContent=tutorial\?'':view\.hint/);
 assert.doesNotMatch(ui,/Opening tile \$\{/);
 assert.match(ui,/CIRCUIT CLOSED · CHOOSE A TILE/);

@@ -34,7 +34,7 @@
     {title:'HAND',body:'These are the tiles you can play.',target:()=>handRail}
   ];
   const tutorialCopy=[
-    {title:'THE FIRST TILE',body:()=>ux.rotationSeen?'Rotated. Now place the Double anywhere.':'Every machine opens with a Double.\nDouble-tap it to rotate — or shake while dragging. Then place it anywhere.'},
+    {title:'THE FIRST TILE',body:()=>ux.rotationSeen?'Rotated. Now place the Double anywhere.':'Every machine opens with a Double.\nDrag it and shake left–right to rotate. Then place it anywhere.'},
     {title:'IN ONE SIDE, OUT THE OTHER',body:()=> 'Connect 2 to 2. Watch: the signal enters through the half that touches, the tile works, and it leaves through the other half.'},
     {title:'PREDICT THE EXIT',body:()=> 'EVEN adds. ODD multiplies.\nBefore you release the 3, say where the signal will come out.'},
     {title:'ZERO TURNS IT BACK',body:()=> 'Connect the 4. Zero does not score: the signal hits it and rebounds the way it came.'},
@@ -70,7 +70,7 @@
     else drawTrack.stable=ids.slice();drawTrack.running=running
   }
 
-  function tutorialDots(n){if(!n)return'<span class="tutorialZeroMark" aria-hidden="true">0</span>';return(tutorialPips[n]||[]).map(([x,y])=>`<i class="spip" style="left:${x}%;top:${y}%"></i>`).join('')}
+  function tutorialDots(n){if(!n)return'';return(tutorialPips[n]||[]).map(([x,y])=>`<i class="spip" style="left:${x}%;top:${y}%"></i>`).join('')}
   function tutorialDomino(tile){const power=Number(tile?.powerMultiplier)||(Number(tile?.generation)>1?Math.min(4,Number(tile.generation)):1);return`<div class="domino${power>1?` powerTile power${power}`:''}"><div class="half"><div class="spips">${tutorialDots(tile?.a??0)}</div></div><div class="half"><div class="spips">${tutorialDots(tile?.b??0)}</div></div>${power>1?`<i class="powerMark" aria-hidden="true">×${power}</i>`:''}</div>`}
   function syncTutorialHandVisuals(){
     const active=gameFlow().screen==='tutorial',game=currentGame();
@@ -124,13 +124,13 @@
   };
   function renderModifiersCoach(){
     const game=currentGame(),s=game?.state?.();if(!game||!s)return;
-    document.body.classList.toggle('tutorialScoreVisible',ux.modifiersPhase==='market-corner'&&s.pieces.length>6&&!s.running||ux.modifiersPhase==='complete');
+    document.body.classList.toggle('tutorialScoreVisible',ux.modifiersPhase==='market-corner'&&s.pieces.length>5&&!s.running||ux.modifiersPhase==='complete');
     if(ux.modifiersPhase==='market-corner'){
       if(s.shopOpen&&s.shopType==='market'){coach.hidden=true;return}
       const installed=s.cornerTileId,before=installed?s.tutorialCornerBefore?.[installed]:null;
       document.querySelectorAll('#hand .tile').forEach(button=>{button.disabled=!installed||!ux.reverseSeen});
       if(s.pendingModPlacement){highlight(board);showCoach('tutorial','modifiers-choose','MODIFIERS · 1/4','CHOOSE A TILE','Two tiles in this machine can take CORNER: the [3|4] and the [5|6].\nTap one. The Mod will live on that tile.');return}
-      if(installed&&s.pieces.length>6&&!s.running){highlight(board);const after=s.score,delta=before!=null?after-before:null;showCoach('tutorial','modifiers-corner-done','MODIFIERS · 1/4','CORNER COUNTS ×3',`Same placement: ${before??'—'} without CORNER, ${after} with it${delta!=null?` (+${delta})`:''}.\nBreak the corner and the Mod is lost.`,'<button class="primary" data-ux-action="modifiers-next">NEXT · ZERO PORT</button>');return}
+      if(installed&&s.pieces.length>5&&!s.running){highlight(board);const after=s.score,delta=before!=null?after-before:null;showCoach('tutorial','modifiers-corner-done','MODIFIERS · 1/4','CORNER COUNTS ×3',`Same placement: ${before??'—'} without CORNER, ${after} with it${delta!=null?` (+${delta})`:''}.\nBreak the corner and the Mod is lost.`,'<button class="primary" data-ux-action="modifiers-next">NEXT · ZERO PORT</button>');return}
       if(installed&&!ux.reverseSeen){const revealed=!!document.querySelector('#board .piece.modFaceRevealed');if(revealed)ux.reverseSeen=true;highlight(document.querySelector('#board .piece.modTile, #board .piece.modFaceRevealed'));showCoach('tutorial',revealed?'modifiers-reverse-done':'modifiers-reverse','MODIFIERS · 1/4','LETTERS ON THE BACK',revealed?'Tap it again and it flips back.\nNow place the tile in your hand to feed the corner.':'The letters are on the back of the tile.\nTap the black tile to flip it and see the numbers.');return}
       if(installed){highlight(document.querySelector('#hand .tile'));showCoach('tutorial','modifiers-corner-fire','MODIFIERS · 1/4','FEED THE CORNER','Place the tile in your hand.\nWatch the pips grow in order: entry number first, then + or × on the other half.');return}
       highlight(board);showCoach('tutorial','modifiers-market','MODIFIERS · 1/4','MODS LIVE ON A TILE','Mods are bought in the Market, between stages — every 3 rounds.\nBuy CORNER and tap one of the two tiles that can take it.','<button class="primary" data-ux-action="modifiers-reopen-market">OPEN MARKET</button>');return
