@@ -10,7 +10,7 @@ assert.match(css,/\.boardCoachLayer\.tutorial \.boardCoachCard\{[^}]*height:auto
 assert.match(css,/tutorialCoachTop \.app \.bottomBar\{grid-row:6;grid-template-columns:minmax\(0,1fr\)!important\}/);
 assert.match(css,/tutorialCoachTop \.app \.railActions\{display:none!important\}/);
 // Zero half is marked, not blank.
-assert.match(ux,/tutorialZeroMark/);
+assert.doesNotMatch(ux,/tutorialZeroMark/,'no zero mark on blank halves');
 // Coach waits for the cascade before advancing SYSTEMS phase.
 assert.match(ux,/function syncSystemsPhase\(game\)\{[^}]*if\(s\.running\)return;/);
 // Systems machine centred, not in the corner.

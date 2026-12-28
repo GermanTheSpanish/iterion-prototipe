@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const BUILD='20261225.12',NEXT_BUILD='20261225.13';
+const BUILD='20261225.13',NEXT_BUILD='20261225.14';
 
 async function openTutorialHub(page){const persistent=page.locator('#tutorialHubButton');if(await persistent.isVisible())await persistent.click();else await page.locator('#learnMonoid').click();await expect(page.locator('#tutorialHub')).toBeVisible()}
 async function startTutorialFromHub(page,kind){await openTutorialHub(page);await page.locator(`#tutorialHub [data-tutorial="${kind}"]`).click()}
@@ -53,7 +53,7 @@ test('MODIFIERS tutorial is real gameplay on the real board, no drawn dialog',as
   await expect(page.locator('#modifierTutorialDialog')).toHaveCount(0);
   await expect(page.locator('#overlayTitle')).toHaveText('MARKET');
   await expect(page.locator('.tutorialMarketPurpose')).toContainText('Mods are bought here');
-  await expect(page.locator('#board .piece')).toHaveCount(6);
+  await expect(page.locator('#board .piece')).toHaveCount(5);
   expect(await page.evaluate(()=>window.__monoidGame.state().tutorialCornerBefore)).toEqual(expect.objectContaining({'d3-4':expect.any(Number),'d5-6':expect.any(Number)}));
 });
 
@@ -71,7 +71,7 @@ test('board-led mobile layout uses MONOID as menu and gives the board the full g
 
 test('tutorial starts directly with the first tile and a Leave action',async({page})=>{
   await page.setViewportSize({width:390,height:844});await page.goto('http://127.0.0.1:4173/');await page.locator('#titleCard').click();await startTutorialFromHub(page,'basics');
-  await expect(page.locator('#monoidBoardCoach h2')).toHaveText('THE FIRST TILE');await expect(page.locator('#monoidBoardCoach')).toContainText('Double-tap it to rotate');await expect(page.locator('#leaveTutorial')).toHaveText('Leave tutorial')
+  await expect(page.locator('#monoidBoardCoach h2')).toHaveText('THE FIRST TILE');await expect(page.locator('#monoidBoardCoach')).toContainText('shake left–right to rotate');await expect(page.locator('#leaveTutorial')).toHaveText('Leave tutorial')
 });
 
 test('manual update check confirms the current build',async({page})=>{

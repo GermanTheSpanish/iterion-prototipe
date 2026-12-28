@@ -5,10 +5,10 @@ assert.match(ux,/IN ONE SIDE, OUT THE OTHER/,'central mental model taught by doi
 assert.match(ux,/PREDICT THE EXIT/,'prediction before release');
 assert.match(ux,/startTour.*finishTour/,'no five-tap tour before playing');
 assert.doesNotMatch(ui,/IN → \$\{baseOperation\} → OUT/,'no IN/OUT labels over tiles');assert.match(ui,/signalPipPulse/,'pip sets pulse in cascade');assert.doesNotMatch(ui,/signalHalfLit/,'no coloured half');assert.match(ux,/tutorialCoachTop/,'coach above board');assert.match(ux,/Leave tutorial|basics-closing/,'closing summary');
-assert.match(ui,/ondblclick/,'double-tap rotate alternative exists');
-assert.match(ux,/Double-tap it to rotate — or shake while dragging/,'shake is not the only taught path');
+assert.doesNotMatch(ui,/ondblclick/,'no double-tap rotate');
+assert.match(ux,/shake left–right to rotate/,'shake is the taught path');
 assert.match(ux,/Break the corner and the Mod is lost/,'topology mod loss told truthfully');
 assert.doesNotMatch(extras,/stays installed even if its condition/,'false installed text removed');
 assert.match(ux,/showClassicEventGuide\('circuit','CIRCUIT'/,'circuit coach only when it first happens');
-assert.match(help,/double-tap it to rotate/);
+assert.doesNotMatch(help,/double-tap/i);assert.match(help,/shake left-right while dragging to rotate/);
 console.log('tutorial signal in/out regression tests passed');

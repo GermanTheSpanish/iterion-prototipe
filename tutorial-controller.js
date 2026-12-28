@@ -31,7 +31,7 @@
     // the Mod installed and the player makes the placement that fires it.
     // The cascade, animation and sound are the game's own. No diagrams.
     const MODIFIER_PHASES={
-      'market-corner':{specs:[['d2-3',6,8,0],['d3-4',10,8,0],['d4-4',12,4,1],['d2-5',6,18,0],['d5-6',10,18,0],['d6-6',12,14,1]],hand:'d2-2',candidate:{x:2,y:8,rr:0},mods:[],round:2,coins:30},
+      'market-corner':{specs:[['d2-3',4,10,1],['d3-4',4,14,0],['d4-5',8,14,0],['d5-6',12,14,0],['d6-6',14,10,1]],hand:'d2-2',candidate:{x:4,y:6,rr:1},mods:[],round:2,coins:30},
       corner:{specs:[['d3-3',4,10,0],['d3-4',8,10,0]],hand:'d4-4',candidate:{x:10,y:6,rr:1},mods:['corner'],cornerTileId:'d3-4',round:0,coins:0},
       'zero-port':{specs:[['d0-3',2,10,0],['d3-3',6,10,0],['d0-5',12,8,1]],hand:'d5-6',candidate:{x:14,y:10,rr:0},mods:['zero-port'],zeroPortTileIds:['d0-3','d0-5'],round:1,coins:0},
       'long-run':{specs:[['d1-1',0,4,1],['d1-2',2,4,0,1],['d2-3',6,4,0],['d3-4',10,4,0,1],['d4-5',14,4,0],['d5-6',16,6,1],['d6-6',14,10,0],['d3-6',10,10,0,1],['d3-3',6,10,0],['d3-5',6,12,1]],hand:'d5-5',candidate:{x:6,y:16,rr:1},mods:['long-run'],round:2,coins:20}
@@ -49,7 +49,7 @@
       if(game.config?.TARGETS)game.config.TARGETS[spec.round]=phase==='long-run'?100:1e9;
       modifierCandidates.set(game,spec.candidate);scheduleSync();return true
     }
-    const CORNER_SITES={'d3-4':{hand:'d2-2',candidate:{x:2,y:8,rr:0}},'d5-6':{hand:'d2-2',candidate:{x:2,y:18,rr:0}}};
+    const CORNER_SITES={'d3-4':{hand:'d2-2',candidate:{x:4,y:6,rr:1}},'d5-6':{hand:'d2-2',candidate:{x:4,y:6,rr:1}}};
     function prepareCornerFire(game,tileId){
       const D=root.IterionData,s=game.state(),site=CORNER_SITES[tileId];if(!site)return false;
       const hand=s.set.find(t=>t.id===site.hand);s.hand=Array(D.HAND_SIZE).fill(null);s.hand[0]=hand;
