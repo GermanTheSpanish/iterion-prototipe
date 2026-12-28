@@ -7,6 +7,20 @@ async function startTutorialFromHub(page,kind){await openTutorialHub(page);await
 async function assertNoPageScroll(page){expect(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight&&document.documentElement.scrollWidth<=innerWidth)).toBe(true)}
 async function assertCommerceIsDedicatedOverlay(page){const contained=await page.evaluate(()=>{const m=document.querySelector('.commerceModal').getBoundingClientRect(),b=document.querySelector('.boardShell').getBoundingClientRect();return m.left>=b.left-1&&m.right<=b.right+1&&m.top>=b.top-1&&m.bottom<=b.bottom+1});expect(contained).toBe(false);await expect(page.locator('body')).not.toHaveClass(/monoidCommerceActive/)}
 async function finishUiTour(page){await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.mode)).toBe('tutorial')}
+
+async function assertCoachFitsAndButtonsHit(page){
+  const report=await page.evaluate(()=>{
+    const card=document.querySelector('#monoidBoardCoach .boardCoachCard');
+    const buttons=[...card.querySelectorAll('.boardCoachActions button')];
+    const cr=card.getBoundingClientRect();
+    return{scrollHeight:card.scrollHeight,clientHeight:card.clientHeight,
+      buttons:buttons.map(b=>{const r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+        return{text:b.textContent.trim(),inside:r.top>=cr.top-1&&r.bottom<=cr.bottom+1&&r.left>=cr.left-1&&r.right<=cr.right+1,hit:hit===b||b.contains(hit)}})};
+  });
+  expect(report.scrollHeight).toBeLessThanOrEqual(report.clientHeight+1);
+  for(const b of report.buttons){expect(b.inside,b.text+' inside card').toBe(true);expect(b.hit,b.text+' hit-test centre').toBe(true)}
+}
+
 async function assertTutorialHandGuidance(page){await expect(page.locator('#hand .tile')).toHaveCount(1);await expect(page.locator('#hand .tile').first()).toBeEnabled()}
 
 async function dropCurrentTutorialTile(page,candidateIndex=0){
@@ -23,7 +37,7 @@ async function chooseCandidateMatching(page,predicateSource){
 test('BASICS starts by doing and exposes every canonical root placement',async({page})=>{
   await page.setViewportSize({width:390,height:844});await enterSelection(page);await expect(page.locator('#learnMonoid')).toBeVisible();await expect(page.locator('#learnMonoid')).toHaveText('TUTORIALS');await expect(page.locator('#tutorialHubButton')).toBeHidden();await expect(page.locator('#systemsTutorial')).toBeHidden();await startTutorialFromHub(page,'basics');
   await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.mode)).toBe('tutorial');
-  await expect(page.locator('#monoidBoardCoach h2')).toHaveText('THE FIRST TILE');await expect(page.locator('#monoidBoardCoach')).toContainText('Double-tap it to rotate');await assertTutorialHandGuidance(page);
+  await expect(page.locator('#monoidBoardCoach h2')).toHaveText('THE FIRST TILE');await expect(page.locator('#monoidBoardCoach')).toContainText('Double-tap it to rotate');await assertTutorialHandGuidance(page);await assertCoachFitsAndButtonsHit(page);const handCentre=await page.evaluate(()=>{const t=document.querySelector('#hand .tile').getBoundingClientRect();return{x:t.left+t.width/2,bottomGap:innerHeight-t.bottom}});expect(Math.abs(handCentre.x-195)).toBeLessThan(24);expect(handCentre.bottomGap).toBeGreaterThan(16);
   const rootCandidates=await page.evaluate(()=>window.__monoidGame.candidatesForIndex(0).length);expect(rootCandidates).toBeGreaterThan(20);
   const originalRR=await page.evaluate(()=>window.__monoidGame.state().rootRR);await page.evaluate(()=>{window.__monoidGame.rotateRoot();document.body.dataset.rotationProbe=String(Date.now())});await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.rotationSeen)).toBe(true);await expect(page.locator('#monoidBoardCoach')).toContainText('Rotated. Now place the Double anywhere.');expect(await page.evaluate(()=>window.__monoidGame.state().rootRR)).not.toBe(originalRR);
   await placeCurrentTutorialTile(page,Math.max(0,rootCandidates-3));expect(await page.evaluate(()=>window.__monoidGame.state().pieces.length)).toBe(1);await assertNoPageScroll(page)
@@ -37,7 +51,7 @@ test('BASICS keeps placements canonical while teaching Zero, rebound and T-Split
   const reboundCount=await page.evaluate(()=>window.__monoidGame.candidatesForIndex(0).length);expect(reboundCount).toBeGreaterThan(0);await placeCurrentTutorialTile(page);
   await expect.poll(()=>page.evaluate(()=>window.__monoidFlow?.tutorialStep)).toBe(5);await expect(page.locator('#monoidBoardCoach h2')).toHaveText('MAKE IT LONGER');expect(await page.evaluate(()=>window.__monoidGame.candidatesForIndex(0).length)).toBeGreaterThan(0);await placeCurrentTutorialTile(page);
   await expect(page.locator('#monoidBoardCoach h2')).toHaveText('T-SPLIT');await expect(page.locator('#monoidBoardCoach')).toContainText('7/7');expect(await page.evaluate(()=>window.__monoidGame.candidatesForIndex(0).length)).toBeGreaterThan(0);await placeCurrentTutorialTile(page);
-  await expect(page.locator('#overlayTitle')).toHaveText('TILE SHOP');expect(await page.evaluate(()=>window.__monoidGame.state().pieces.length)).toBe(7);await assertCommerceIsDedicatedOverlay(page);await expect(page.locator('#nextGameMechanicsFromBasics')).toBeVisible();await expect(page.locator('#nextGameMechanicsFromBasics')).toHaveText('NEXT · GAME MECHANICS')
+  await expect(page.locator('#overlayTitle')).toHaveText('TILE SHOP');expect(await page.evaluate(()=>window.__monoidGame.state().pieces.length)).toBe(7);await assertCommerceIsDedicatedOverlay(page);await expect(page.locator('.randomCompactOffer')).toHaveCount(0);await expect(page.locator('.adapterShopOffer')).toBeVisible();await expect(page.locator('#nextGameMechanicsFromBasics')).toBeVisible();await expect(page.locator('#nextGameMechanicsFromBasics')).toHaveText('NEXT · GAME MECHANICS')
 });
 
 test('SYSTEMS starts from a prepared real machine and teaches Circuit, Mod and POWER in sequence',async({page})=>{
@@ -45,9 +59,9 @@ test('SYSTEMS starts from a prepared real machine and teaches Circuit, Mod and P
   await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.tutorialKind)).toBe('systems');await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.systemsPhase)).toBe('circuit');await expect(page.locator('#monoidBoardCoach h2')).toHaveText('CIRCUITS');const circuitLayout=await page.evaluate(()=>{const card=document.querySelector('#monoidBoardCoach .boardCoachCard').getBoundingClientRect(),board=document.querySelector('#board').getBoundingClientRect();return{coachBottom:card.bottom,boardTop:board.top}});expect(circuitLayout.coachBottom).toBeLessThanOrEqual(circuitLayout.boardTop+1);
   const fixture=await page.evaluate(()=>{const s=window.__monoidGame.state();return{pieces:s.pieces.length,pending:s.pendingCircuit&&{size:s.pendingCircuit.size,reward:s.pendingCircuit.reward,eligible:s.pendingCircuit.eligibleTileIds.length},power:s.hand[0]&&{id:s.hand[0].id,m:s.hand[0].powerMultiplier},mods:s.mods.slice()}});
   expect(fixture.pieces).toBe(4);expect(fixture.pending.size).toBe(4);expect(fixture.pending.eligible).toBeGreaterThan(0);expect(fixture.mods).toContain('long-run');expect(fixture.power).toEqual({id:'g2-d1-2',m:2});
-  await page.locator('#board .circuitEligible').first().click();await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.systemsPhase)).toBe('mod');await expect(page.locator('#monoidBoardCoach h2')).toHaveText('MACHINE MODIFIERS');expect(await page.evaluate(()=>Object.keys(window.__monoidGame.state().circuitRanks).length)).toBeGreaterThan(0);await expect(page.locator('#machineModStatus')).toBeHidden();expect(await page.evaluate(()=>window.__monoidGame.state().pieces.filter(p=>p.tile.upgrade>0).length)).toBeGreaterThan(0);await expect(page.locator('#monoidBoardCoach')).toContainText('coloured lines');
+  await page.locator('#board .circuitEligible').first().click();await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.systemsPhase)).toBe('mod');await expect(page.locator('#monoidBoardCoach h2')).toHaveText('MACHINE MODIFIERS');expect(await page.evaluate(()=>Object.keys(window.__monoidGame.state().circuitRanks).length)).toBeGreaterThan(0);await expect(page.locator('#machineModStatus')).toBeHidden();expect(await page.evaluate(()=>window.__monoidGame.state().pieces.filter(p=>p.tile.upgrade>0).length)).toBeGreaterThan(0);await expect(page.locator('#monoidBoardCoach')).toContainText('coloured lines');await assertCoachFitsAndButtonsHit(page);
   await page.locator('[data-ux-action="systems-next"]').click();await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.systemsPhase)).toBe('power');await expect(page.locator('#monoidBoardCoach h2')).toHaveText('POWER');await expect(page.locator('#monoidBoardCoach')).toContainText('counts twice as much');await assertTutorialHandGuidance(page);expect(await page.evaluate(()=>window.__monoidGame.candidatesForIndex(0).length)).toBeGreaterThan(0);
-  await placeCurrentTutorialTile(page);await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.systemsPhase)).toBe('complete');await expect(page.locator('#monoidBoardCoach h2')).toHaveText('MACHINE EVOLUTION');expect(await page.evaluate(()=>window.__monoidGame.state().pieces.some(p=>p.tile.id==='g2-d1-2'&&p.tile.powerMultiplier===2))).toBe(true);await expect(page.locator('#nextModifiersTutorial')).toBeVisible();
+  await placeCurrentTutorialTile(page);await expect.poll(()=>page.evaluate(()=>window.__monoidUx?.systemsPhase)).toBe('complete');await expect(page.locator('#monoidBoardCoach h2')).toHaveText('MACHINE EVOLUTION');expect(await page.evaluate(()=>window.__monoidGame.state().pieces.some(p=>p.tile.id==='g2-d1-2'&&p.tile.powerMultiplier===2))).toBe(true);await expect(page.locator('#nextModifiersTutorial')).toBeVisible();await assertCoachFitsAndButtonsHit(page);
   await page.locator('[data-ux-action="systems-finish"]').click();await expect(page.locator('#gameSelection')).toBeVisible();await assertNoPageScroll(page)
 });
 

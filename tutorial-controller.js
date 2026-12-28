@@ -15,11 +15,11 @@
 
     function primeSystemsGame(game){
       const E=root.IterionEngine,D=root.IterionData,s=game.state();
-      const specs=[['d1-2',2,0,0],['d2-3',6,0,1],['d3-4',6,4,2]];
+      const specs=[['d1-2',8,8,0],['d2-3',12,8,1],['d3-4',12,12,2]];
       s.pieces=specs.map(([id,x,y,rr],i)=>{const tile=s.set.find(t=>t.id===id),p=E.pieceFrom(tile,x,y,0,rr,i+1);p.tile={...tile};return p});
       s.pieces[0].tile.upgrade=1;s.pieces[1].tile.upgrade=2;s.placedTileIds=specs.map(a=>a[0]);s.idc=3;s.turn=3;s.roundTurn=3;s.score=0;s.best=0;s.circuitRanks={};s.circuitSignatures=[];s.pendingCircuit=null;s.mods=[];s.cleared=false;s.blocked=false;s.needsReroll=false;s.running=false;s.failureReason=null;
       const closer=s.set.find(t=>t.id==='d1-4');s.hand=Array(D.HAND_SIZE).fill(null);s.hand[0]=closer;s.reserve=s.set.filter(t=>!s.placedTileIds.includes(t.id)&&t.id!==closer.id);
-      const ctx=game.beginPlacement(0,{x:2,y:2,rr:1});if(ctx.ok)game.finishPlacement(ctx);
+      const ctx=game.beginPlacement(0,{x:8,y:10,rr:1});if(ctx.ok)game.finishPlacement(ctx);
       const power={id:SYSTEMS_POWER_ID,a:1,b:2,upgrade:0,source:'power-set',generation:2,powerMultiplier:2};if(!s.set.some(t=>t.id===power.id))s.set.push(power);s.setGeneration=2;s.mods=['long-run'];
       const livePower=s.set.find(t=>t.id===power.id);s.hand=Array(D.HAND_SIZE).fill(null);s.hand[0]=livePower;s.reserve=s.set.filter(t=>!s.placedTileIds.includes(t.id)&&t.id!==livePower.id);s.cleared=false;s.blocked=false;s.needsReroll=false;s.running=false;s.failureReason=null;s.shopOpen=false;s.undoFrame=null;
       let priming=true,shadowHand=s.hand.slice(),shadowReserve=s.reserve.slice();

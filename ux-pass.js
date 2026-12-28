@@ -70,7 +70,7 @@
     else drawTrack.stable=ids.slice();drawTrack.running=running
   }
 
-  function tutorialDots(n){return(tutorialPips[n]||[]).map(([x,y])=>`<i class="spip" style="left:${x}%;top:${y}%"></i>`).join('')}
+  function tutorialDots(n){if(!n)return'<span class="tutorialZeroMark" aria-hidden="true">0</span>';return(tutorialPips[n]||[]).map(([x,y])=>`<i class="spip" style="left:${x}%;top:${y}%"></i>`).join('')}
   function tutorialDomino(tile){const power=Number(tile?.powerMultiplier)||(Number(tile?.generation)>1?Math.min(4,Number(tile.generation)):1);return`<div class="domino${power>1?` powerTile power${power}`:''}"><div class="half"><div class="spips">${tutorialDots(tile?.a??0)}</div></div><div class="half"><div class="spips">${tutorialDots(tile?.b??0)}</div></div>${power>1?`<i class="powerMark" aria-hidden="true">×${power}</i>`:''}</div>`}
   function syncTutorialHandVisuals(){
     const active=gameFlow().screen==='tutorial',game=currentGame();
@@ -107,15 +107,15 @@
   function renderSystemsCoach(){
     const game=currentGame(),s=game?.state?.();if(!game||!s)return;
     if(ux.systemsPhase==='circuit'){
-      highlight($('circuitChoice'));showCoach('tutorial','systems-circuit','GAME MECHANICS · 1/4','CIRCUITS','A closed physical loop creates a Circuit.\nChoose one outlined tile to develop: it gains a rank that amplifies your final Score every Move.');positionTutorialCoach(game);return
+      highlight($('circuitChoice'));showCoach('tutorial','systems-circuit','GAME MECHANICS · 1/4','CIRCUITS','A closed loop creates a Circuit.\nTap one outlined tile: it gains a rank that amplifies your final Score every Move.');positionTutorialCoach(game);return
     }
     if(ux.systemsPhase==='mod'){
-      highlight(machineModStatus||board);showCoach('tutorial','systems-mod','GAME MECHANICS · 2/4','MACHINE MODIFIERS','Some Market buys change the whole machine, not one tile.\nLONG CHAIN is active: the coloured lines on the machine below are its levels. Tap NEXT when you have seen them.','<button class="primary" data-ux-action="systems-next">NEXT · POWER</button>');positionTutorialCoach(game);return
+      highlight(machineModStatus||board);showCoach('tutorial','systems-mod','GAME MECHANICS · 2/4','MACHINE MODIFIERS','Some Market buys change the whole machine.\nLONG CHAIN is active: the coloured lines below are its levels.','<button class="primary" data-ux-action="systems-next">NEXT · POWER</button>');positionTutorialCoach(game);return
     }
     if(ux.systemsPhase==='power'){
       highlight(document.querySelector('#hand .tile:not(.tutorialLocked)')||document.querySelector('#hand .tile'));showCoach('tutorial','systems-power','GAME MECHANICS · 3/4','POWER','The blue tile is POWER ×2: its number counts twice as much — a +2 counts as +4, a ×2 as ×4.\nConnect its 1 to a matching 1 — pips must match, like every tile.');positionTutorialCoach(game);return
     }
-    document.querySelectorAll('#hand .tile').forEach(b=>b.disabled=true);highlight(board);showCoach('tutorial','systems-complete','GAME MECHANICS · 4/4','MACHINE EVOLUTION','You learned: Circuits reward structure, machine modifiers reshape behaviour, POWER makes a tile number count twice as much.\nNext: MODIFIERS, where Mods are bought in the Market and live on one tile.','<button class="primary" id="nextModifiersTutorial" data-ux-action="systems-next-modifiers">NEXT · MODIFIERS</button><button data-ux-action="systems-finish">FINISH</button>');positionTutorialCoach(game)
+    document.querySelectorAll('#hand .tile').forEach(b=>b.disabled=true);highlight(board);showCoach('tutorial','systems-complete','GAME MECHANICS · 4/4','MACHINE EVOLUTION','Circuits reward structure. Machine modifiers reshape behaviour. POWER counts twice.\nNext: MODIFIERS — Mods bought in the Market, living on one tile.','<button class="primary" id="nextModifiersTutorial" data-ux-action="systems-next-modifiers">NEXT · MODIFIERS</button><button data-ux-action="systems-finish">FINISH</button>');positionTutorialCoach(game)
   }
 
   const MODIFIER_COACH={
@@ -136,7 +136,7 @@
       highlight(board);showCoach('tutorial','modifiers-market','MODIFIERS · 1/4','MODS LIVE ON A TILE','Mods are bought in the Market, between stages — every 3 rounds.\nBuy CORNER and tap one of the two tiles that can take it.','<button class="primary" data-ux-action="modifiers-reopen-market">OPEN MARKET</button>');return
     }
     if(ux.modifiersPhase==='complete'){
-      highlight(board);showCoach('tutorial','modifiers-complete','MODIFIERS · 4/4','YOU KNOW MODS','You learned: Mods are bought in the Market, live on one tile, letters on the back, tap to flip, and some are lost if you break their shape.\n20 Mods and 3 consumables. You never need to memorise them.\nNext: start a run and buy your first Mod.','<button class="primary" data-ux-action="modifiers-finish">DONE</button><button data-ux-action="modifiers-retry">TRY AGAIN</button>');return
+      highlight(board);showCoach('tutorial','modifiers-complete','MODIFIERS · 4/4','YOU KNOW MODS','Mods: bought in the Market, live on one tile, letters on the back — tap to flip. Some are lost if you break their shape.\n20 Mods, 3 consumables. No need to memorise them.','<button class="primary" data-ux-action="modifiers-finish">DONE</button><button data-ux-action="modifiers-retry">TRY AGAIN</button>');return
     }
     const copy=MODIFIER_COACH[ux.modifiersPhase];if(!copy)return;
     document.querySelectorAll('#hand .tile').forEach((button,index)=>{if(index===0)button.disabled=false});
@@ -241,7 +241,7 @@
     if(ux.tutorialKind==='systems'&&(ux.systemsPhase==='circuit'||ux.systemsPhase==='mod')&&handRail.contains(e.target)){e.preventDefault();e.stopImmediatePropagation()}
   },true);
 
-  root.addEventListener('monoid:tutorial-closing',()=>{if(ux.tutorialKind!=='basics')return;overlay.classList.remove('show');ux.basicsClosing=true;showCoach('tutorial','basics-closing','BASICS · DONE','YOU KNOW THE SIGNAL','You learned: in one side, out the other; even adds, odd multiplies; Zero rebounds; a Double splits.\nNext: GAME MECHANICS — Circuits, machine modifiers and POWER.','<button class="primary" data-ux-action="basics-next-mechanics">NEXT · GAME MECHANICS</button><button data-ux-action="basics-done">DONE</button>')});
+  root.addEventListener('monoid:tutorial-closing',()=>{if(ux.tutorialKind!=='basics')return;overlay.classList.remove('show');ux.basicsClosing=true;showCoach('tutorial','basics-closing','BASICS · DONE','YOU KNOW THE SIGNAL','In one side, out the other. Even adds, odd multiplies. Zero rebounds. A Double splits.\nNext: GAME MECHANICS.','<button class="primary" data-ux-action="basics-next-mechanics">NEXT · GAME MECHANICS</button><button data-ux-action="basics-done">DONE</button>')});
   root.addEventListener('monoid:endless-transition-started',()=>{if(localStorage.getItem('iterion.entryBypass.v1')==='true')return;pendingEndlessBriefAfterTransition=true;root.__monoidEndlessBriefPending=true;scheduleSync()});
   function maybeShowEndlessBriefAfterTransition(game){if(!pendingEndlessBriefAfterTransition||!game)return;const state=game.state(),snap=game.snapshot();if(!snap?.endless?.active||state.shopOpen||state.pendingModPlacement||state.pendingCircuit||overlay.classList.contains('show')||ux.commerce||ux.mode!=='idle')return;pendingEndlessBriefAfterTransition=false;showEndlessBrief(null,{entered:true})}
 
@@ -254,7 +254,7 @@
   }
   function syncCommerce(){const title=overlayTitle?.textContent.trim(),active=overlay.classList.contains('show')&&modal.classList.contains('commerceModal')&&(title==='TILE SHOP'||title==='MARKET');document.body.classList.remove('monoidCommerceActive');if(!active){ux.commerce=null;return}ux.commerce=title.toLowerCase();enhanceCommerceCopy(title);if(ux.mode==='tutorial')coach.hidden=true;if(title==='MARKET'&&ux.tutorialKind==='modifiers'&&ux.modifiersPhase==='market-corner'&&!modal.querySelector('.tutorialMarketPurpose')){const purpose=document.createElement('p');purpose.className='tutorialMarketPurpose';purpose.textContent='Mods are bought here, in the Market between stages. A Mod lives on one tile and changes what the signal does as it passes through. Buy CORNER.';modal.querySelector('#overlayBody')?.prepend(purpose)}}
 
-  function syncSystemsPhase(game){if(ux.tutorialKind!=='systems'||!game)return;const s=game.state();if(ux.systemsPhase==='circuit'&&!s.pendingCircuit&&Object.keys(s.circuitRanks||{}).length)ux.systemsPhase='mod';if(ux.systemsPhase==='power'&&s.pieces.some(p=>p.tile?.id===SYSTEMS_POWER_ID))ux.systemsPhase='complete'}
+  function syncSystemsPhase(game){if(ux.tutorialKind!=='systems'||!game)return;const s=game.state();if(s.running)return;if(ux.systemsPhase==='circuit'&&!s.pendingCircuit&&Object.keys(s.circuitRanks||{}).length)ux.systemsPhase='mod';if(ux.systemsPhase==='power'&&s.pieces.some(p=>p.tile?.id===SYSTEMS_POWER_ID))ux.systemsPhase='complete'}
   function syncExperience(){
     document.title=document.title.replace(/^NOMON\b/,'MONOID');if(wordmark&&wordmark.textContent.trim()==='NOMON')wordmark.textContent='MONOID';
     const flow=gameFlow(),game=currentGame();
