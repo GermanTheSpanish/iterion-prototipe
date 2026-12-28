@@ -4,7 +4,7 @@
   if(!doc||root.__monoidLatePolishInstalled)return;
   root.__monoidLatePolishInstalled=true;
 
-  const BUILD_ID='20261225.14',EXTREME_THRESHOLD=1e27,MAX_MARKET_TILES=3,MG=root.MonoidModGuidance;
+  const BUILD_ID='20261225.15',EXTREME_THRESHOLD=1e27,MAX_MARKET_TILES=3,MG=root.MonoidModGuidance;
   const $=id=>doc.getElementById(id);
   const OFFER_COPY={};
 
@@ -48,7 +48,7 @@
     .domino.compactPreview.powerTile:not(.circuitTile)>.tileModMark{background:var(--power-pale)!important}
     .domino.compactPreview.circuitTile>.tileModMark{color:var(--circuit-pip,#fff)!important}
 
-    /* Long Chain is a machine state: one quiet horizontal instrument above the board. */
+    /* COLLECTOR is a machine state: one quiet horizontal instrument above the board. */
     .boardTop:has(.machineModStatus:not([hidden])){display:flex!important;justify-content:center!important}
     .machineModStatus{width:min(180px,62%)!important;color:var(--ink)!important;text-align:center!important}
     .machineModStatus>span{font-size:9px!important;font-weight:850!important;line-height:1!important;letter-spacing:.16em!important}

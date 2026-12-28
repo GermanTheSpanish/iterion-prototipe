@@ -46,7 +46,7 @@ button:focus-visible{outline:2px solid #151515;outline-offset:3px}
 .tile{width:52px;height:100%;padding:2px;display:flex;align-items:center;justify-content:center}
 .domino{width:38px;max-height:100%;border-radius:3px;border-width:1px;background:#fff;box-shadow:none;flex:none}
 .half{width:36px;height:36px;max-height:calc((100dvh - 290px)/10);flex:1 1 auto}
-.spip{width:4px;height:4px}
+.spip{width:4px;aspect-ratio:1;height:auto;transform-origin:center}
 .tile.unplayable{opacity:.5;filter:none}
 .piece{background:#fff;border-radius:2px;box-shadow:none}
 .piece.circuitTile,.domino.circuitTile{background:#141414}
@@ -249,7 +249,7 @@ body.endlessPalette .hand .domino.powerTile.circuitTile{background:var(--power-c
 .marketTile{display:grid;flex:0 0 auto;justify-items:center;gap:3px;min-width:28px}
 .marketTile .domino{width:24px}
 .marketTile .half{height:21px;max-height:none}
-.marketTile .spip{width:3px;height:3px}
+.marketTile .spip{width:3px;aspect-ratio:1;height:auto}
 .marketTile small{font-size:8px;font-weight:850;line-height:1;letter-spacing:.06em;color:var(--muted)}
 .shopFoot{margin:12px 0 0;line-height:1.5;font-size:12px!important}
 
@@ -403,7 +403,7 @@ body.monoidCommerceActive .commerceModal .marketTile{transform:scale(.82);transf
 .modeIndicatorPips{display:flex;align-items:center;justify-content:center;gap:14px}
 .modeIndicator.hasInfinityBridge .modeIndicatorPips{gap:8px}
 .modeIndicatorHalf{width:12px;height:12px;display:grid;grid-template-columns:repeat(3,3px);grid-template-rows:repeat(3,3px);gap:1.5px}
-.modePip{width:3px;height:3px;border-radius:50%;background:currentColor}
+.modePip{width:3px;aspect-ratio:1;height:auto;transform-origin:center;border-radius:50%;background:currentColor}
 .modePip.p0{grid-area:1/1}.modePip.p1{grid-area:1/2}.modePip.p2{grid-area:1/3}.modePip.p3{grid-area:2/1}.modePip.p4{grid-area:2/2}.modePip.p5{grid-area:2/3}.modePip.p6{grid-area:3/1}.modePip.p7{grid-area:3/2}.modePip.p8{grid-area:3/3}
 .modeIndicatorPhase{font-size:15px;font-weight:620;line-height:1;color:currentColor}
 .modeIndicatorInfinityBridge{position:static;font-size:14px;font-weight:560;transform:none}
@@ -531,7 +531,7 @@ body.freshClassicOpening .board{background:#fff}
 .boardCoachLayer.classicOpening .boardCoachCard,.boardCoachLayer.classicGuide .boardCoachCard{width:min(88%,320px);padding:10px 12px;border-color:rgba(21,21,21,.22);background:var(--paper);color:var(--ink);backdrop-filter:blur(3px)}
 .boardCoachCard p strong,.boardCoachCard small strong{font-weight:900;color:var(--ink)}
 #menuButton{font-size:19px!important;font-weight:800!important;letter-spacing:.18em!important}
-.board .pip{width:var(--board-pip-size,18%);height:var(--board-pip-size,18%);aspect-ratio:auto;border-radius:999px}
+.board .pip{width:var(--board-pip-size,18%);height:auto;aspect-ratio:1;border-radius:50%;transform-origin:center}
 .board .piece{border-radius:var(--board-tile-radius,5px)}
 .commerceModal .shopOfferInspect .domino,.commerceModal .marketTile .domino,.commerceModal .marketOfferMark{box-shadow:var(--tile-shadow)!important}
 body.endlessPalette .commerceModal .shopOfferInspect .domino,body.endlessPalette .commerceModal .marketTile .domino,body.endlessPalette .commerceModal .marketOfferMark,body.infinitePalette .commerceModal .shopOfferInspect .domino,body.infinitePalette .commerceModal .marketTile .domino,body.infinitePalette .commerceModal .marketOfferMark{box-shadow:0 0 0 1px rgba(255,255,255,.16),0 0 10px rgba(255,255,255,.18)!important}
@@ -742,7 +742,7 @@ body.monoidCommerceActive .commerceModal .marketOffer{border:1px solid var(--lin
 .dgLine{stroke-width:2.4}
 .dgRoute{fill:none;stroke:#d98a1f;stroke-width:1.6;opacity:.55;stroke-linecap:round;stroke-linejoin:round}
 .dgPortal{fill:none;stroke:#d98a1f;stroke-width:1.6;stroke-dasharray:3 3;opacity:.8}
-.dgTile .dgPip{transform-box:fill-box;transform-origin:center;animation:dgPipPulse 3.6s ease-in-out infinite;animation-delay:var(--dg-delay,0s)}
+.dgTile .dgPip,.dgTile .dgCode{transform-box:fill-box;transform-origin:center;animation:dgPipPulse 3.6s ease-in-out infinite;animation-delay:var(--dg-delay,0s)}
 @keyframes dgPipPulse{0%,18%,100%{transform:scale(1)}8%{transform:scale(1.7)}}
 .dgStage2{animation:dgStage2 4.8s ease-in-out infinite}.dgStage3{animation:dgStage3 4.8s ease-in-out infinite}
 @keyframes dgStage2{0%,30%{opacity:0}38%,88%{opacity:1}96%,100%{opacity:0}}
@@ -759,7 +759,7 @@ body.monoidCommerceActive .commerceModal .marketOffer{border:1px solid var(--lin
 .dgPay2{animation-delay:.7s}.dgPay3{animation-delay:1.6s}
 @keyframes dgPay{0%,30%{opacity:0}45%,85%{opacity:1}100%{opacity:0}}
 @media(max-height:700px){.modDiagramScene.compact svg{height:54px}.marketOfferEffect{font-size:11.5px!important}}
-@media(prefers-reduced-motion:reduce){.dgGrow,.dgPay,.dgPay2,.dgPay3,.dgStage2,.dgStage3{animation:none!important;opacity:1!important}.dgTile .dgPip{animation:none}.dgBadgeStage1,.dgBadgeStage2{opacity:0}.dgBadgeStage3{opacity:.85}}
+@media(prefers-reduced-motion:reduce){.dgGrow,.dgPay,.dgPay2,.dgPay3,.dgStage2,.dgStage3{animation:none!important;opacity:1!important}.dgTile .dgPip,.dgTile .dgCode{animation:none}.dgBadgeStage1,.dgBadgeStage2{opacity:0}.dgBadgeStage3{opacity:.85}}
 
 .compactMarket .shopHero{padding:2px 0 4px!important}.compactMarket .shopFoot{margin-top:2px!important}
 .modDiagramScene,.modDiagramScene.compact{height:auto!important;margin:0!important;border:0!important;overflow:visible!important}
@@ -795,14 +795,17 @@ body.monoidCommerceActive .commerceModal .marketOffer{padding:5px 10px 5px!impor
 /* Signal reading by pips: entry set grows/shrinks, then the other half
    shows + or × instead of its number. No coloured half. */
 .piece .cube{position:relative}
-.piece .cube .pips{transform-origin:center}
-.piece .cube.signalPipPulse .pips{animation:signalPipPulse var(--pip-ms,220ms) ease-in-out}
+.piece .cube .pip{transform-origin:center}
+.piece .cube.signalPipPulse .pip{animation:signalPipDotPulse var(--pip-ms,220ms) ease-in-out}
+@keyframes signalPipDotPulse{0%{transform:translate(-50%,-50%) scale(1)}45%{transform:translate(-50%,-50%) scale(var(--pip-scale,1.38))}100%{transform:translate(-50%,-50%) scale(1)}}
 @keyframes signalPipPulse{0%{transform:scale(1)}45%{transform:scale(var(--pip-scale,1.38))}100%{transform:scale(1)}}
+.piece .tileModMark>span{transform-origin:center}
+.piece .tileModMark>span.signalModLetterPulse{animation:signalPipPulse var(--pip-ms,220ms) ease-in-out}
 .piece .cube.signalSignHalf .pips{visibility:hidden}
 .piece .signalOpSign{position:absolute;inset:0;display:grid;place-items:center;font:800 clamp(13px,4.2vw,22px)/1 ui-monospace,Menlo,monospace;color:inherit;z-index:6;pointer-events:none;animation:signalPipPulse var(--pip-ms,220ms) ease-in-out}
 .piece.modTile .signalOpSign{color:#f7f5ee}
 .piece .signalOpSign{text-shadow:none;filter:none;font-size:clamp(16px,5vw,26px)}
-@media(prefers-reduced-motion:reduce){.piece .cube.signalPipPulse .pips,.piece .signalOpSign{animation:none}}
+@media(prefers-reduced-motion:reduce){.piece .cube.signalPipPulse .pip,.piece .signalOpSign,.piece .tileModMark>span.signalModLetterPulse{animation:none}}
 
 .app .monoidTourHighlight{position:relative!important;z-index:520!important;isolation:isolate!important;outline:2px solid #fff!important;outline-offset:3px!important;background:#fff!important;background-image:none!important;color:#151515!important;opacity:1!important;filter:none!important;box-shadow:0 0 0 6px rgba(255,255,255,.42),0 0 24px rgba(255,255,255,.64)!important}
 .app .monoidTourHighlight .label,.app .monoidTourHighlight .scoreCaption{color:#61615b!important}

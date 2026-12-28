@@ -210,7 +210,7 @@
   function installPhaseA(){
     if(root.__monoidPhaseAInstalled)return;
     root.__monoidPhaseAInstalled=true;
-    const BUILD_ID='20261225.14';
+    const BUILD_ID='20261225.15';
     const COMPACT_THRESHOLD=50000;
     const UNITS=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];
     const $=id=>doc.getElementById(id);
@@ -326,7 +326,7 @@
       }
       .gameHeader #helpButton{pointer-events:none!important}
   
-      /* ROUND is one readable unit; STAGE remains secondary. Long Chain shares this status band. */
+      /* ROUND is one readable unit; STAGE remains secondary. COLLECTOR shares this status band. */
       .metaStrip{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:0!important}
       .roundMeta{gap:4px!important}
       .roundMeta .stageMeta{margin-left:16px!important}

@@ -40,7 +40,7 @@ assert.match(ui,/monoid\.starAssist\.v1/,'Line marker assistance preference pers
 assert.match(html,/id="starAssistSetting"/,'Line marker assistance lives in the game menu');
 
 assert.match(html,/background:transparent;color:rgba\(21,21,21,\.68\);font:900 8px/,'Modifier lettering must remain a bold direct print, not a badge');
-assert.match(html,/<div class="boardTop">[^\n]*id="machineModStatus"/,'Long Chain status belongs above the board, not in the header');
+assert.match(html,/<div class="boardTop">[^\n]*id="machineModStatus"/,'COLLECTOR status belongs above the board, not in the header');
 assert.doesNotMatch(ui,/board\.style\.backgroundColor='#fff'/,'Board colour must remain theme-controlled in Endless');
 assert.match(html,/animation:pop 1\.2s forwards/);
 assert.match(html,/@keyframes dealIn\{[^}]*transform:scale\(\.88\)/,'Hand reveal must scale uniformly so dominoes never deform');

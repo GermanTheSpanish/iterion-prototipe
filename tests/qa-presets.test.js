@@ -134,7 +134,7 @@ for(const [id,preset] of Object.entries(QA.PRESETS)){
     assert.deepStrictEqual(s.zeroPortTileIds,['d0-3']);assert.strictEqual(s.bridgeTileId,'d5-6');assert.strictEqual(s.brokerTileId,'d3-4');assert.strictEqual(s.foundationTileId,'d4-5');for(const field of ['swapTileId','crownTileId','frameTileId','terminalTileId','mirrorTileId'])assert.strictEqual(field in s,false,field+' must stay retired');
     assert.deepStrictEqual(s.consumables,{move:0,reroll:0,undo:0});assert.strictEqual(s.freeReroll,1);assert.strictEqual(s.mods.includes('long-run'),false)
   }else{
-    assert(s.mods.includes('long-run'),`${id}: synthetic late-game fixture keeps Long Chain`);
+    assert(s.mods.includes('long-run'),`${id}: synthetic late-game fixture keeps COLLECTOR`);
     assert(s.doubleDoubleTileId&&ids.includes(s.doubleDoubleTileId),`${id}: DD is on the machine`);
     assert(s.doubleEchoTileId&&ids.includes(s.doubleEchoTileId),`${id}: DE is on the machine`);
     assert.deepStrictEqual(new Set(s.zeroPortTileIds),new Set(['d0-4','d0-5']),`${id}: Zero Port pair is on the machine`);
