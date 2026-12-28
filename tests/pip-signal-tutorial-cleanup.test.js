@@ -11,9 +11,9 @@ const ov=MG.diagramHtml('overload',true);
 assert(!ov.includes('dgPulse')&&ov.includes('dgStage2')&&ov.includes('dgStage3'));
 assert(ov.includes('×2')&&ov.includes('×3')&&ov.includes('×4'));
 assert.equal((ov.match(/dgTile dgMod/g)||[]).length,1,'one full two-half mod tile');
-assert.match(theme,/\.modDiagramScene\.compact svg\{height:72px/,'bigger diagrams');
+assert.match(theme,/\.modDiagramScene\.compact svg\{height:88px/,'bigger diagrams');
 // Tutorial HUD/board: tools hidden, fixed rows, no coach overlap animation.
-assert.match(theme,/tutorialCoachTop \.railActions/);assert.match(theme,/grid-template-rows:44px 0 28px 184px/);
+assert.match(theme,/tutorialCoachTop \.app \.railActions/);assert.match(theme,/grid-template-rows:44px 0 28px 172px/);
 assert.match(theme,/\.coachEnter\{animation:none/);
 // POWER blue from the start in hand visual; game language, no magnitude.
 assert.match(ux,/powerTile power\$\{power\}/);assert.doesNotMatch(ux,/magnitude/);

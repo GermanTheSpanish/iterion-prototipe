@@ -12,6 +12,20 @@ async function startWithCorner(page){
   await page.goto('http://127.0.0.1:4173/');await page.locator('#titleCard').click();await page.locator('#startRun').click();
 }
 
+
+async function assertCoachFitsAndButtonsHit(page){
+  const report=await page.evaluate(()=>{
+    const card=document.querySelector('#monoidBoardCoach .boardCoachCard');
+    const buttons=[...card.querySelectorAll('.boardCoachActions button')];
+    const cr=card.getBoundingClientRect();
+    return{scrollHeight:card.scrollHeight,clientHeight:card.clientHeight,
+      buttons:buttons.map(b=>{const r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+        return{text:b.textContent.trim(),inside:r.top>=cr.top-1&&r.bottom<=cr.bottom+1&&r.left>=cr.left-1&&r.right<=cr.right+1,hit:hit===b||b.contains(hit)}})};
+  });
+  expect(report.scrollHeight).toBeLessThanOrEqual(report.clientHeight+1);
+  for(const b of report.buttons){expect(b.inside,b.text+' inside card').toBe(true);expect(b.hit,b.text+' hit-test centre').toBe(true)}
+}
+
 test('MODIFIERS tutorial starts in the Market, applies CORNER and compares Score',async({page})=>{
   await page.setViewportSize({width:390,height:844});await page.goto('http://127.0.0.1:4173/');await page.locator('#titleCard').click();await page.locator('#learnMonoid').click();
   const choices=await page.locator('#tutorialHub .tutorialChoice strong').allTextContents();
@@ -49,7 +63,7 @@ test('MODIFIERS tutorial starts in the Market, applies CORNER and compares Score
   await place();expect(await page.evaluate(()=>window.__monoidGame.state().score)).toBe(1544);
   await page.locator('[data-ux-action="modifiers-next"]').click();
   await expect(page.locator('#monoidBoardCoach h2')).toHaveText('YOU KNOW MODS');
-  await expect(page.locator('#monoidBoardCoach')).toContainText('20 Mods and 3 consumables');
+  await expect(page.locator('#monoidBoardCoach')).toContainText('20 Mods, 3 consumables');await assertCoachFitsAndButtonsHit(page);
 });
 
 test('Inspector shows schematic, player-facing rule and live Mod status',async({page})=>{

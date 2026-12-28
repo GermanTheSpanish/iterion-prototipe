@@ -11,12 +11,12 @@ assert.match(ux,/nextModifiersTutorial/);assert.match(ux,/systems-next-modifiers
 assert.doesNotMatch(ux,/Place it anywhere/);assert.match(ux,/pips must match/);
 assert.match(ui,/Pips must match: connect equal numbers/);
 // machine modifiers: coloured lines present, action asked
-assert.match(tc,/pieces\[0\]\.tile\.upgrade=1/);assert.match(ux,/Tap NEXT when you have seen them/);
+assert.match(tc,/pieces\[0\]\.tile\.upgrade=1/);assert.match(ux,/coloured lines below are its levels/);
 // transitions, rebound, hand, noise
 assert.doesNotMatch(css,/\.coachEnter\{animation:coachEnter/);
 assert.match(ui,/if\(c\)\{const angle=/);
 assert.match(ux,/screen==='tutorial'\)return;\n    const game=currentGame/);
-assert.match(css,/tutorialCoachTop #hand\{justify-content:center/);
+assert.match(css,/tutorialCoachTop \.app #hand\{width:100%;justify-content:center/);
 assert.match(ui,/renderMachineModStatus\(tutorial\?\{visible:false\}/);
 assert.match(ui,/hint\.textContent=tutorial\?'':view\.hint/);
 assert.doesNotMatch(ui,/Opening tile \$\{/);
