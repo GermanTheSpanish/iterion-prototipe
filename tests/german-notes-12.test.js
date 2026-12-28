@@ -33,6 +33,8 @@ assert.ok(E.validatePlacement({a:2,b:2},4,6,0,1,pieces).ok,'feeding placement is
 // 4. LONG CHAIN indicator renders in tutorial as in the normal game.
 assert.match(ui,/renderMachineModStatus\(view\.longChain\)/,'collector indicator not hidden in tutorial');
 assert.doesNotMatch(ui,/renderMachineModStatus\(tutorial\?/,'no tutorial suppression of long chain status');
+assert.match(css,/tutorialCoachTop \.metaStrip #machineModStatus:not\(\[hidden\]\)\{visibility:visible/,'collector indicator visible in tutorial meta row');
+assert.doesNotMatch(css,/tutorialCoachTop \.metaStrip #machineModStatus\{visibility:hidden/,'indicator not CSS-hidden in tutorial');
 
 // 5. Blank halves stay blank: no zero mark.
 assert.doesNotMatch(ux,/tutorialZeroMark/,'no zero mark in tutorial hand');

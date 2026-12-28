@@ -812,7 +812,7 @@ body.monoidCommerceActive .commerceModal .marketOffer{padding:5px 10px 5px!impor
 body.tutorialCoachTop .app{grid-template-rows:44px 0 28px 172px minmax(0,1fr) auto!important;padding-bottom:calc(16px + env(safe-area-inset-bottom))!important}
 body.tutorialCoachTop .app .scoreStrip{display:none!important}
 body.tutorialCoachTop .metaStrip{visibility:hidden!important}
-body.tutorialCoachTop .metaStrip #machineModStatus{visibility:hidden!important}
+body.tutorialCoachTop .metaStrip #machineModStatus:not([hidden]){visibility:visible!important;margin:0 auto}
 body.tutorialCoachTop .handHeader{visibility:hidden!important}
 body.tutorialCoachTop .gameHeader{grid-row:1}
 body.tutorialCoachTop .scoreStrip{grid-row:2}
