@@ -121,6 +121,11 @@ for(const [id,preset] of Object.entries(QA.PRESETS)){
     assert.equal(snap.quantumNetwork.active,true);
     assert.equal(s.pieces.length,30);
     assert.equal(s.runId,'qa-quantum-network');
+  }else if(id==='knotMarket'){
+    assert.equal(s.pieces.length,30);assert.equal(s.runId,'qa-knot-market');
+    assert.equal(s.shopOpen,true);assert.equal(s.shopType,'market');
+    assert.ok(s.shopOffers.includes('knot'),'KNOT forced in Market');
+    assert.ok(game.marketTargetCount('knot')>0,'double-loop machine has KNOT targets');
   }else if(id==='german9Endless'){
     assert.strictEqual(preset.sourceRunId,'mudyrg2r-1960frf');
     assert.strictEqual(s.runId,'qa-mudyrg2r-1960frf-endless');
