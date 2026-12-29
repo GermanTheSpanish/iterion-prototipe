@@ -36,7 +36,7 @@ async function assertLateGameSurface(page,id,{expectZp=2,minPieces=19,minPower=5
   });
   expect(centering.box).toBeLessThan(1.25);expect(centering.glyphs).toBeLessThan(1.25);
   await page.locator('#menuButton').click();
-  await expect(page.locator('.menuBuildStamp')).toContainText('build 20261225.15');
+  await expect(page.locator('.menuBuildStamp')).toContainText('build 20261225.16');
   await expect(page.locator('.qaPresetStamp')).toContainText('SAVED RUN SAFE');
   await page.locator('#closeMenu').click()
 }
@@ -227,4 +227,26 @@ test('Germán Peaks R40 last Golden tile starts Ouroboros with three untouched F
   expect(result.finish.failureReason).toBeNull();
   expect(result.reloaded).toBe(true);expect(result.firesAfterRestore).toBe(0);
   await assertRealSaveSurvived(page)
+});
+
+test('KNOT Market QA preset renders card diagram and inspector; START pill has contrast',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await seedRealSave(page);
+  await page.evaluate(()=>{for(const k of Object.keys(localStorage))if(k.includes('firstRunBriefing'))localStorage.setItem(k,'seen');localStorage.setItem('monoid.firstRunBriefing.v1','seen')});
+  await page.goto(`${BASE}?qa=knotMarket&ci=1`);
+  await expect(page.locator('body')).toHaveAttribute('data-qa-preset','knotMarket');
+  const knotCard=page.locator('[data-market-inspect="knot"], .marketCard:has-text("KNOT")').first();
+  await expect(knotCard).toBeVisible({timeout:12000});
+  await expect(page.locator('[data-diagram="knot"]').first()).toBeVisible();
+  // START pill: computed background must contrast with its text (not white-on-white)
+  const contrast=await page.evaluate(()=>{
+    const sheet=document.createElement('div');sheet.className='chainSheet';
+    const node=document.createElement('div');node.className='chainNode chainStart';node.textContent='START 5|6 value 7';
+    sheet.appendChild(node);document.body.appendChild(sheet);
+    const cs=getComputedStyle(node),out={bg:cs.backgroundColor,color:cs.color};
+    sheet.remove();return out;
+  });
+  expect(contrast.bg).not.toBe(contrast.color);
+  expect(contrast.bg).not.toBe('rgb(251, 250, 246)');
+  await knotCard.click();
+  await expect(page.locator('[data-diagram="knot"]').last()).toBeVisible();
 });

@@ -16,6 +16,7 @@
   const PRESETS=Object.freeze({
     classic14:Object.freeze({id:'classic14',mode:'classic',round:13,generation:2,score:0,best:57863119300,coins:165,inflation:8,endless:false,powerGeneration:2,sourceRunId:'mu66e4fp-116me8o'}),
     quantumNetwork:Object.freeze({id:'quantumNetwork',mode:'classic',round:13,generation:2,score:0,best:57863119300,coins:165,inflation:8,endless:false,powerGeneration:2,sourceRunId:'mu66e4fp-116me8o'}),
+    knotMarket:Object.freeze({id:'knotMarket',mode:'classic',round:13,generation:2,score:0,best:57863119300,coins:165,inflation:8,endless:false,powerGeneration:2,sourceRunId:'mu66e4fp-116me8o'}),
     infinite16:Object.freeze({id:'infinite16',mode:'classic',round:15,generation:3,score:125000000000,best:610000000000,coins:142,inflation:9,endless:true,powerGeneration:3}),
     german9Endless:Object.freeze({id:'german9Endless',mode:'classic',round:15,generation:2,score:0,best:2.1114853892231e36,coins:35,inflation:9,endless:true,powerGeneration:2,sourceRunId:'mudyrg2r-1960frf'}),
     germanPeaksR40:Object.freeze({id:'germanPeaksR40',mode:'peaks',round:39,generation:3,score:0,best:3.124543299482781e30,coins:80,inflation:15,endless:true,powerGeneration:3,sourceRunId:'mve9wej9-1hqze01'}),
@@ -271,7 +272,7 @@
       return game
     }
 
-    if(presetId==='classic14'||presetId==='quantumNetwork'){
+    if(presetId==='classic14'||presetId==='quantumNetwork'||presetId==='knotMarket'){
       for(const[id,,, ,upgrade]of REAL_CLASSIC14.pieces){const tile=byId.get(id);if(!tile)throw new Error(`Missing real QA tile ${id}`);tile.upgrade=upgrade||0}
       const placedIds=REAL_CLASSIC14.pieces.map(spec=>spec[0]),hands=REAL_CLASSIC14.hand.map(id=>byId.get(id));
       if(hands.some(tile=>!tile))throw new Error('Real Classic R14 QA fixture has an incomplete hand');
@@ -290,6 +291,13 @@
       if(presetId==='quantumNetwork'){
         s.zeroPortTileIds=['d0-1','d0-6'];s.quantumPortTileIds=['d0-3','d0-4','d0-5'];s.runId='qa-quantum-network';
         s.events.push({type:'qa-quantum-network',zeroPortTileIds:[...s.zeroPortTileIds],quantumPortTileIds:[...s.quantumPortTileIds]});
+      }
+      if(presetId==='knotMarket'){
+        // Deterministic surface check: double-loop machine with a forced Market
+        // offering KNOT, so card + inspector diagram render on demand.
+        s.marketModAccess={knot:true,quantumLevel:3};s.cleared=true;s.intermissionResolved=false;
+        s.nextShopType='market';s.shopOpen=true;s.shopType='market';s.shopOffers=['knot','corner','mint'];s.marketBuys=[];s.marketCount=4;s.runId='qa-knot-market';
+        s.events.push({type:'qa-knot-market',offers:[...s.shopOffers]});
       }
       if(!game.restoreState(saved))throw new Error('Could not restore real Classic R14 QA fixture');
       return game
@@ -379,6 +387,7 @@
       <button type="button" class="qaPresetChoice" data-reset-fresh><strong>RESET NEW PLAYER</strong><small>Erase all New Player saves and discoveries (confirmation required)</small></button>
       <button class="qaPresetChoice" data-qa-preset="classic14"><strong>CLASSIC · ROUND 14</strong><small>Real R14 · 30 tiles · DD · DE · C5 · POWER ×2 · 2 clears from Endless</small></button>
       <button class="qaPresetChoice" data-qa-preset="quantumNetwork"><strong>QUANTUM NETWORK · FIVE PORTS</strong><small>R14 Classic machine · 2 Zero Ports + 3 Quantum Ports · all five outcomes ready</small></button>
+      <button class="qaPresetChoice" data-qa-preset="knotMarket"><strong>KNOT MARKET · DOUBLE LOOP</strong><small>R14 machine in two loops · Market forced with KNOT card + inspector</small></button>
       <button class="qaPresetChoice" data-qa-preset="infinite16"><strong>ENDLESS · ROUND 16</strong><small>Generic late-game fixture · Classic progression</small></button>
       <button class="qaPresetChoice" data-qa-preset="german9Endless"><strong>GERMÁN RUN #9 · ENDLESS START</strong><small>Real R16 machine · 33 tiles · POWER ×2 · 5 Markets · saved run safe</small></button>
       <button class="qaPresetChoice" data-qa-preset="germanPeaksR40"><strong>GERMÁN · PEAKS R40 · LAST TILE</strong><small>Reconstructed Run #20 · 84 tiles · final Golden tile in Hand · 3 FIRE test · saved run safe</small></button>

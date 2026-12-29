@@ -35,7 +35,7 @@
     if(!PROFILE?.setContext)return;PROFILE.setContext(context);sessionStorage.setItem(BOOT_PASS_KEY,context);const url=new URL(location.href);url.searchParams.delete('boot');location.replace(url.href)
   }
   let handFx=Array(Math.max(D.HAND_SIZE,D.SHOP_HAND_MAX||D.HAND_SIZE)).fill('normal'),ouroborosSelection=null,ouroborosPreviewSuspended=false;
-  const MOD_FACE_REVEAL_MS=3000,ROUND_REWARD_PREVIEW_MS=1050,modFaceRevealUntil=new Map(),modFaceRevealTimers=new Map();
+  const ROUND_REWARD_PREVIEW_MS=1050,modFaceRevealedTiles=new Set();
   const PLACEMENT_LOCK_MS=100,PLACEMENT_LOCK_TOLERANCE_PX=12;
   let drag={active:false,kind:null,index:-1,tileId:null,tile:null,candidates:[],candidate:null,candidateSince:null,candidatePointerX:null,candidatePointerY:null,candidateLocked:false,topologyBreaks:[],preview:null,float:null,grabOffsetX:0,grabOffsetY:0,lastX:0,lastSign:0,switches:0,shakeStarted:0,lastRotate:0};
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -333,9 +333,9 @@
 
   function dots(n,s=false){if(!Number.isInteger(n)||!P[n])return`<b class="${s?'swildPip':'wildPip'}" aria-hidden="true">•</b>`;return P[n].map(([x,y])=>`<i class="${s?'spip':'pip'}" style="left:${x}%;top:${y}%"></i>`).join('')}
   function tileView(t){return V.tileViewModel(t,GAME.state())}
-  function clearModFaceReveals(){for(const timer of modFaceRevealTimers.values())clearTimeout(timer);modFaceRevealTimers.clear();modFaceRevealUntil.clear()}
-  function modFaceRevealed(tileId){const until=modFaceRevealUntil.get(tileId)||0;if(until<=performance.now()){if(until)modFaceRevealUntil.delete(tileId);return false}return true}
-  function revealModFace(tileId){const piece=GAME.state().pieces.find(p=>p.tile?.id===tileId);if(!piece||!tileView(piece.tile).modifiers.length)return false;const already=modFaceRevealed(tileId),previous=modFaceRevealTimers.get(tileId);if(previous)clearTimeout(previous);modFaceRevealUntil.set(tileId,performance.now()+MOD_FACE_REVEAL_MS);modFaceRevealTimers.set(tileId,setTimeout(()=>{modFaceRevealTimers.delete(tileId);modFaceRevealUntil.delete(tileId);renderBoard()},MOD_FACE_REVEAL_MS));if(!already)renderBoard();return true}
+  function clearModFaceReveals(){modFaceRevealedTiles.clear()}
+  function modFaceRevealed(tileId){return modFaceRevealedTiles.has(tileId)}
+  function revealModFace(tileId){const piece=GAME.state().pieces.find(p=>p.tile?.id===tileId);if(!piece||!tileView(piece.tile).modifiers.length)return false;if(modFaceRevealedTiles.has(tileId))modFaceRevealedTiles.delete(tileId);else modFaceRevealedTiles.add(tileId);renderBoard();return true}
   function modClass(t){return tileView(t).modifiers.length?' modTile':''}
   function tierFor(t){return tileView(t).upgrade}
   function powerMultiplier(t){return tileView(t).powerMultiplier}
@@ -632,7 +632,7 @@
     const forks=lastChain.events.filter(e=>e.type==='signal-fork').length;
     const teles=lastChain.events.filter(e=>e.type==='quantum-arrival'||e.type==='zero-port').length;
     const tiles=new Set(lastChain.events.filter(e=>e.type==='op').map(e=>e.piece)).size;
-    const caption=`CHAIN · ${tiles} TILES${forks?` · ${forks} SPLIT${forks>1?'S':''}`:''}${teles?` · ${teles} TELEPORT${teles>1?'S':''}`:''}`;
+    const caption=`START + CHAIN · ${tiles} TILES${forks?` · ${forks} SPLIT${forks>1?'S':''}`:''}${teles?` · ${teles} TELEPORT${teles>1?'S':''}`:''}`;
     const placedPiece=pieces.get(lastChain.placedId),triggerValue=Number.isFinite(Number(lastChain.trigger))?Number(lastChain.trigger):placedPiece?placedPiece.tile.a+placedPiece.tile.b:null;
     const startNode=placedPiece?`<div class="chainNode chainStart"><span class="chainStartMark">START</span><span class="chainTile">${escapeHtml(tileLabel(lastChain.placedId))}</span><span class="chainOp">trigger tile · value ${escapeHtml(compact(triggerValue))}</span></div>${edge()}`:'';
     const echo=plan.echo.length?`<div class="chainSplit">ECHO</div>${sequence(plan.echo)}`:'';
@@ -1159,7 +1159,7 @@
     d.style.left=selected.x+'px';d.style.top=selected.y+'px'
   }
   function showOperation(e,lastOp,lane,index){
-    const half=V.operationHalf(e,lastOp),pp=pc(e.piece),cube=pp?.cubes.find(x=>x.half===half)||pp?.cubes[0];pulsePiece(pp,lane,index,e);if(!cube||e.value===0)return;
+    const half=V.operationHalf(e,lastOp),pp=pc(e.piece),cube=pp?.cubes.find(x=>x.half===half)||pp?.cubes[0];pulsePiece(pp,lane,index,e);if(!cube||e.value===0)return;if(pp&&tileView(pp.tile).modifiers.length)return null;
     const kind=e.op==='multiply'?'multiply':'add',baseOperation=e.type==='echo-copy'?'COPY':V.scoreOperationLabel(e),operation=baseOperation;
     return fx(cube.x+1,cube.y+1,operation,e.after,`operationFlash ${kind}`,index,lane.family==='echo'?'echoLane':lane.path.endsWith('B')?'lane1':'lane0',false,tutorial?560:V.CASCADE.operationFlashMs)
   }
@@ -1271,7 +1271,7 @@
     return index
   }
   async function animate(p,trigger,sim,finalOutput=sim.output??trigger){
-    lastChain={events:sim.events||[],placedId:p.id,trigger,finalOutput};cascadeControl.phase='cascade';board.dataset.cascadePhase='cascade';renderBoard();startSignalHud(sim?.signalRuntime?.base??GAME.snapshot().signal.base);const dormantIsland=sim?.reason==='island-dormant';fx((p.rect.minx+p.rect.maxx)/2,(p.rect.miny+p.rect.maxy)/2,dormantIsland?'ISLAND':`+${compact(trigger)}`,dormantIsland?0:trigger,dormantIsland?'signal cascadeStructural coreActivationFx':'operationFlash add',0,'',false,tutorial?640:V.CASCADE.operationFlashMs);await cascadeWait(V.cascadeDelay(0),'cascade');
+    clearModFaceReveals();lastChain={events:sim.events||[],placedId:p.id,trigger,finalOutput};cascadeControl.phase='cascade';board.dataset.cascadePhase='cascade';renderBoard();startSignalHud(sim?.signalRuntime?.base??GAME.snapshot().signal.base);const dormantIsland=sim?.reason==='island-dormant';fx((p.rect.minx+p.rect.maxx)/2,(p.rect.miny+p.rect.maxy)/2,dormantIsland?'ISLAND':`+${compact(trigger)}`,dormantIsland?0:trigger,dormantIsland?'signal cascadeStructural coreActivationFx':'operationFlash add',0,'',false,tutorial?640:V.CASCADE.operationFlashMs);await cascadeWait(V.cascadeDelay(0),'cascade');
     const plan=V.signalPlan(sim.events||[]);let echoTask=null;
     const startEcho=(e,index)=>{if(echoTask||cascadeControl.skipCascade||(!tutorial&&fastForwardEnabled()&&cascadeControl.renderedSteps>=V.CASCADE.playbackStepLimit))return;const pp=pc(e.piece);if(pp)fx((pp.rect.minx+pp.rect.maxx)/2,(pp.rect.miny+pp.rect.maxy)/2,'ECHO',0,'signal cascadeStructural echoStart',index,'echoLane',false,V.CASCADE.structuralFxMs);echoTask=(async()=>{const lane={family:'echo',path:''};showOperation({type:'echo-copy',piece:e.piece,value:1,op:'add',add:0,after:e.startOutput},null,lane,index);await cascadeWait(V.cascadeDelay(index),'cascade');return animateSequence(plan.echo,lane,index+1)})()};
     await animateSequence(plan.main,{family:'main',path:''},0,startEcho);if(echoTask)await echoTask;

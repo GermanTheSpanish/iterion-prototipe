@@ -80,7 +80,7 @@ for(const width of [375,430])for(const endless of [false,true]){
   });
 }
 
-test('board Mod tap reveals canonical values for 3 seconds with independent timers',async({page})=>{
+test('board Mod tap toggles canonical values and back to letters',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.addInitScript(()=>{localStorage.setItem('monoid.firstRunBriefing.v1','seen');let api;Object.defineProperty(window,'IterionGame',{configurable:true,get:()=>api,set:value=>{api={...value,createGame(engine,options){const game=value.createGame(engine,{...options,seed:3801}),s=game.state(),specs=[['d5-5',6,8,0],['d0-5',10,8,0],['d0-4',14,8,0]];s.pieces=specs.map(([id,x,y,rr],i)=>{const tile=s.set.find(t=>t.id===id),p=engine.pieceFrom(tile,x,y,0,rr,i+1);p.tile={...tile};return p});s.placedTileIds=specs.map(v=>v[0]);s.hand=s.hand.map(t=>t&&s.placedTileIds.includes(t.id)?null:t);s.reserve=s.reserve.filter(t=>!s.placedTileIds.includes(t.id));s.doubleDoubleTileId='d5-5';s.zeroPortTileIds=['d0-5','d0-4'];s.circuitRanks={'d5-5':3,'d0-5':5};window.__iterionTestGame=game;return game}}}})});
   await page.goto('http://127.0.0.1:4173/');await page.locator('#titleCard').click();await page.locator('#startRun').click();
@@ -92,8 +92,9 @@ test('board Mod tap reveals canonical values for 3 seconds with independent time
   const before=await page.evaluate(()=>JSON.stringify(window.__iterionTestGame.exportState()));
   await blue.click();await expect(blue).toHaveClass(/modFaceRevealed/);await expect(blue).not.toHaveClass(/modTile/);await expect(blue.locator('.tileModMark')).toHaveCount(0);expect(await blue.locator('.pips').first().evaluate(el=>getComputedStyle(el).opacity)).toBe('1');
   await page.waitForTimeout(600);await gold.click();await expect(blue).toHaveClass(/modFaceRevealed/);await expect(gold).toHaveClass(/modFaceRevealed/);
-  await page.waitForTimeout(2600);await expect(blue).toHaveClass(/modTile/);await expect(gold).toHaveClass(/modFaceRevealed/);
-  await page.waitForTimeout(600);await expect(gold).toHaveClass(/modTile/);await expect(gold.locator('.tileModMark')).toHaveText('ZP');
+  await page.waitForTimeout(3400);await expect(blue).toHaveClass(/modFaceRevealed/);await expect(gold).toHaveClass(/modFaceRevealed/);
+  await blue.click();await expect(blue).toHaveClass(/modTile/);await expect(gold).toHaveClass(/modFaceRevealed/);
+  await gold.click();await expect(gold).toHaveClass(/modTile/);await expect(gold.locator('.tileModMark')).toHaveText('ZP');
   expect(await page.evaluate(()=>JSON.stringify(window.__iterionTestGame.exportState()))).toBe(before);
   const box=await gold.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.waitForTimeout(550);await page.mouse.up();await expect(page.locator('#overlay')).toHaveClass(/show/);await expect(gold).toHaveClass(/modTile/);
 });
@@ -189,7 +190,7 @@ test('late mobile polish keeps MONOID centred and Market uses compact Inspector-
   await page.setViewportSize({width:430,height:932});
   await page.addInitScript(()=>localStorage.setItem('monoid.firstRunBriefing.v1','seen'));
   await page.goto('http://127.0.0.1:4173/');
-  await expect.poll(()=>page.evaluate(()=>window.__MONOID_BUILD)).toBe('20261225.15');
+  await expect.poll(()=>page.evaluate(()=>window.__MONOID_BUILD)).toBe('20261225.16');
   await expect.poll(()=>page.evaluate(()=>!!window.MonoidPhaseA)).toBe(true);
   await page.locator('#titleCard').click();await page.locator('#startRun').click();
   const wordmark=await page.locator('.wordmark').boundingBox();expect(Math.abs(wordmark.x+wordmark.width/2-215)).toBeLessThan(1);expect(wordmark.width).toBeGreaterThanOrEqual(120);expect(wordmark.width).toBeLessThanOrEqual(155);expect(parseFloat(await page.locator('#menuButton').evaluate(el=>getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(19);
