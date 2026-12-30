@@ -14,7 +14,7 @@ test('v028 resolved SCORE progress, abbreviations and debug file sharing',async(
   expect(await page.evaluate(()=>window.IterionPresentation.CASCADE.scoreTweenMs)).toBe(520);
   await expect(page.locator('#scoreDetail .scoreProgress')).toBeVisible();
   expect(await page.evaluate(()=>window.IterionPresentation.compact(4.88e17))).toBe('488Qa');
-  expect(await page.evaluate(()=>window.IterionPresentation.compact(6.058e19))).toBe('60,580Qa');
+  expect(await page.evaluate(()=>window.IterionPresentation.compact(6.058e19))).toBe('60.6Qi');
   const scoreBefore=await page.locator('#score').textContent();
   await page.evaluate(()=>{
     document.querySelector('#target').textContent='1K';

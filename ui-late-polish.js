@@ -4,7 +4,7 @@
   if(!doc||root.__monoidLatePolishInstalled)return;
   root.__monoidLatePolishInstalled=true;
 
-  const BUILD_ID='20261225.16',EXTREME_THRESHOLD=1e27,MAX_MARKET_TILES=3,MG=root.MonoidModGuidance;
+  const BUILD_ID='20261225.17',EXTREME_THRESHOLD=1e27,MAX_MARKET_TILES=3,MG=root.MonoidModGuidance;
   const $=id=>doc.getElementById(id);
   const OFFER_COPY={};
 
@@ -55,7 +55,7 @@
     .machineModStatus>i{height:3px!important;margin-top:4px!important;background:var(--line)!important}
 
     /* Extreme Endless values remain readable and never ellipsise. */
-    .scoreValue.extremeValue{font-size:clamp(28px,8.8vw,46px)!important;letter-spacing:-.045em!important;overflow:visible!important;text-overflow:clip!important}
+    .scoreValue.extremeValue{font-size:clamp(24px,7.5vw,38px)!important;letter-spacing:-.045em!important;overflow:visible!important;text-overflow:clip!important}
     .finalfx{max-width:calc(100% - 16px)!important;min-width:0!important;padding:6px 9px!important;border:1px solid var(--line)!important;background:var(--paper)!important;color:var(--ink)!important;box-shadow:none!important;text-shadow:none!important;overflow:visible!important}
     .finalfx>span{display:block;max-width:100%;white-space:nowrap}
 
@@ -93,9 +93,12 @@
     .commerceModal .shopFoot{margin-top:8px!important;font-size:10px!important;line-height:1.3!important;color:var(--muted)!important}
     body.endlessPalette .commerceModal .marketOffer.marketStructuredOffer{background:transparent!important;border-color:var(--line)!important}
     body.endlessPalette .commerceModal .marketOfferAction .shopBuy{border-color:var(--line)!important;background:transparent!important;color:var(--ink)!important}
-    .wildPip,.swildPip{position:absolute;left:50%;top:50%;transform:translate(-50%,-52%);font:900 16px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink)}
+    .wildPip,.swildPip{position:absolute;left:50%;top:50%;transform:translate(-50%,-52%);font:900 16px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#171715}
     .swildPip{font-size:13px}
-    .specialTileMark{position:absolute;left:50%;top:50%;z-index:10;transform:translate(-50%,-50%);padding:1px 2px;background:inherit;color:var(--ink);font:850 7px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.04em;pointer-events:none}
+    .circuitTile .wildPip,.circuitTile .swildPip{color:#f8f5ed}
+    .adapterQuestion{color:#171715!important}
+    .circuitTile .adapterQuestion{color:#f8f5ed!important}
+    .specialTileMark{position:absolute;left:50%;top:50%;z-index:10;transform:translate(-50%,-50%);padding:1px 2px;background:inherit;color:#171715;font:850 7px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.04em;pointer-events:none}
     .piece>.specialTileMark{font-size:6px}
     .compactCommerceModal .bigShop{display:grid;gap:10px}
     .compactCommerceModal .shopHero{margin:0!important;padding:0 0 8px!important}

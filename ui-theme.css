@@ -686,7 +686,7 @@ body.endlessPalette .currencyMark,body.infinitePalette .currencyMark{color:curre
 .chainMapButton{display:block;margin:14px auto 4px;padding:8px 18px;background:none;border:1px solid currentColor;border-radius:999px;font:inherit;font-size:11px;letter-spacing:.25em;cursor:pointer;color:inherit}
 .chainMap{position:fixed;inset:0;z-index:2000;background:rgba(12,12,10,.78);display:flex;padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));box-sizing:border-box}
 .chainMap[hidden]{display:none!important}
-.chainSheet{flex:1;display:flex;flex-direction:column;background:var(--paper,#fbfaf6);color:var(--ink,#151515);border-radius:14px;padding:14px 10px 10px;box-shadow:0 18px 50px rgba(0,0,0,.45);min-height:0}
+.chainSheet{flex:1;min-width:0;max-width:100%;box-sizing:border-box;display:flex;flex-direction:column;background:var(--paper,#fbfaf6);color:var(--ink,#151515);border-radius:14px;padding:14px 10px 10px;box-shadow:0 18px 50px rgba(0,0,0,.45);min-height:0}
 .chainZoomBar{display:flex;gap:8px;justify-content:space-between;margin-bottom:8px;position:relative;z-index:2;flex:none}
 .chainNode.chainStart{border-width:2px;background:var(--ink,#151515);color:var(--paper,#fbfaf6)}
 .chainStartMark{font-size:10px;letter-spacing:.25em;font-weight:800}
@@ -697,8 +697,8 @@ body.endlessPalette .currencyMark,body.infinitePalette .currencyMark{color:curre
 .chainTree{transform-origin:0 0}
 .chainModMark{font-size:9px;font-weight:700;letter-spacing:.08em;border:1px solid currentColor;border-radius:3px;padding:0 3px;line-height:1.5}
 @media(prefers-reduced-motion:reduce){.chainTree{transition:none!important}}
-.chainMapHeading{font-size:10px;letter-spacing:.25em;color:var(--muted,#777);text-align:center;margin-bottom:10px}
-.chainTree{display:flex;flex-direction:column;align-items:center}
+.chainMapHeading{font-size:10px;letter-spacing:.18em;overflow-wrap:anywhere;color:var(--muted,#777);text-align:center;margin-bottom:10px}
+.chainTree{display:flex;flex-direction:column;align-items:center;width:max-content;min-width:100%;box-sizing:border-box;padding:0 8px}
 .chainSeq{display:flex;flex-direction:column;align-items:center}
 .chainNode{display:flex;gap:8px;align-items:center;border:1px solid currentColor;border-radius:6px;padding:3px 10px;font-size:14px;font-weight:600;background:var(--paper,#fbfaf6);white-space:nowrap}
 .chainNode.placed{background:#151515;color:#f7f5ee}
