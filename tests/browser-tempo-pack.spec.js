@@ -33,13 +33,13 @@ test('private v2 pack actually switches pitch-safe stem variants at four-bar bou
  await page.addInitScript(()=>localStorage.setItem('iterion.entryBypass.v1','true'));
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:4173/');
- await page.locator('#menuButton').click();await page.locator('#menuGroupSystem').click();
+ await page.locator('#menuButton').click();await page.locator('#devMenuButton').click();
  await page.locator('#musicPackInput').setInputFiles({
   name:'fixture-tempo-v2.monoidpack',mimeType:'application/octet-stream',buffer:fixture()
  });
  await expect(page.locator('#musicStatus')).toContainText('PRIVATE PACK STORED');
  expect((await page.evaluate(()=>window.__monoidMusic.snapshot())).transport.tempoAvailable).toBe(true);
- await page.locator('#closeMenu').click();
+ await page.locator('#closeDevMenu').click();await page.locator('#closeMenu').click();
  await page.evaluate(()=>{window.__monoidGame.state().marketCount=2});
  await expect.poll(()=>page.evaluate(()=>window.__monoidMusic.snapshot().transport.requestedBpm)).toBe(88);
  const target=await page.evaluate(()=>{

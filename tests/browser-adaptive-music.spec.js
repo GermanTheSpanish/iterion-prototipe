@@ -16,7 +16,7 @@ test('in-game music is opt-in and starts with locally selected F Drum',async({pa
  await page.goto('http://127.0.0.1:4173/');
  await expect(page.locator('#musicSettings')).toHaveCount(1);
  await page.locator('#menuButton').click();
- await page.locator('#menuGroupSystem').click();
+ await page.locator('#devMenuButton').click();
  const before=await page.evaluate(()=>window.__monoidMusic.snapshot());
  expect(before.playing).toBe(false);
  await page.locator('#musicFileInput').setInputFiles({name:'Space Drift F Drum.wav',mimeType:'audio/wav',buffer:wav()});
@@ -24,7 +24,7 @@ test('in-game music is opt-in and starts with locally selected F Drum',async({pa
  // No music plays before the first physical placement, even after pressing PLAY.
  await page.locator('#musicPlay').click();
  expect((await page.evaluate(()=>window.__monoidMusic.snapshot())).playing).toBe(false);
- await page.locator('#closeMenu').click();
+ await page.locator('#closeDevMenu').click();await page.locator('#closeMenu').click();
  const target=await page.evaluate(()=>{
   const game=window.__monoidGame,engine=window.IterionEngine,s=game.state();
   const i=s.hand.findIndex((tile,index)=>tile&&game.candidatesForIndex(index).length);
@@ -74,7 +74,7 @@ test('in-game music is opt-in and starts with locally selected F Drum',async({pa
  await expect(page.locator('#menuButton')).toBeEnabled();
  await page.locator('#menuButton').click();
  await expect(page.locator('#gameMenu')).toBeVisible();
- await page.locator('#menuGroupSystem').click();
+ await page.locator('#devMenuButton').click();
  await expect.poll(()=>page.evaluate(()=>window.__monoidMusic.snapshot().acousticMode)).toBe('menu');
  await expect(page.locator('#musicSpatial')).toBeChecked();
  await expect(page.locator('#musicExtraDrums')).toBeChecked();
@@ -106,7 +106,7 @@ test('Audio Lab sound preset can be imported in-game without changing the run',a
  await page.setViewportSize({width:390,height:844});
  await page.addInitScript(()=>localStorage.setItem('iterion.entryBypass.v1','true'));
  await page.goto('http://127.0.0.1:4173/');
- await page.locator('#menuButton').click();await page.locator('#menuGroupSystem').click();
+ await page.locator('#menuButton').click();await page.locator('#devMenuButton').click();
  const runId=await page.evaluate(()=>window.__monoidGame.state().runId);
  await page.locator('#musicPresetInput').setInputFiles({name:'my-monoid-mix.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({
   schema:'monoid-audio-preset-v1',cascadeDuckDb:22,shopLowpassHz:600,operation:.35,instrumentWave:'bell',instrumentAttack:.03,tonalMode:'original'
@@ -145,7 +145,7 @@ test('private compressed transport stores one pack and restores F Drum after rel
  await page.addInitScript(()=>localStorage.setItem('iterion.entryBypass.v1','true'));
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.goto('http://127.0.0.1:4173/');
- await page.locator('#menuButton').click();await page.locator('#menuGroupSystem').click();
+ await page.locator('#menuButton').click();await page.locator('#devMenuButton').click();
  await page.locator('#musicPackInput').setInputFiles({
   name:'private-test.monoidpack',mimeType:'application/octet-stream',buffer:privateAudioFixture()
  });
@@ -197,7 +197,7 @@ test('private compressed transport stores one pack and restores F Drum after rel
  });
  await page.locator('#board').click({position:{x:6,y:6}});
  await expect.poll(()=>page.evaluate(()=>window.__monoidMusic.snapshot().transport.paused)).toBe(false);
- await page.locator('#menuButton').click();await page.locator('#menuGroupSystem').click();
+ await page.locator('#menuButton').click();await page.locator('#devMenuButton').click();
  await page.locator('#musicRemovePack').click();
  await expect(page.locator('#musicStatus')).toContainText('pack forgotten');
  await page.reload();

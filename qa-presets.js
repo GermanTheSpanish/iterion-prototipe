@@ -395,7 +395,7 @@
       ${inQa?`<a class="menuAction qaReturn" data-qa-return href="${normalUrl(root)}">RETURN TO SAVED RUN</a>`:''}`;
     doc.body.appendChild(dialog);
     const close=()=>dialog.close();dialog.querySelector('.iconButton').addEventListener('click',close);
-    button.addEventListener('click',()=>{if(menu.open)menu.close();if(!dialog.open)dialog.showModal()});
+    button.addEventListener('click',()=>{if(!dialog.open)dialog.showModal()});
     dialog.addEventListener('click',event=>{
       const profileContext=event.target.closest('[data-profile-context]')?.dataset.profileContext;
       if(profileContext&&root.MonoidProfile){

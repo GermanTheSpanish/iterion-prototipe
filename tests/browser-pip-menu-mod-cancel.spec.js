@@ -54,39 +54,31 @@ test('pip diameter stays at the untransformed board size across zoom and rerende
 });
 
 for(const viewport of [{width:375,height:667},{width:390,height:844}]){
-test(`Run menu stays concise and disclosures remain mutually exclusive at ${viewport.width}x${viewport.height}`,async({page})=>{
+test(`Pause menu fits one screen and DEV holds the workbench at ${viewport.width}x${viewport.height}`,async({page})=>{
   await page.addInitScript(()=>localStorage.setItem('iterion.entryBypass.v1','true'));
   await page.setViewportSize(viewport);await page.goto('http://127.0.0.1:4173/');
   await page.locator('#menuButton').click();
-  const menu=page.locator('#gameMenu'),explore=menu.locator('#menuGroupExplore'),system=menu.locator('#menuGroupSystem');
+  const menu=page.locator('#gameMenu');
   await expect(menu).toBeVisible();
-  await expect(menu.locator('#reset')).toBeVisible();
-  await expect(menu.locator('#menuHelpButton')).toBeVisible();
-  await expect(explore).toHaveText('Explore');await expect(system).toHaveText('System');
-  await expect(explore).toHaveAttribute('aria-expanded','false');
-  await expect(system).toHaveAttribute('aria-expanded','false');
-  for(const id of ['routePreviewSetting','cascadePlaybackSetting','modCollectionMenuButton','checkForUpdates','copyrun','qaTestRunsButton','viewrun'])
-    await expect(menu.locator('#'+id)).toBeHidden();
-  await expect(menu.locator('.menuStats')).toBeHidden();
-  const newRun=await menu.locator('#reset').boundingBox(),rulebook=await menu.locator('#menuHelpButton').boundingBox(),exp=await explore.boundingBox();
-  expect(newRun.y).toBeLessThan(rulebook.y);expect(rulebook.y).toBeLessThan(exp.y);
+  await expect(menu.locator('#closeMenu')).toHaveText('RESUME');
+  await expect(menu.locator('#menuHelpButton')).toContainText('RULEBOOK');
+  await expect(menu.locator('#routePreviewSetting')).toBeVisible();
+  await expect(menu.locator('#cascadePlaybackSetting')).toBeVisible();
+  await expect(menu.locator('#menuSoundVolume')).toBeVisible();
+  await expect(menu.locator('#gameSelectionButton')).toHaveText('END RUN');
+  await expect(menu.locator('#reset')).toHaveText('NEW RUN');
+  for(const id of ['musicSettings','modCollectionMenuButton','checkForUpdates','copyrun','qaTestRunsButton','viewrun'])
+    await expect(menu.locator('#'+id)).toHaveCount(0);
+  const resume=await menu.locator('#closeMenu').boundingBox(),rulebook=await menu.locator('#menuHelpButton').boundingBox(),dev=await menu.locator('#devMenuButton').boundingBox();
+  expect(resume.y).toBeLessThan(rulebook.y);expect(rulebook.y).toBeLessThan(dev.y);
   expect(await menu.evaluate(el=>el.scrollHeight<=el.clientHeight)).toBe(true);
-  await explore.click();
-  await expect(explore).toHaveAttribute('aria-expanded','true');
-  await expect(menu.locator('#gameSelectionButton')).toBeVisible();
-  await expect(menu.locator('#modCollectionMenuButton')).toBeVisible();
-  await expect(menu.locator('#checkForUpdates')).toBeHidden();
-  await system.click();
-  await expect(explore).toHaveAttribute('aria-expanded','false');
-  await expect(system).toHaveAttribute('aria-expanded','true');
-  await expect(menu.locator('#gameSelectionButton')).toBeVisible();
-  for(const id of ['routePreviewSetting','cascadePlaybackSetting','checkForUpdates','copyrun','qaTestRunsButton'])await expect(menu.locator('#'+id)).toBeVisible();
-  await expect(menu.locator('#applyMonoidUpdate')).toBeHidden();
-  await expect(menu.locator('#viewrun')).toBeHidden();
-  await system.click();await expect(system).toHaveAttribute('aria-expanded','false');
-  await page.locator('#closeMenu').click();await page.locator('#menuButton').click();
-  await expect(explore).toHaveAttribute('aria-expanded','false');await expect(system).toHaveAttribute('aria-expanded','false');
-  await expect(menu.locator('#qaTestRunsButton')).toBeHidden();
+  await menu.locator('#devMenuButton').click();
+  const devMenu=page.locator('#devMenu');
+  await expect(devMenu).toBeVisible();
+  for(const id of ['qaTestRunsButton','copyrun'])await expect(devMenu.locator('#'+id)).toBeVisible();
+  await devMenu.locator('#closeDevMenu').click();
+  await expect(menu).toBeVisible();
+  await page.locator('#closeMenu').click();await expect(menu).toBeHidden();
   expect(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight&&document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 }
