@@ -1,4 +1,4 @@
-// Streaming reader for the original Space Drift WAV stems.
+// Streaming reader for the original private WAV stems.
 // Supports standard RIFF/WAVE PCM16 (the purchased A-F stems: 44.1 kHz stereo).
 // Decode only a short window of each local File, not the full 7:12 recording.
 const fourCC=(data,offset)=>String.fromCharCode(...new Uint8Array(data,offset,4));

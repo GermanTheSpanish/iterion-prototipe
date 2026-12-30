@@ -19,7 +19,7 @@ test('in-game music is opt-in and starts with locally selected F Drum',async({pa
  await page.locator('#devMenuButton').click();
  const before=await page.evaluate(()=>window.__monoidMusic.snapshot());
  expect(before.playing).toBe(false);
- await page.locator('#musicFileInput').setInputFiles({name:'Space Drift F Drum.wav',mimeType:'audio/wav',buffer:wav()});
+ await page.locator('#musicFileInput').setInputFiles({name:'Stem F Drum.wav',mimeType:'audio/wav',buffer:wav()});
  await expect(page.locator('#musicStatus')).toContainText('F');
  // No music plays before the first physical placement, even after pressing PLAY.
  await page.locator('#musicPlay').click();
@@ -94,7 +94,7 @@ test('in-game music is opt-in and starts with locally selected F Drum',async({pa
 test('in-game music scans all six stems without uploading or auto-playing',async({page})=>{
  await page.goto('http://127.0.0.1:4173/');
  await expect(page.locator('#musicFolderInput')).toHaveAttribute('webkitdirectory','');
- const all='ABCDEF'.split('').map(id=>({name:'Space Drift '+id+' '+(id==='F'?'Drum':'stem')+'.wav',mimeType:'audio/wav',buffer:wav()}));
+ const all='ABCDEF'.split('').map(id=>({name:'Stem '+id+' '+(id==='F'?'Drum':'stem')+'.wav',mimeType:'audio/wav',buffer:wav()}));
  await page.locator('#musicFileInput').setInputFiles(all);
  await expect(page.locator('#musicStatus')).toContainText('6/6 stems');
  const result=await page.evaluate(()=>window.__monoidMusic.snapshot());

@@ -119,7 +119,7 @@ test('Topology Audio Lab compares three serial music profiles and advances harmo
  await expect(page.locator('#status')).toContainText('4 in complex');
  await expect(page.locator('#harmonic-status')).toContainText('C / G');
  const details=await page.evaluate(async()=>{
-  const h=await import('/experiments/audio-lab/space-drift-harmony.js');
+  const h=await import('/experiments/audio-lab/stem-harmony.js');
   const c=await import('/experiments/audio-lab/serial-composition.js');
   const t=await import('/experiments/audio-lab/topology-composition.js');
   const f=await import('/experiments/audio-lab/topology-fixtures.js');
@@ -241,7 +241,7 @@ test('WORLD gain supports live 200 percent control without recreating its media 
  await expect.poll(()=>page.evaluate(()=>window.__worldGain?.gain.value)).toBeLessThan(.05);
 });
 
-test('Space Drift folder loader and shared audio clock stay aligned on mobile',async({page})=>{
+test('Private stem folder loader and shared audio clock stay aligned on mobile',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>{
@@ -269,16 +269,16 @@ test('Space Drift folder loader and shared audio clock stay aligned on mobile',a
  await expect(page.locator('#scenes button')).toHaveCount(4);
  await expect(page.locator('#stems-folder')).toHaveAttribute('webkitdirectory','');
  await page.locator('#stems-file').setInputFiles({
-  name:'Space Drift - Creepy.wav',mimeType:'audio/wav',buffer:wav
+  name:'Stem - Creepy.wav',mimeType:'audio/wav',buffer:wav
  });
  await expect(page.locator('#load-status')).toContainText('0 / 6');
  await page.locator('#stems-file').setInputFiles({
-  name:'Space Drift - No Drums.wav',mimeType:'audio/wav',buffer:wav
+  name:'Stem - No Drums.wav',mimeType:'audio/wav',buffer:wav
  });
  await expect(page.locator('#load-status')).toContainText('0 / 6');
  await page.locator('#stems-file').setInputFiles([
-  {name:'Space Drift - D - Pads.wav',mimeType:'audio/wav',buffer:wav},
-  {name:'Space Drift - A - Calm Poly.wav',mimeType:'audio/wav',buffer:wav}
+  {name:'Stem - D - Pads.wav',mimeType:'audio/wav',buffer:wav},
+  {name:'Stem - A - Calm Poly.wav',mimeType:'audio/wav',buffer:wav}
  ]);
  await expect(page.locator('#load-status')).toContainText('2 / 6');
  await expect(page.locator('#load-status')).toContainText('missing B, C, E, F');
@@ -311,9 +311,9 @@ test('Space Drift folder loader and shared audio clock stay aligned on mobile',a
  expect(errors).toEqual([]);
 });
 
-test('Space Drift folder selection discovers A-F and skips premixes automatically',async({page})=>{
+test('Private stem folder selection discovers A-F and skips premixes automatically',async({page})=>{
  const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
- const folder=fs.mkdtempSync(path.join(os.tmpdir(),'monoid-space-drift-'));
+ const folder=fs.mkdtempSync(path.join(os.tmpdir(),'monoid-private-stems-'));
  try {
   const rate=44100,frames=rate;
   const wav=Buffer.alloc(44+frames*4);
@@ -325,12 +325,12 @@ test('Space Drift folder selection discovers A-F and skips premixes automaticall
   wav.write('data',36);wav.writeUInt32LE(frames*4,40);
   const nested=path.join(folder,'diffusion_models');fs.mkdirSync(nested);
   for(const name of [
-    'Space Drift - A - Calm Poly.wav','Space Drift - B - Creepy Poly.wav',
-    'Space Drift - C - Corrupted Poly.wav','Space Drift - D - Pads.wav',
-    'Space Drift - E - Synth Melodies.wav','Space Drift - F - Drum.wav'
+    'Stem - A - Calm Poly.wav','Stem - B - Creepy Poly.wav',
+    'Stem - C - Corrupted Poly.wav','Stem - D - Pads.wav',
+    'Stem - E - Synth Melodies.wav','Stem - F - Drum.wav'
   ])fs.writeFileSync(path.join(nested,name),wav);
-  fs.writeFileSync(path.join(folder,'Space Drift - Creepy.wav'),wav);
-  fs.writeFileSync(path.join(folder,'Space Drift - No Drums.wav'),wav);
+  fs.writeFileSync(path.join(folder,'Stem - Creepy.wav'),wav);
+  fs.writeFileSync(path.join(folder,'Stem - No Drums.wav'),wav);
   await page.goto('http://127.0.0.1:4173/experiments/audio-lab/stem-mixer.html');
   await page.locator('#stems-folder').setInputFiles(folder);
   await expect(page.locator('#load-status')).toContainText('6 / 6 local stems loaded');

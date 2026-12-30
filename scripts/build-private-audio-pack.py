@@ -30,7 +30,12 @@ def probe(path):
 
 
 def create_pack(folder, output, seconds=12, workers=6):
-    inputs = {stem: pathlib.Path(folder) / f'SpaceDrift_{stem}.m4a' for stem in IDS}
+    # Generic Stem_<id>.m4a names; legacy private names still accepted.
+    inputs = {}
+    for stem in IDS:
+        generic = pathlib.Path(folder) / f'Stem_{stem}.m4a'
+        legacy = pathlib.Path(folder) / f'SpaceDrift_{stem}.m4a'
+        inputs[stem] = generic if generic.is_file() else legacy
     for stem, path in inputs.items():
         if not path.is_file():
             raise ValueError(f'Missing {stem} stem: {path}')
@@ -59,7 +64,7 @@ def create_pack(folder, output, seconds=12, workers=6):
         with ThreadPoolExecutor(max_workers=workers) as executor:
             segments = dict(executor.map(segment, jobs))
         manifest = {
-            'schema': 'monoid-audio-pack-v1', 'name': 'Space Drift', 'codec': 'aac-lc',
+            'schema': 'monoid-audio-pack-v1', 'name': 'Private Stems', 'codec': 'aac-lc',
             'private': True, 'sampleRateHz': 44100, 'channels': 2,
             'segmentSamples': seconds * 44100, 'segmentCount': count,
             'totalSamples': 432 * 44100, 'stems': {}
@@ -91,7 +96,7 @@ def create_pack(folder, output, seconds=12, workers=6):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Build a non-public MONOID compressed stem pack')
-    parser.add_argument('--input-dir', required=True, help='Directory containing SpaceDrift_A.m4a through SpaceDrift_F.m4a')
+    parser.add_argument('--input-dir', required=True, help='Directory containing Stem_A.m4a through Stem_F.m4a')
     parser.add_argument('--output', required=True, help='Destination private .monoidpack file')
     parser.add_argument('--seconds', type=int, default=12)
     parser.add_argument('--workers', type=int, default=6)

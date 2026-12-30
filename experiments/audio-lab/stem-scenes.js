@@ -1,4 +1,4 @@
-// Deterministic listening scenes for Space Drift (Absolute Space & Sci-Fi).
+// Deterministic listening scenes for the private stems.
 // These are editorial hypotheses, NOT gameplay progression or final mastered mix.
 export const STEMS=Object.freeze([
  {id:'A',label:'Calm Poly',hint:'calm'},
@@ -20,8 +20,12 @@ export function sceneForTopology(id){
 }
 export function identifyStem(filename){
  const name=String(filename||'').toLowerCase();
- if(!/space[\s._-]*drift/.test(name))return null;
- const matched=name.match(/space[\s._-]*drift[\s._-]*([a-f])(?:[\s._-]|$)/i);
+ // Generic stem names, plus the legacy private filename prefix so existing
+ // local stem files keep importing unchanged. Internal compatibility only:
+ // the legacy name is never shown in the UI.
+ const legacy=/space[\s._-]*drift/.test(name);
+ if(!legacy&&!/stem/.test(name))return null;
+ const matched=name.match(/(?:space[\s._-]*drift|stems?)[\s._-]*([a-f])(?:[\s._-]|$)/i);
  if(matched)return matched[1].toUpperCase();
  const explicit=[['A',/calm[\s._-]*poly/],['B',/creepy[\s._-]*poly/],['C',/corrupted[\s._-]*poly/],
  ['D',/pads/],['E',/synth[\s._-]*melod/],['F',/(?:^|[\s._-])drum(?:[\s._-]|$)/]];
@@ -30,6 +34,6 @@ export function identifyStem(filename){
 }
 export function sceneLevels(name){
  const scene=SCENES[name];
- if(!scene)throw new RangeError('Unknown Space Drift scene: '+name);
+ if(!scene)throw new RangeError('Unknown stem scene: '+name);
  return Object.fromEntries(STEMS.map((stem,index)=>[stem.id,scene.levels[index]]));
 }

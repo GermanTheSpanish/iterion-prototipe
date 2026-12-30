@@ -1314,6 +1314,11 @@
     const s=GAME.state(),mode=(s.gameMode||'classic').toUpperCase();
     $('menuModeLabel').textContent=s.endlessMode?mode+' · ENDLESS':mode;
     $('menuRoundLabel').textContent='ROUND '+((s.round||0)+1)+(s.endlessMode?'':'/'+D.TOTAL_ROUNDS);
+    // BEST only when it means something: it beats the current Target, or the
+    // run is advanced enough that a best Move is a real machine statistic.
+    const bestExact=s.bestExact??s.best??0,targetExact=GAME.targetExact?GAME.targetExact():GAME.target();
+    const showBest=Number(s.best)>0&&(((s.round||0)>=3)||(window.MonoidScore?window.MonoidScore.compare(bestExact,targetExact)>0:Number(s.best)>Number(targetExact)));
+    document.querySelector('.pauseBest').hidden=!showBest;
     $('menuBestLabel').textContent=V.compact(Number(s.best)||0);
     const slider=$('menuSoundVolume'),musicVolume=$('musicVolume');
     let stored=null;try{stored=localStorage.getItem(SOUND_VOLUME_KEY)}catch(_){}

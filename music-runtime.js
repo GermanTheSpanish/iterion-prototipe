@@ -1,4 +1,4 @@
-// Optional in-game Space Drift music. Purchased audio files never leave the user's device.
+// Optional in-game private-stem music. Purchased audio files never leave the user's device.
 // The existing sample-locked Audio Lab transport is shared; gameplay state is read-only.
 import {createStemPlayer} from './experiments/audio-lab/stem-player.js';
 import {STEMS,identifyStem} from './experiments/audio-lab/stem-scenes.js';
@@ -9,8 +9,8 @@ import {createPressurePercussion} from './music-percussion.js';
 import {describePressure,isTargetReached} from './music-director.js';
 import {createRewardLadder,REWARD_PRESET} from './music-reward.js';
 import {createProceduralMachine,evolutionPlan} from './music-procedural.js';
-import {AUDIO_PRESET_STORAGE,normalizeAudioPreset,audioDbGain} from './audio-preset.js?v=20261225.18';
-import {loadAudioPack,saveAudioPack,deleteAudioPack} from './audio-pack.js?v=20261225.18';
+import {AUDIO_PRESET_STORAGE,normalizeAudioPreset,audioDbGain} from './audio-preset.js?v=20261225.19';
+import {loadAudioPack,saveAudioPack,deleteAudioPack} from './audio-pack.js?v=20261225.19';
 
 function installMusic(){
  const menu=document.getElementById('gameMenu');
@@ -21,8 +21,8 @@ function installMusic(){
  const section=document.createElement('fieldset');
  section.id='musicSettings';section.className='routePreviewSetting';
  section.innerHTML=
-   '<legend>Music · Procedural / Space Drift</legend>'+
-   '<p class="musicHelp">PROCEDURAL: the machine synthesises its own music, nothing to download. SPACE DRIFT: adaptive local stems, private pack stays on this device.</p>'+
+   '<legend>Music · Procedural / Stems</legend>'+
+   '<p class="musicHelp">PROCEDURAL: the machine synthesises its own music, nothing to download. STEMS: adaptive local stems, private pack stays on this device.</p>'+
   '<div class="musicActions">'+
   '<button type="button" id="musicPackButton">PRIVATE PACK</button>'+
   '<button type="button" id="musicFilesButton">WAV FILES</button>'+
@@ -136,7 +136,7 @@ function installMusic(){
   if(!available().has('F')){
    // Procedural is the default only without stems/pack: a tester hears
    // the machine with nothing downloaded. Selected stems/pack mandate
-   // the Space Drift route (percussion, transport pause, tempo).
+   // the private-stem route (percussion, transport pause, tempo).
    try{armed=true;enabled=true;update(true);procedural.start();
     diagnostic('music-started',{mode:'procedural',volume:Number(volume.value)/100});
     update(true);return}catch(error){stop('Music unavailable: '+String(error?.message||error));return}
@@ -334,7 +334,7 @@ function installMusic(){
   else if(type==='cue'){
    // Double-cascade fix: in procedural mode the spatial cascade is the
    // only cascade voice; the legacy note-per-pip is suppressed. With
-   // stems/Space Drift the previous behaviour is intact.
+   // stems/private pack the previous behaviour is intact.
    if(kind==='op'&&proceduralActive())procedural.signal(detail);
    else if(kind==='select'){procedural.object('select')}
    else if(kind==='segment'){procedural.segment(detail)}
@@ -363,7 +363,7 @@ function installMusic(){
  const modalObserver=new MutationObserver(()=>update());
  modalObserver.observe(document.getElementById('overlay'),{attributes:true,attributeFilter:['class'],subtree:false});
  $('musicStop').addEventListener('click',()=>stop());
- proceduralToggle.addEventListener('change',()=>{stop(proceduralToggle.checked?'PROCEDURAL · machine synthesises its own music, starts on first tile':'SPACE DRIFT · import the private pack or load F Drum WAV');armed=true;diagnostic('music-procedural',{enabled:proceduralToggle.checked})});
+ proceduralToggle.addEventListener('change',()=>{stop(proceduralToggle.checked?'PROCEDURAL · machine synthesises its own music, starts on first tile':'STEMS · import the private pack or load F Drum WAV');armed=true;diagnostic('music-procedural',{enabled:proceduralToggle.checked})});
  spatialToggle.addEventListener('change',()=>{spatialKey='';update(true)});
  extraDrumsToggle.addEventListener('change',()=>{
   percussion.update(pressure,acousticMode,extraDrumsToggle.checked);

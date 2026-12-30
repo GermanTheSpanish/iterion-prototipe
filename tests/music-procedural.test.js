@@ -51,7 +51,7 @@ const fs=require('fs');
  const rebound=cascadeVoice({pip:2,reverse:true});
  assert.ok(rebound.reverse&&rebound.decay>add.decay,'rebound swells');
  assert.strictEqual(cascadeVoice({pip:9}).pip,6,'pip clamped');
- // Runtime wiring: PROCEDURAL toggle default on, A/B against Space Drift,
+ // Runtime wiring: PROCEDURAL toggle default on, A/B against private stems,
  // stems/pack mandate over procedural (fix #208 preserved).
  const runtime=fs.readFileSync('music-runtime.js','utf8');
  assert.match(runtime,/id="musicProcedural" checked> PROCEDURAL/);

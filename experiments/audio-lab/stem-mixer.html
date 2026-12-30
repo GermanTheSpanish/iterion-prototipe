@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MONOID — Space Drift Stem Mixer</title>
+<title>MONOID — Private Stem Mixer</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif;background:#101010;color:#eee}
 *{box-sizing:border-box}
@@ -33,14 +33,14 @@ a{color:#b5c8fb}
 <body>
 <p><a href="./">← Audio Lab</a> · <a href="./topology-study.html">Topology Study</a></p>
 <h1>MONOID / STEM MIXER</h1>
-<p>Four listening scenes built from the six original <em>Space Drift</em> stems. WORLD only: no changes to scoring, signal routing or gameplay.</p>
+<p>Four listening scenes built from the six original private stems. WORLD only: no changes to scoring, signal routing or gameplay.</p>
 <section>
 <h2>1 / Local stems</h2>
-<p>Choose your Space Drift folder to detect A–F stems automatically, including nested folders. If the browser cannot select a folder, choose the WAV files instead. Mute/Solo remain available. All audio stays on your device.</p>
+<p>Choose your private stem folder to detect A–F stems automatically, including nested folders. If the browser cannot select a folder, choose the WAV files instead. Mute/Solo remain available. All audio stays on your device.</p>
 <label for="stems-folder">Select folder — find stems automatically</label>
-<input id="stems-folder" type="file" webkitdirectory directory multiple aria-label="Choose Space Drift folder">
+<input id="stems-folder" type="file" webkitdirectory directory multiple aria-label="Choose private stem folder">
 <p><small>Folder selection depends on the browser. The multi-file option below always remains available.</small></p>
-<label for="stems-file">Select multiple Space Drift stems</label>
+<label for="stems-file">Select multiple private stems</label>
 <input id="stems-file" type="file" multiple accept="audio/*,.wav">
 <output id="load-status" aria-live="polite">No stems loaded. Choose a folder or start with D - Pads and A - Calm Poly.</output>
 <div id="tracks"></div>

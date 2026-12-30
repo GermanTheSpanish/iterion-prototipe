@@ -1,4 +1,4 @@
-# Space Drift — source audio analysis (2026-10-25)
+# Private stems — source audio analysis (2026-10-25)
 
 ## Sources verified
 Nine user-provided WAV recordings were inspected directly in the analysis environment. Six stems A–F, Full and No Drums are aligned **44.1 kHz stereo PCM16**, nominal duration **432.0 s** (one or two sample differences). The separate **Creepy** mix is **438.0 s** and must not be treated as a sample-aligned A–F stem.
@@ -39,8 +39,8 @@ These are *coarse spectral similarities* over 24-second spans. Some eight-bar sc
 
 ## Deliverables outside the repository
 
-- `MONOID_SpaceDrift_80BPM_unreviewed.json`: importable draft for the Audio Lab Phrase Arranger with **18 distinct, unreviewed harmonic groups**.
-- `MONOID_SpaceDrift_scenes.csv`: editable review sheet with candidate spectral families.
+- `MONOID_stems_80BPM_unreviewed.json`: importable draft for the Audio Lab Phrase Arranger with **18 distinct, unreviewed harmonic groups**.
+- `MONOID_stems_scenes.csv`: editable review sheet with candidate spectral families.
 - Three private, 72-second AAC A/B excerpts: supplied original Full mix, rearranged three-stem study, and event-style stem-transition study. These are **offline demonstrations**, not in-game music and not guaranteed click-free/approved production edits.
 
 Further work requires auditioning edited phrases, signing off cross-scene harmonic groups, listening on actual mobile speakers/headphones, and only then building a private phrase pack and hooking live machine events.

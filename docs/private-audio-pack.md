@@ -8,14 +8,14 @@ first-tile music trigger (F Drum). The original WAV picker remains available.
 ## Preparing the pack (developer workflow)
 
 Prepare six aligned AAC-LC M4A source files:
-`SpaceDrift_A.m4a` through `SpaceDrift_F.m4a` (44.1 kHz, stereo, 432 s).
+`Stem_A.m4a` through `Stem_F.m4a` (44.1 kHz, stereo, 432 s). Older private source names are still accepted.
 The originals and the output pack must not be committed to GitHub or a public
 deployment without explicit distribution clearance.
 
 With Python 3.11+ and FFmpeg/ffprobe installed:
 
 ```bash
-python scripts/build-private-audio-pack.py --input-dir "./PrivateStems" --output "./SpaceDrift_PRIVATE.monoidpack"
+python scripts/build-private-audio-pack.py --input-dir "./PrivateStems" --output "./Stems_PRIVATE.monoidpack"
 ```
 
 The script remuxes each independent **12-second** M4A fragment without re-encoding
@@ -61,13 +61,13 @@ The output is user-owned and must never enter source control, public builds or
 a public download endpoint.
 
 Requirements: Python 3.11+, FFmpeg with the \`rubberband\` filter and ffprobe.
-Accepts either \`SpaceDrift_A.wav\` … \`SpaceDrift_F.wav\` or the original
-\`Space Drift - A - Calm Poly.wav\` style names (one file per stem).
+Accepts either \`Stem_A.wav\` … \`Stem_F.wav\` or
+\`Stem - A - Calm Poly.wav\` style names (one file per stem). Older private source names are still accepted.
 
 \`\`\`bash
 python scripts/build-private-tempo-pack-v2.py \
   --input-dir "PATH_TO_ORIGINAL_SIX_WAVS" \
-  --output "PATH_TO_PRIVATE_OUTPUT/SpaceDrift_Tempo_PRIVATE.monoidpack"
+  --output "PATH_TO_PRIVATE_OUTPUT/Stems_Tempo_PRIVATE.monoidpack"
 \`\`\`
 
 The pack is indexed by **musical position** (36 four-bar positions x five tempos

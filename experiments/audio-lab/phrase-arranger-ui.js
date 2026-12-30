@@ -1,5 +1,5 @@
 // Local-only interactive phrase audition. No assets are uploaded or included in the PWA.
-// Original Space Drift WAVs remain in the browser File handles, not in app persistence.
+// Original private stem WAVs remain in the browser File handles, not in app persistence.
 import {readPcmHeader,decodePcmSegment} from './pcm-wav-stream.js';
 import {identifyStem} from './stem-scenes.js';
 import {estimateTempo,createCatalogue,buildArrangement,validatePhraseMap,ARRANGER_SCHEMA} from './phrase-arranger.js';

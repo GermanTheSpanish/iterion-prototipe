@@ -338,7 +338,7 @@ export function createStemPlayer(_legacyElements={}, {makeContext=()=>new (windo
  }
  async function start(){
   const available=[...tracks.values()].filter(t=>pack?Boolean(isTempoPack()?pack.manifest.variants['80'].stems[t.id]:pack.manifest.stems[t.id]):Boolean(t.file));
-  if(!available.length)throw new Error('Select a private audio pack or at least one local Space Drift stem');
+  if(!available.length)throw new Error('Select a private audio pack or at least one local private stem');
   stop();const run=++generation;
   const active=init();
   // Resume is invoked directly from the Play tap, before any await (iOS).

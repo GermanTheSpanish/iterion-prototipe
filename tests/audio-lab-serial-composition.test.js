@@ -6,12 +6,12 @@ async function esm(file){
  return import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
 }
 (async()=>{
- const {harmonyAt,SPACE_DRIFT_LENGTH,SPACE_DRIFT_BPM}=await esm('space-drift-harmony.js');
+ const {harmonyAt,STEM_LOOP_LENGTH,STEM_BPM}=await esm('stem-harmony.js');
  const {composeSerialMachine,MUSIC_PROFILES}=await esm('serial-composition.js');
  const {TOPOLOGY_STUDIES}=await esm('topology-fixtures.js');
  const {interpretTopology}=await esm('topology-composition.js');
- assert.equal(SPACE_DRIFT_LENGTH,432);
- assert.equal(SPACE_DRIFT_BPM,80);
+ assert.equal(STEM_LOOP_LENGTH,432);
+ assert.equal(STEM_BPM,80);
  assert.equal(harmonyAt(0).center,'C');
  assert.equal(harmonyAt(36).center,'Bb');
  assert.equal(harmonyAt(120).center,'Eb');
@@ -60,5 +60,5 @@ async function esm(file){
  assert.match(html,/composeSerialMachine\(topology,harmonic/);
  assert.match(html,/instrument\.midi\(/);
  assert.match(instrument,/midi\(midi,at,/);
- console.log('Space Drift harmonic serial composition regressions passed');
+ console.log('Private-stem harmonic serial composition regressions passed');
 })().catch(e=>{console.error(e);process.exitCode=1});

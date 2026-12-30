@@ -1,15 +1,15 @@
 // Browser-only, portable sound design controls for the existing Audio Lab.
 import {AUDIO_PRESET_SCHEMA,AUDIO_PRESET_STORAGE,AUDIO_DEFAULTS,normalizeAudioPreset} from '../../audio-preset.js?v=20261021.4';
-import {harmonyAt} from './space-drift-harmony.js';
+import {harmonyAt} from './stem-harmony.js';
 const doc=document,lab=doc.querySelector('#playtests');
 if(lab){
  const section=doc.createElement('section');section.id='soundPresetLab';
  section.innerHTML='<h2>Machine audio · Sound Presets</h2>'+
   '<p>Adjust cascade voices, instruments and tuning. Select a cascade again to audition. Presets also work in the live game.</p>'+
   '<div class="controls"><label>Instrument <select id="presetWave"><option value="soft">Soft piano</option><option value="sine">Sine</option><option value="triangle">Triangle</option><option value="bell">Bell</option><option value="reed">Reed</option></select></label>'+
-  '<label>Cascade tuning <select id="presetTonalMode"><option value="aligned">Aligned to Space Drift (experimental)</option><option value="original">Original pip scale</option></select></label></div>'+
+  '<label>Cascade tuning <select id="presetTonalMode"><option value="aligned">Aligned to private stems (experimental)</option><option value="original">Original pip scale</option></select></label></div>'+
   '<label>Music position for preview <input id="harmonicTime" type="range" min="0" max="420" step="12" value="0"></label>'+
-  '<small id="harmonicStatus">0:00 · provisional harmony from Space Drift pads</small>'+
+  '<small id="harmonicStatus">0:00 · provisional harmony from private stem pads</small>'+
   '<div id="presetControls"></div>'+
   '<div class="controls"><button type="button" id="presetTestGame">SAVE & TEST IN GAME</button><button type="button" id="presetCopy">COPY JSON</button>'+
   '<button type="button" id="presetDownload">DOWNLOAD JSON</button>'+

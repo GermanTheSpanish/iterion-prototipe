@@ -30,4 +30,18 @@ assert.match(engine,/readPcmHeader/);
 assert.match(pcm,/decodePcmSegment/);
 assert.doesNotMatch(engine,/createMediaElementSource/);
 assert.doesNotMatch(engine,/Math\.random/);
-console.log('Audio Lab sample-locked stem mixer wiring regression passed');
+(async()=>{
+ const {identifyStem}=await import(require('url').pathToFileURL(path.join(folder,'stem-scenes.js')).href);
+ // Generic private stem names.
+ assert.equal(identifyStem('Stem - A - Calm Poly.wav'),'A');
+ assert.equal(identifyStem('Stem F Drum.wav'),'F');
+ assert.equal(identifyStem('Stem_D.wav'),'D');
+ // Legacy private filenames keep importing (internal compatibility only).
+ assert.equal(identifyStem('Space Drift - D - Pads.wav'),'D');
+ assert.equal(identifyStem('SpaceDrift_F.m4a'),'F');
+ // Premixes and unrelated files are not stems.
+ assert.equal(identifyStem('Stem - Creepy.wav'),null);
+ assert.equal(identifyStem('Stem - No Drums.wav'),null);
+ assert.equal(identifyStem('random.wav'),null);
+ console.log('Audio Lab sample-locked stem mixer wiring regression passed');
+})().catch(error=>{console.error(error);process.exitCode=1});

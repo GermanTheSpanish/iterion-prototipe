@@ -34,6 +34,6 @@ assert.match(knot,/data-diagram="knot"/);
 assert.equal((knot.match(/dgTile/g)||[]).length,7,'mod plus three tiles per loop');
 assert.match(knot,/>K<\/text>/);assert.match(knot,/>N<\/text>/);
 assert.doesNotMatch(knot,/dgGhost|dgPulse/);
-const guidance=read('mod-guidance.js');
-assert.match(guidance,/'knot':\{vb:'18 12 108 58',tiles:\[\[2,3,72,38,90,'KN'\],\[2,2,52\.5,31\.5,0\],\[2,3,33,38,90\],\[3,3,52\.5,44\.5,0\],\[2,2,91\.5,31\.5,0\],\[2,3,111,38,90\],\[3,3,91\.5,44\.5,0\]\]/);
+// Layout legality (two loops, matching pips, no parallel glue) is verified
+// against the engine in tests/diagrams-legal.test.js.
 console.log('collector-knot-pips ok');

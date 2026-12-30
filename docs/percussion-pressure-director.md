@@ -2,7 +2,7 @@
 
 ## Behaviour implemented (2026-10-25)
 
-The in-game private Space Drift stems continue to play at their **unaltered, aligned source tempo of 80 BPM**. In addition to the F Drum stem, the game can now schedule subtle generated physical percussion against the same Web Audio clock. It is not an independent oscillator timer, gameplay decision, or new RNG consumer.
+The in-game private stems continue to play at their **unaltered, aligned source tempo of 80 BPM**. In addition to the F Drum stem, the game can now schedule subtle generated physical percussion against the same Web Audio clock. It is not an independent oscillator timer, gameplay decision, or new RNG consumer.
 
 - **Steady:** minimal additional physical rhythm; the original F Drum stays the heartbeat.
 - **Market progression:** accumulated marketCount raises the *density* of subdivisions and target BPM metadata in steps of 80, 84, 88, 92, 96. **Important: the song DOES NOT actually change tempo yet.** The listener perceives greater activity due to the rhythmic subdivision and optional accents. Real whole-song tempo steps require pitch-preserving, sample-aligned private packs or a validated time-stretch transport.

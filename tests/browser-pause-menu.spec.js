@@ -32,7 +32,36 @@ test('pause menu matches mockup A on one screen and DEV holds the workbench',asy
   for(const id of ['musicSettings','qaTestRunsButton','copyrun','starAssistSetting'])
     await expect(menu.locator('#'+id)).toHaveCount(0);
   // No scroll, everything inside the viewport, hit-test at button centres.
+  // BEST is trivial in round 1: hidden, with no leftover gap in the run card.
+  await expect(menu.locator('.pauseBest')).toBeHidden();
+  await expect(menu.locator('#menuRoundLabel')).toContainText('ROUND 1/');
   const geometry=await menu.evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    const controls=[...el.querySelectorAll('button,input')].filter(c=>c.getClientRects().length);
+    const hits=controls.map(c=>{
+      const b=c.getBoundingClientRect();
+      const hit=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);
+      return{id:c.id||c.textContent.trim(),self:hit===c||c.contains(hit),top:b.top,bottom:b.bottom};
+    });
+    return{scrollH:el.scrollHeight,clientH:el.clientHeight,top:r.top,bottom:r.bottom,height:r.height,hits};
+  });
+  // Full-screen menu at 390x844: no floating card, no empty bands.
+  expect(geometry.top).toBe(0);
+  expect(geometry.height).toBe(844);
+  expect(geometry.bottom).toBe(844);
+  expect(geometry.scrollH).toBeLessThanOrEqual(geometry.clientH);
+  expect(geometry.hits.length).toBeGreaterThanOrEqual(10);
+  for(const hit of geometry.hits){expect(hit.self,hit.id).toBe(true);expect(hit.top).toBeGreaterThanOrEqual(0);expect(hit.bottom).toBeLessThanOrEqual(844)}
+  await page.screenshot({path:'/tmp/pause-menu.png'});
+  // Advanced run: BEST means something again and returns to the run card.
+  await page.evaluate(()=>{const s=window.__monoidGame.state();s.round=8;s.best=37300000000;s.bestExact='37300000000'});
+  await menu.locator('#closeMenu').click();
+  await page.locator('#menuButton').click();
+  await expect(menu.locator('.pauseBest')).toBeVisible();
+  await expect(menu.locator('#menuBestLabel')).toContainText('37.3B');
+  await expect(menu.locator('#menuRoundLabel')).toContainText('ROUND 9/15');
+  await page.screenshot({path:'/tmp/pause-menu-best.png'});
+  const legacy=await menu.evaluate(el=>{
     const r=el.getBoundingClientRect();
     const hits=['closeMenu','menuHelpButton','gameSelectionButton','reset','devMenuButton'].map(id=>{
       const b=document.getElementById(id).getBoundingClientRect();
@@ -41,11 +70,8 @@ test('pause menu matches mockup A on one screen and DEV holds the workbench',asy
     });
     return{scrollH:el.scrollHeight,clientH:el.clientHeight,top:r.top,bottom:r.bottom,hits};
   });
-  expect(geometry.scrollH).toBeLessThanOrEqual(geometry.clientH);
-  expect(geometry.top).toBeGreaterThanOrEqual(0);
-  expect(geometry.bottom).toBeLessThanOrEqual(844);
-  for(const hit of geometry.hits){expect(hit.self,hit.id).toBe(true);expect(hit.bottom).toBeLessThanOrEqual(844)}
-  await page.screenshot({path:'/tmp/pause-menu.png'});
+  expect(legacy.scrollH).toBeLessThanOrEqual(legacy.clientH);
+  for(const hit of legacy.hits)expect(hit.self,hit.id).toBe(true);
   // Sound slider drives the music volume control in DEV.
   await menu.locator('#menuSoundVolume').fill('70');
   await expect(menu.locator('#menuSoundValue')).toHaveText('70%');
