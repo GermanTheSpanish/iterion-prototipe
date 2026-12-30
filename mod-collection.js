@@ -13,7 +13,14 @@
 
   const style=doc.createElement('style');style.id='monoidModCollectionStyles';style.textContent=`
 #modCollectionDialog{position:fixed;inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:calc(12px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));border:0;border-radius:0;background:var(--bg);color:var(--ink);overflow:hidden}
-#modCollectionDialog[open]{display:grid;grid-template-rows:44px 30px minmax(0,1fr) 64px;gap:6px}
+#modCollectionDialog[open]{display:grid;grid-template-rows:44px 44px minmax(0,1fr);gap:8px}
+.collectionTabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.collectionTabs button{height:44px;border:1px solid var(--line);border-radius:11px;background:transparent;color:var(--ink);font:800 12px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif;letter-spacing:.16em}
+.collectionTabs button[aria-selected="true"]{background:#151515;border-color:#151515;color:#f7f7f4}
+.collectionPanel{display:grid;grid-template-rows:30px minmax(0,1fr) 64px;gap:6px;min-height:0}
+.collectionPanel[hidden]{display:none}
+#marksPanel{display:block;min-height:0}
+#marksPanel[hidden]{display:none}
 #modCollectionDialog::backdrop{background:var(--bg)}
 .modCollectionHead{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
 .modCollectionHead h2{margin:0;font-size:18px;font-weight:760;letter-spacing:.1em}
@@ -40,14 +47,18 @@
 @media(prefers-reduced-motion:reduce){.modCollectionCell.justUnlocked .collectionDomino{animation:none}}
 `;doc.head.appendChild(style);
 
-  const dialog=doc.createElement('dialog');dialog.id='modCollectionDialog';dialog.setAttribute('aria-labelledby','modCollectionTitle');dialog.innerHTML='<header class="modCollectionHead"><h2 id="modCollectionTitle">MOD COLLECTION</h2><button class="modCollectionClose" type="button" aria-label="Close Mod Collection">×</button></header><div class="modCollectionProgress"><span>DOUBLE-SIX ARCHIVE</span><strong>0/23</strong></div><div class="modCollectionGrid" aria-label="The 28 canonical dominoes"></div><div class="modCollectionInfo" aria-live="polite"><strong>SELECT A DOMINO</strong><span>Reversed dominoes contain discovered Mods.</span></div>';doc.body.appendChild(dialog);
+  const dialog=doc.createElement('dialog');dialog.id='modCollectionDialog';dialog.setAttribute('aria-labelledby','modCollectionTitle');dialog.innerHTML='<header class="modCollectionHead"><h2 id="modCollectionTitle">COLLECTION</h2><button class="modCollectionClose" type="button" aria-label="Close Collection">×</button></header><div class="collectionTabs" role="tablist" aria-label="Collection sections"><button type="button" role="tab" id="collectionTabMods" aria-selected="true">MODS</button><button type="button" role="tab" id="collectionTabMarks" aria-selected="false">MARKS</button></div><section class="collectionPanel" id="modsPanel" aria-label="Mod collection"><div class="modCollectionProgress"><span>DOUBLE-SIX ARCHIVE</span><strong>0/23</strong></div><div class="modCollectionGrid" aria-label="The 28 canonical dominoes"></div><div class="modCollectionInfo" aria-live="polite"><strong>SELECT A DOMINO</strong><span>Reversed dominoes contain discovered Mods.</span></div></section><section id="marksPanel" aria-label="Marks album" hidden></section>';doc.body.appendChild(dialog);
   const grid=dialog.querySelector('.modCollectionGrid'),progress=dialog.querySelector('.modCollectionProgress strong'),info=dialog.querySelector('.modCollectionInfo');
   let returnFocus=null,lastUnlocked=null;
   function codeMarkup(code){const value=String(code||'??').padEnd(2,'?').slice(0,2);return`<i class="collectionModCode" aria-hidden="true"><span>${value[0]}</span><span>${value[1]}</span></i>`}
   function render(){const current=state(),unlocked=new Set(current.unlocked);progress.textContent=`${current.count}/${current.total}`;grid.replaceChildren();for(const slot of current.slots){const isUnlocked=slotUnlocked(slot),button=doc.createElement('button');button.type='button';button.className=`modCollectionCell ${isUnlocked?'isUnlocked':slot.mod?'isLocked':'isEmpty'}${(slot.mod?.id===lastUnlocked||[slot.mod?.id,slot.mod?.collectionIndex||1].join(':')===lastUnlocked)?' justUnlocked':''}`;button.dataset.domino=slot.key;if(slot.mod)button.dataset.modId=slot.mod.id;button.setAttribute('aria-label',isUnlocked?`${slot.mod.displayName}, collection domino ${slot.key}, discovered`:slot.mod?`Collection domino ${slot.key}, undiscovered`:`Collection domino ${slot.key}, empty`);button.innerHTML=`<span class="collectionDomino" aria-hidden="true"><span class="collectionHalf"><span class="collectionPips">${pips(slot.a)}</span></span><span class="collectionHalf"><span class="collectionPips">${pips(slot.b)}</span></span>${isUnlocked?codeMarkup(slot.mod.collectionCode):''}</span>`;button.addEventListener('click',()=>showInfo(slot,isUnlocked));grid.appendChild(button)}lastUnlocked=null;syncAccess(current)}
   function showInfo(slot,isUnlocked){if(isUnlocked){info.querySelector('strong').textContent=`[${slot.key}] · ${slot.mod.displayName}`;info.querySelector('span').textContent=slot.mod.shortDescription}else if(slot.mod){const stepId=slot.mod.id==='quantum-port'?`quantum-port:${slot.mod.collectionIndex||1}`:slot.mod.id,step=Profile?.modUnlockState?.()?.steps?.find(item=>item.id===stepId);info.querySelector('strong').textContent=`[${slot.key}] · ${step?.name||'UNDISCOVERED'} · LOCKED`;info.querySelector('span').textContent=step?.requirement||'This domino will turn over when its Mod is discovered.'}else{info.querySelector('strong').textContent=`[${slot.key}] · EMPTY`;info.querySelector('span').textContent='No Mod is assigned to this domino.'}}
-  function syncAccess(current=state()){const label=`MODS · ${current.count}/${current.total}`;for(const button of doc.querySelectorAll('[data-mod-collection-open]'))button.textContent=label}
-  function open(trigger){returnFocus=trigger||doc.activeElement;render();if(!dialog.open)dialog.showModal();dialog.querySelector('.modCollectionClose').focus()}
+  function syncAccess(current=state()){const label=`MODS · ${current.count}/${current.total}`;for(const button of doc.querySelectorAll('[data-mod-collection-open]'))button.textContent=button.dataset.modCollectionOpen==='selection'?'COLLECTION':label}
+  function selectTab(tab){const marks=tab==='marks';dialog.querySelector('#collectionTabMods').setAttribute('aria-selected',String(!marks));dialog.querySelector('#collectionTabMarks').setAttribute('aria-selected',String(marks));dialog.querySelector('#modsPanel').hidden=marks;const panel=dialog.querySelector('#marksPanel');panel.hidden=!marks;if(marks)root.MonoidMarks?.renderAlbum?.(panel)}
+  dialog.querySelector('#collectionTabMods').addEventListener('click',()=>selectTab('mods'));
+  dialog.querySelector('#collectionTabMarks').addEventListener('click',()=>selectTab('marks'));
+  root.addEventListener('monoid:marks-earned',()=>{if(dialog.open&&!dialog.querySelector('#marksPanel').hidden)root.MonoidMarks?.renderAlbum?.(dialog.querySelector('#marksPanel'))});
+  function open(trigger,tab){returnFocus=trigger||doc.activeElement;render();selectTab(tab==='marks'?'marks':'mods');if(!dialog.open)dialog.showModal();dialog.querySelector('.modCollectionClose').focus()}
   function close(){if(dialog.open)dialog.close()}
   function unlock(id){
     const step=id==='quantum-port'?'quantum-port:1':id,result=Profile?.unlockModStep?.(step);

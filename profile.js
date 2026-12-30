@@ -141,7 +141,7 @@
         completedModes:[],
         unlockedMods:initialUnlockedMods(context),
         modUnlockSchema:2,
-        collection:{numbers:[]},
+        collection:{numbers:[],marks:{}},
         stats:{
           runsStarted:0,
           runsFinished:0,
@@ -169,8 +169,10 @@
         base.modUnlockSchema=2
       }
       base.unlockedMods=[...new Set(base.unlockedMods.filter(id=>MOD_UNLOCK_IDS.includes(id)))];
-      if(!base.collection||typeof base.collection!=='object')base.collection={numbers:[]};
+      if(!base.collection||typeof base.collection!=='object')base.collection={numbers:[],marks:{}};
       if(!Array.isArray(base.collection.numbers))base.collection.numbers=[];
+      if(!base.collection.marks||typeof base.collection.marks!=='object'||Array.isArray(base.collection.marks))base.collection.marks={};
+      for(const id of Object.keys(base.collection.marks)){const mark=base.collection.marks[id];if(!mark||typeof mark!=='object'||typeof mark.at!=='string')delete base.collection.marks[id]}
       if(!base.stats||typeof base.stats!=='object')base.stats={};
       ['runsStarted','runsFinished','endlessRuns','ouroborosRuns'].forEach(function(key){
         if(!Number.isFinite(Number(base.stats[key]))||Number(base.stats[key])<0)base.stats[key]=0;
@@ -181,7 +183,7 @@
 
     function validProfile(value){return value&&typeof value==='object'&&typeof value.profileId==='string'&&value.profileId.length>0}
     function progressLedger(profile){
-      return{profileId:profile.profileId,unlockedModes:[...profile.unlockedModes],completedModes:[...profile.completedModes],unlockedMods:[...profile.unlockedMods],stats:clone(profile.stats)}
+      return{profileId:profile.profileId,unlockedModes:[...profile.unlockedModes],completedModes:[...profile.completedModes],unlockedMods:[...profile.unlockedMods],marks:clone(profile.collection?.marks||{}),stats:clone(profile.stats)}
     }
     function combineProgress(base,record){
       if(!record||record.profileId!==base.profileId)return base;
@@ -190,6 +192,9 @@
         base[field]=[...new Set([...base[field],...prior.filter(id=>allowed.includes(id))])]
       }
       for(const field of ['runsStarted','runsFinished','endlessRuns','ouroborosRuns'])base.stats[field]=Math.max(base.stats[field]||0,Number(record.stats?.[field])||0);
+      // Marks are permanent per profile: union every copy, earliest win stands.
+      const recordMarks=record.marks||record.collection?.marks;
+      if(recordMarks&&typeof recordMarks==='object'){if(!base.collection||typeof base.collection!=='object')base.collection={numbers:[],marks:{}};if(!base.collection.marks||typeof base.collection.marks!=='object')base.collection.marks={};for(const[id,mark]of Object.entries(recordMarks)){if(!mark||typeof mark!=='object'||typeof mark.at!=='string')continue;const existing=base.collection.marks[id];if(!existing||mark.at<existing.at)base.collection.marks[id]={at:mark.at,score:String(mark.score??'')}}}
       return base
     }
     function recoveredProfile(id){
