@@ -52,19 +52,19 @@
   const SCENES={
     'corner':{vb:'10 6 84 58',tiles:[[3,3,32,24,0],[3,4,58,24,0,'CR'],[4,4,64.5,43.5,90]],paths:['M19 24 H64.5 V56'],badges:[[88,20,'×3']]},
     'long-line':{vb:'0 8 156 52',tiles:[[1,2,20,36,0,'',null,'dgGrow'],[2,3,46,36,0],[3,4,72,36,0,'CV'],[4,5,98,36,0],[5,6,124,36,0,'',null,'dgGrow']],paths:['M7 36 H137'],badges:[[72,16,'×2 → ×3','dgCycle']],wide:true},
-'overload':{vb:'30 0 84 76',tiles:[[5,4,52.5,36,0],[4,4,72,36,90,'OV'],[4,2,91.5,36,0],[4,3,72,62,90,'',null,'dgStage2'],[1,4,72,10,90,'',null,'dgStage3']],paths:['M39 36 H105'],badges:[[104,16,'×2','dgBadgeStage1'],[104,16,'×3','dgBadgeStage2'],[104,16,'×4','dgBadgeStage3']]},
-    'knot':{vb:'18 12 108 58',tiles:[[2,3,72,38,90,'KN'],[2,2,52.5,31.5,0],[2,3,33,38,90],[3,3,52.5,44.5,0],[2,2,91.5,31.5,0],[2,3,111,38,90],[3,3,91.5,44.5,0]],paths:['M72 31.5 H33 V44.5 H72','M72 31.5 H111 V44.5 H72'],badges:[[72,66,'×4']]},
+'overload':{vb:'30 -6 84 82',tiles:[[5,4,52.5,36,0],[4,4,72,36,90,'OV'],[4,2,91.5,36,0],[4,3,72,62,90,'',null,'dgStage2'],[1,4,72,10,90,'',null,'dgStage3']],paths:['M39 36 H105'],badges:[[104,16,'×2','dgBadgeStage1'],[104,16,'×3','dgBadgeStage2'],[104,16,'×4','dgBadgeStage3']]},
+    'knot':{vb:'40 0 72 76',tiles:[[4,2,65.5,18,90],[4,5,85,11.5,0],[5,3,91.5,31,90],[2,3,72,37.5,0,'KN'],[2,6,52.5,44,90],[6,1,59,63.5,0],[3,1,78.5,57,90]],badges:[[104,41,'×4']]},
     'bridge':{vb:'6 8 144 52',tiles:[[1,2,26,36,0],[2,3,52,36,0],[3,4,78,36,0,'BR'],[4,5,104,36,0],[5,6,130,36,0]],paths:['M13 36 H143'],badges:[[78,16,'ONLY LINK · ×2']],wide:true},
-    'zero-port':{vb:'6 6 144 62',tiles:[[4,0,26,50,0],[0,3,52,50,0,'ZP'],[0,5,104,22,0,'ZP'],[5,6,130,22,0]],paths:['M13 50 H58','M98 22 H143'],portal:'M58 50 C72 34 84 30 98 22',badges:[[78,62,'TELEPORT']],wide:true},
-    'double-echo':{vb:'6 8 124 52',tiles:[[2,4,26,36,0],[4,4,52,36,90,'DE'],[4,5,78,36,0],[5,6,104,36,0]],paths:['M13 36 H117'],echo:true,badges:[[78,16,'MAIN + ECHO']],wide:true},
-    'long-run':{vb:'0 0 124 76',tiles:[[1,2,20,18,0,'','#d9a441'],[2,3,46,18,0],[3,4,72,18,0,'','#4a7fd4'],[4,5,98,18,0],[5,6,104.5,37.5,90],[6,6,91,57,0],[6,3,65,57,0,'','#8a5fd4'],[3,3,39,57,0],[3,5,19.5,44,90],[5,5,19.5,63,90,'CL']],paths:['M7 18 H104.5 V57 H19.5 V72'],badges:[[46,10,'+1c','dgPay'],[72,10,'+1c','dgPay2'],[65,72,'+1c','dgPay3']],wide:true},
-    'triple-double':{vb:'30 0 84 76',tiles:[[3,3,72,36,90,'TD'],[1,3,72,10,90],[3,2,91.5,36,0],[3,4,72,62,90],[5,3,52.5,36,0]],paths:['M39 36 H72','M72 36 H105','M72 36 V4','M72 36 V68'],badges:[[104,16,'1 → 3']]},
-    'double-double':{vb:'18 8 96 52',tiles:[[2,4,39,36,0],[4,4,65,36,90,'DD'],[4,5,91,36,0]],paths:['M26 36 H104'],echo:true,badges:[[65,16,'TWICE']]},
-    'quantum-port':{vb:'6 2 124 68',tiles:[[4,0,26,36,0],[0,0,52,36,0,'QP'],[0,5,91,18,0],[0,6,91,36,0],[0,3,91,54,0]],paths:['M13 36 H52','M58 36 C70 30 74 22 78 18','M58 36 H78','M58 36 C70 42 74 50 78 54'],badges:[[104,12,'0–5 COPIES']],wide:true},
+    'zero-port':{vb:'6 6 144 62',tiles:[[4,0,26,50,0],[0,3,52,50,0,'ZP'],[0,5,104,24,0,'ZP'],[5,6,130,24,0]],portal:'M58 50 C72 36 84 32 98 24',badges:[[78,62,'TELEPORT']],wide:true},
+    'double-echo':{vb:'0 8 112 52',tiles:[[2,4,32.5,36,0],[4,4,52,36,90,'DE'],[4,5,71.5,36,0],[5,6,97.5,36,0]],badges:[[71.5,16,'MAIN + ECHO']],wide:true},
+    'long-run':{vb:'0 0 116 92',tiles:[[1,2,19,14.5,0,'','#d9a441'],[2,3,45,14.5,0],[3,4,71,14.5,0,'','#4a7fd4'],[4,5,97,14.5,0],[5,6,103.5,34,90],[3,6,97,53.5,0],[5,3,71,53.5,0,'','#8a5fd4'],[2,5,45,53.5,0],[6,2,19,53.5,0,'CL'],[6,1,12.5,73,90]],badges:[[19,6,'+1c','dgPay'],[71,6,'+1c','dgPay2'],[71,68,'+1c','dgPay3']],wide:true},
+    'triple-double':{vb:'30 -6 84 82',tiles:[[3,3,72,36,90,'TD'],[1,3,72,10,90],[3,2,91.5,36,0],[3,4,72,62,90],[5,3,52.5,36,0]],paths:['M39 36 H72','M72 36 H105','M72 36 V4','M72 36 V68'],badges:[[104,16,'1 → 3']]},
+    'double-double':{vb:'12 8 96 52',tiles:[[2,4,45.5,36,0],[4,4,65,36,90,'DD'],[4,5,84.5,36,0]],badges:[[65,16,'TWICE']]},
+    'quantum-port':{vb:'6 0 104 72',tiles:[[4,0,26,36,0],[0,0,52,36,0,'QP'],[5,0,58.5,16.5,90],[0,3,78,36,0],[0,6,58.5,55.5,90]],badges:[[84,14,'0–5 COPIES']],wide:true},
     'parity-exchange':{vb:'18 8 96 52',tiles:[[2,3,39,36,0],[3,4,65,36,0,'PX'],[4,5,91,36,0]],paths:['M26 36 H104'],badges:[[65,16,'ODD + · EVEN ×']]},
     'recall':{vb:'18 8 96 58',tiles:[[2,3,39,30,0],[3,4,65,30,0,'RC'],[4,5,91,30,0]],paths:['M26 30 H104'],badges:[[65,58,'→ HAND · +1 MOVE']]},
-    'pivot':{vb:'24 8 84 58',tiles:[[2,2,39,36,90],[2,3,65,36,0,'PV']],paths:['M39 23 V36 H78'],badges:[[88,58,'90° / 180°']]},
-    'hinge':{vb:'18 8 96 58',tiles:[[2,3,39,36,0],[3,4,65,36,0,'HG'],[4,4,91,36,0]],paths:['M26 36 H104'],badges:[[65,58,'SWINGS · STAYS']]},
+    'pivot':{vb:'24 8 72 58',tiles:[[2,2,39,36,90],[2,3,58.5,36,0,'PV']],badges:[[78,58,'90° / 180°']]},
+    'hinge':{vb:'8 -6 84 78',tiles:[[3,4,40,51.5,0],[4,4,46.5,32,90]],swing:{pivot:[46.5,32],from:[2,4,27,25.5,0,'HG'],to:[4,2,66,38.5,0,'HG']},badges:[[50,69,'SWINGS · STAYS']]},
     'broker':{vb:'18 8 84 58',tiles:[[2,3,39,36,0,'BK'],[3,4,78,36,0,'',null,'dgGhost']],paths:['M26 36 H52'],badges:[[78,58,'SKIP → −2c']]},
     'bank':{vb:'18 8 96 52',tiles:[[2,3,39,36,0],[3,4,65,36,0,'BA'],[4,5,91,36,0]],paths:['M26 36 H104'],badges:[[65,16,'10c ×2 · 20c ×3']]},
     'foundation':{vb:'18 8 96 52',tiles:[[2,3,39,36,0],[3,4,65,36,0,'FN'],[4,5,91,36,0]],paths:['M26 36 H104'],badges:[[65,16,'+1c → +2c → +3c']]},
@@ -77,9 +77,17 @@
     if(!scene)return '<div class="modDiagram modDiagramLine'+(compact?' compact':'')+'" role="img" aria-label="'+escapeHtml(g.market)+'"><b>'+escapeHtml(g.code)+'</b></div>';
     const vb=scene.vb||'0 0 144 76';
     const portal=scene.portal?'<path class="dgPortal" d="'+scene.portal+'"/>':'';
+    let swing='';
+    if(scene.swing){
+      const[pvx,pvy]=scene.swing.pivot,from=scene.swing.from,to=scene.swing.to;
+      const r=Math.hypot(from[2]-pvx,from[3]-pvy).toFixed(1);
+      swing='<path class="dgHingeArc" d="M'+from[2]+' '+from[3]+' A'+r+' '+r+' 0 0 1 '+to[2]+' '+to[3]+'"/>'
+        +'<g class="dgHingeGhost" transform="translate('+to[2]+' '+to[3]+')"><rect x="-13" y="-6.5" width="26" height="13" rx="2"/><line class="dgSplit" x1="0" y1="-6.5" x2="0" y2="6.5"/></g>'
+        +'<g class="dgHingeSwing">'+sceneTile(from,scene.tiles.length)+'</g>';
+    }
     return '<div class="modDiagram modDiagramScene'+(compact?' compact':'')+'" data-diagram="'+escapeHtml(id)+'" role="img" aria-label="'+escapeHtml(g.market)+'">'
       +'<svg viewBox="'+vb+'" preserveAspectRatio="xMidYMid meet" aria-hidden="true">'
-      +portal+scene.tiles.map(sceneTile).join('')
+      +portal+scene.tiles.map(sceneTile).join('')+swing
       +(scene.badges||[]).map(([x,y,t,c])=>badge(x,y,t,c)).join('')
       +'</svg></div>';
   }
@@ -111,5 +119,5 @@
     if(id==='long-run')return result('machine','MACHINE MOD','Activates on a route of 10+ unique tiles.');
     return result('ready','INSTALLED','');
   }
-  return Object.freeze({get,all:()=>Object.keys(G).map(get),diagramHtml,demoHtml,status});
+  return Object.freeze({get,all:()=>Object.keys(G).map(get),diagramHtml,demoHtml,status,diagramScenes:Object.freeze(SCENES)});
 });

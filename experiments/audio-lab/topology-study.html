@@ -12,12 +12,12 @@
 <h1>MONOID / TOPOLOGY STUDY</h1>
 <p>Compare three <strong>synthetic physical-connection graphs</strong> using identical printed tile values and persistent IDs. These are listening studies, not game-legal placement fixtures. No gameplay, score or routes are changed.</p>
 <section><h2>1 / Machine</h2><div class="controls" id="machines"></div><output id="features" aria-live="polite"></output></section>
-<section><h2>2 / Optional WORLD bed</h2><p>Choose a local Space Drift stem (e.g. <code>D - Pads.wav</code>). Audio stays on your device and is not uploaded. The generative notes work without it. Original licensed WAVs are not part of this repo.</p><label>Local audio file <input id="world-file" type="file" accept="audio/*,.wav"></label><audio id="world" loop controls preload="none"></audio>
+<section><h2>2 / Optional WORLD bed</h2><p>Choose a local private stem (e.g. <code>D - Pads.wav</code>). Audio stays on your device and is not uploaded. The generative notes work without it. Original licensed WAVs are not part of this repo.</p><label>Local audio file <input id="world-file" type="file" accept="audio/*,.wav"></label><audio id="world" loop controls preload="none"></audio>
 <label for="world-level">WORLD / Background <output id="world-percent" for="world-level">125%</output></label>
 <input id="world-level" type="range" min="0" max="2" step=".05" value="1.25" aria-label="WORLD background volume">
 <p><small>100% is the recording's normal level. Boost up to 200% for quiet stems; loud mixes receive gentle peak control.</small></p></section>
 <section><h2>3 / Generative MACHINE</h2>
-<p>80 BPM · eight-beat loop. The authored serial motif is transformed by physical topology, with chromatic notes constrained by a provisional spectral map of Space Drift. No game rules change.</p>
+<p>80 BPM · eight-beat loop. The authored serial motif is transformed by physical topology, with chromatic notes constrained by a provisional spectral map of the private stems. No game rules change.</p>
 <label>Musical profile <select id="music-profile"><option value="calm">Calm — sparse and spacious</option><option value="motion" selected>Motion — flowing rhythm</option><option value="complex">Complex — overlapping voices</option></select></label>
 <output id="harmonic-status" aria-live="polite">Harmonic map: C / G · open (00:00–00:12)</output>
 <label>Instrument <select id="timbre"><option value="vibes" selected>Soft Vibes — CC0 acoustic sample</option><option value="air">Air — soft synthetic</option><option value="sine">Pure sine — comparison</option></select></label>
@@ -34,7 +34,7 @@
 import {interpretTopology} from './topology-composition.js';
 import {TOPOLOGY_STUDIES} from './topology-fixtures.js';
 import {createTopologyTimbre} from './topology-timbre.js';
-import {harmonyAt,SPACE_DRIFT_LENGTH} from './space-drift-harmony.js';
+import {harmonyAt,STEM_LOOP_LENGTH} from './stem-harmony.js';
 import {composeSerialMachine} from './serial-composition.js';
 import {createWorldMix} from './world-mix.js';
 const $=id=>document.getElementById(id);
@@ -71,7 +71,7 @@ function render(){const fixture=TOPOLOGY_STUDIES[selected],score=interpretTopolo
  $('voices').replaceChildren();score.voices.forEach(v=>{const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=true;c.value=v.id;l.append(c,document.createTextNode(' '+v.label));$('voices').append(l)});
 }
 function schedule(instrument,topology,at,index){
- const localTime=(objectUrl&&!localAudio.paused?localAudio.currentTime:index*topology.beatsPerLoop*60/80)%SPACE_DRIFT_LENGTH;
+ const localTime=(objectUrl&&!localAudio.paused?localAudio.currentTime:index*topology.beatsPerLoop*60/80)%STEM_LOOP_LENGTH;
  const harmonic=harmonyAt(localTime), arrangement=composeSerialMachine(topology,harmonic,$('music-profile').value);
  const enabled=new Set([...$('voices').querySelectorAll('input:checked')].map(c=>c.value));
  const notes=arrangement.events.filter(e=>enabled.has(e.voice));
@@ -85,7 +85,7 @@ function schedule(instrument,topology,at,index){
   pan:note.pan,preset:$('timbre').value
  });
  const start=Math.floor(harmonic.startSeconds/60)+':'+String(harmonic.startSeconds%60).padStart(2,'0');
- $('harmonic-status').textContent='Space Drift · '+harmonic.label+' · starting '+start+' · provisional spectral map';
+ $('harmonic-status').textContent='Private stems · '+harmonic.label+' · starting '+start+' · provisional spectral map';
  $('status').textContent=topology.voices.length+' available voices · '+arrangement.voices.length+' in '+arrangement.profile+' · '+notes.length+' notes per phrase';
 }
 $('world-file').onchange=()=>{if(objectUrl)URL.revokeObjectURL(objectUrl);const file=$('world-file').files?.[0];objectUrl=file?URL.createObjectURL(file):null;localAudio.removeAttribute('src');if(objectUrl)localAudio.src=objectUrl;worldMix.setLevel(Number($('world-level').value));localAudio.load()};

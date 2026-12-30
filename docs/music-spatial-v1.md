@@ -2,7 +2,7 @@
 
 ## Scope
 
-This feature adds **topology-aware stereo placement** to the existing Space Drift playback. No scoring, placement, routing, board growth, Market, save, RNG or UI gameplay rules were changed. It works with the old v1 private pack, the five-tempo v2 private pack, and local WAV stems.
+This feature adds **topology-aware stereo placement** to the existing private-stem playback. No scoring, placement, routing, board growth, Market, save, RNG or UI gameplay rules were changed. It works with the old v1 private pack, the five-tempo v2 private pack, and local WAV stems.
 
 The six music stems remain phase-locked on the same transport:
 

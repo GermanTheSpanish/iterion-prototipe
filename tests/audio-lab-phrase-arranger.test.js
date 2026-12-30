@@ -11,7 +11,7 @@ const path=require('node:path');
  const tempo=estimateTempo(energies,.02,{minBpm:110,maxBpm:130});
  assert(Math.abs(tempo.bpm-120)<=1,JSON.stringify(tempo));
  assert(tempo.confidence>.5);
- // Original Space Drift F Drum has a distinctive repeated 24-second/8-bar cycle.
+ // Original F Drum has a distinctive repeated 24-second/8-bar cycle.
  // Beat-only onset correlation can prefer wrong double/contrasting subdivisions.
  const originalInspired=Float32Array.from({length:2400},(_,i)=>{
    const phase=i%1200;

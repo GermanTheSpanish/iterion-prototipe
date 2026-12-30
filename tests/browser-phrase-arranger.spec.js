@@ -20,7 +20,7 @@ test('Phrase Arranger loads private original WAV stems, auditions, exports and n
  await expect(page.getByText('MONOID / PHRASE ARRANGER')).toBeVisible();
  const buffer=wav();
  await page.locator('#files').setInputFiles('ABCDEF'.split('').map(id=>({
-  name:'Space Drift '+id+(id==='F'?' Drum':' stem')+'.wav',buffer,mimeType:'audio/wav'
+  name:'Stem '+id+(id==='F'?' Drum':' stem')+'.wav',buffer,mimeType:'audio/wav'
  })));
  await expect(page.locator('#phrase-status')).toContainText('Phrase catalogue');
  await expect(page.locator('#catalogue tr')).toHaveCount(1);

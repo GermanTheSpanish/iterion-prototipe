@@ -8,7 +8,7 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function secondsPerBar(bpm){assert(Number.isFinite(bpm)&&bpm>=50&&bpm<=200,'BPM out of range (50–200)');return 240/bpm}
 // Estimate BPM from recurring drum energy on several musical scales.
 // Very syncopated drums can produce misleading one-beat onset autocorrelation
-// (Space Drift's original F Drum was misread as ~115 BPM). Bar, 4-bar and
+// (the original F Drum was misread as ~115 BPM). Bar, 4-bar and
 // 8-bar recurrence provide a much stronger estimate for this particular track.
 // Time signature and first downbeat still require editorial listening review.
 export function estimateTempo(energies,hopSeconds,{minBpm=65,maxBpm=155}={}){

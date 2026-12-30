@@ -35,8 +35,17 @@ def duration(file):
     return float(subprocess.check_output(cmd, text=True).strip())
 
 def source_for(folder, stem):
-    preferred = folder / f'SpaceDrift_{stem}.wav'
-    matches = [preferred] if preferred.exists() else sorted(folder.glob(f'Space Drift - {stem} - *.wav'))
+    # Generic Stem_<id>.wav / Stem - <id> - *.wav names; legacy private
+    # filenames still accepted so existing local stems keep working.
+    preferred = folder / f'Stem_{stem}.wav'
+    legacy = folder / f'SpaceDrift_{stem}.wav'
+    if preferred.exists():
+        matches = [preferred]
+    elif legacy.exists():
+        matches = [legacy]
+    else:
+        matches = sorted(folder.glob(f'Stem - {stem} - *.wav')) or sorted(
+            folder.glob(f'Space Drift - {stem} - *.wav'))
     if len(matches) != 1:
         raise ValueError('Exactly one original WAV for stem ' + stem + ' required')
     return matches[0]
@@ -96,7 +105,7 @@ def build(folder, output, bitrate='80k', workers=6):
                 print('  '+stem+' complete', flush=True)
             variants[str(bpm)] = variant
         manifest = {
-            'schema': SCHEMA, 'name': 'Space Drift - Private Tempo',
+            'schema': SCHEMA, 'name': 'Private Stems - Tempo',
             'codec': 'aac-lc', 'private': True, 'sampleRateHz': RATE,
             'channels': 2, 'sourceBpm': 80, 'barsPerSegment': 4,
             'segmentCount': COUNT, 'variants': variants}

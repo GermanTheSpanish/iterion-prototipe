@@ -8,7 +8,7 @@ const lines = fs.readFileSync(path.join(root, '.gitignore'), 'utf8')
   .split(/\r?\n/)
   .map(line => line.trim());
 
-for (const pattern of ['*.monoidpack', 'SpaceDrift_*.m4a', 'PrivateStems/']) {
+for (const pattern of ['*.monoidpack', 'SpaceDrift_*.m4a', 'Stem_*.m4a', 'PrivateStems/']) {
   assert.ok(lines.includes(pattern), `.gitignore must contain ${pattern} as its own line`);
 }
 assert.ok(
@@ -17,7 +17,7 @@ assert.ok(
 );
 
 // Verify the patterns actually match, not just that the text is present.
-for (const candidate of ['SpaceDrift_test.m4a', 'test.monoidpack', 'PrivateStems/test.wav']) {
+for (const candidate of ['SpaceDrift_test.m4a', 'Stem_test.m4a', 'test.monoidpack', 'PrivateStems/test.wav']) {
   execFileSync('git', ['check-ignore', '-q', '--no-index', candidate], { cwd: root });
 }
 

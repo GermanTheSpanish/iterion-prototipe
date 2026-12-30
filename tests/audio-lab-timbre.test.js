@@ -15,7 +15,7 @@ const base=path.join(__dirname,'../experiments/audio-lab');
  assert.match(page,/\.16\+\.84\*Math\.min\(1,elapsed\/48\)/);
  assert.match(page,/instrument\.load\(\{file:sampleFile\}\)/);
  assert.match(page,/instrument\.midi\(note\.midi/);
- assert.match(page,/Space Drift/);
+ assert.match(page,/private stem/i);
  assert.match(page,/SIGNAL TREE/);
  const original=fs.readFileSync(path.join(base,'instrument.js'),'utf8');
  assert.match(original,/export function createInstrument/);
