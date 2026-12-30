@@ -4,8 +4,9 @@ test('Game Selection opens one-screen 28-domino archive with 23 terminal/Mod slo
   await page.addInitScript(()=>localStorage.setItem('monoid.profileContext.v1','dev'));
   await page.setViewportSize({width:375,height:667});
   await page.goto('http://127.0.0.1:4173/');await page.locator('#titleCard').click();
-  const access=page.locator('#modCollectionSelectionButton');await expect(access).toBeVisible();await expect(access).toHaveText('MODS · 23/23');
+  const access=page.locator('#modCollectionSelectionButton');await expect(access).toBeVisible();await expect(access).toHaveText('COLLECTION');
   await access.click();const dialog=page.locator('#modCollectionDialog');await expect(dialog).toBeVisible();
+  await expect(dialog.locator('#collectionTabMods')).toHaveAttribute('aria-selected','true');
   await expect(dialog.locator('.modCollectionCell')).toHaveCount(28);await expect(dialog.locator('.modCollectionCell.isUnlocked')).toHaveCount(23);await expect(dialog.locator('.modCollectionCell.isEmpty')).toHaveCount(5);await expect(dialog.locator('.modCollectionCell.isLocked')).toHaveCount(0);
   await expect(dialog.locator('[data-domino="0|0"]')).toHaveAttribute('data-mod-id','zero-port');await expect(dialog.locator('[data-domino="0|2"] .collectionModCode')).toHaveText('FD');await expect(dialog.locator('[data-domino="0|3"] .collectionModCode')).toHaveText('PR');
   await expect(dialog.locator('[data-domino="0|4"] .collectionModCode')).toHaveText('BR');await expect(dialog.locator('[data-domino="0|5"] .collectionModCode')).toHaveText('PV');await expect(dialog.locator('[data-domino="1|4"] .collectionModCode')).toHaveText('BO');
