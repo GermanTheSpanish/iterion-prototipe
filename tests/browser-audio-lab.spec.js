@@ -384,7 +384,7 @@ test('Audio Lab return resumes the same run',async({page})=>{
  await page.goto('http://127.0.0.1:4173/');
  const original=await page.evaluate(()=>window.__monoidGame.state().runId);
  await page.locator('#menuButton').click();
- await page.locator('#menuGroupSystem').click();
+ await page.locator('#devMenuButton').click();
  await page.locator('#musicAudioLab').click();
  await expect(page).toHaveURL(/experiments\/audio-lab/);
  await page.locator('#presetWave').selectOption('bell');
@@ -415,7 +415,7 @@ test('Audio Lab round trip and corrupt local save recover the same run and perma
  })).toBeGreaterThan(0);
 
  await page.locator('#menuButton').click();
- await page.locator('#menuGroupSystem').click();
+ await page.locator('#devMenuButton').click();
  await page.locator('#musicAudioLab').click();
  await expect(page).toHaveURL(/experiments\/audio-lab\//);
  await page.locator('#presetWave').selectOption('bell');

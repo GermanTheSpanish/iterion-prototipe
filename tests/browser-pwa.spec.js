@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const BUILD='20261225.17',NEXT_BUILD='20261225.18';
+const BUILD='20261225.18',NEXT_BUILD='20261225.19';
 
 async function openTutorialHub(page){const persistent=page.locator('#tutorialHubButton');if(await persistent.isVisible())await persistent.click();else await page.locator('#learnMonoid').click();await expect(page.locator('#tutorialHub')).toBeVisible()}
 async function startTutorialFromHub(page,kind){await openTutorialHub(page);await page.locator(`#tutorialHub [data-tutorial="${kind}"]`).click()}
@@ -65,7 +65,7 @@ test('board-led mobile layout uses MONOID as menu and gives the board the full g
   const wordmark=await page.locator('.wordmark').boundingBox();expect(Math.abs(wordmark.x+wordmark.width/2-195)).toBeLessThan(2);
   const board=await page.locator('#board').boundingBox();expect(board.width).toBeGreaterThan(340);
   const hand=await page.locator('#hand').boundingBox(),handDomino=await page.locator('#hand .domino').first().boundingBox();expect(hand.y).toBeGreaterThanOrEqual(board.y+board.height);expect(handDomino.height/handDomino.width).toBeCloseTo(2,1);expect(await page.locator('#hand').evaluate(el=>getComputedStyle(el).flexDirection)).toBe('row');
-  await menu.click();await expect(page.locator('#menuHelpButton')).toHaveText('Rulebook');await expect(page.locator('#menuHelpButton')).toBeVisible();await page.locator('#closeMenu').click();
+  await menu.click();await expect(page.locator('#menuHelpButton')).toContainText('RULEBOOK');await expect(page.locator('#menuHelpButton')).toBeVisible();await page.locator('#closeMenu').click();
   expect(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight&&document.documentElement.scrollWidth<=innerWidth)).toBe(true)
 });
 
@@ -77,7 +77,7 @@ test('tutorial starts directly with the first tile and a Leave action',async({pa
 test('manual update check confirms the current build',async({page})=>{
   await page.addInitScript(()=>localStorage.setItem('monoid.firstRunBriefing.v1','seen'));
   await page.setViewportSize({width:390,height:844});await page.goto('http://127.0.0.1:4173/');await page.locator('#titleCard').click();await page.locator('#startRun').click();await page.locator('#menuButton').click();
-  await page.locator('#menuGroupSystem').click();await expect(page.locator('#checkForUpdates')).toBeVisible();await page.locator('#checkForUpdates').click();
+  await page.locator('#devMenuButton').click();await expect(page.locator('#checkForUpdates')).toBeVisible();await page.locator('#checkForUpdates').click();
   await expect(page.locator('#checkForUpdates')).toContainText(`UP TO DATE · ${BUILD}`)
 });
 
@@ -94,7 +94,7 @@ test('silent update detection offers reload and preserves the active run before 
   await page.setViewportSize({width:390,height:844});await page.goto('http://127.0.0.1:4173/');await page.locator('#titleCard').click();await page.locator('#startRun').click();
   await expect.poll(()=>page.evaluate(()=>window.__monoidUpdate?.updateAvailable),{timeout:5000}).toBe(true);
   const before=await page.evaluate(()=>localStorage.getItem('iterion.activeRun.v1'));expect(before).toBeTruthy();
-  await page.locator('#menuButton').click();await page.locator('#menuGroupSystem').click();await expect(page.locator('#checkForUpdates')).toContainText('UPDATE AVAILABLE');await expect(page.locator('#applyMonoidUpdate')).toBeVisible();
+  await page.locator('#menuButton').click();await page.locator('#devMenuButton').click();await expect(page.locator('#checkForUpdates')).toContainText('UPDATE AVAILABLE');await expect(page.locator('#applyMonoidUpdate')).toBeVisible();
   await page.locator('#applyMonoidUpdate').click();await page.waitForURL(new RegExp(`_monoidUpdate=${NEXT_BUILD.replaceAll('.','\\.')}`),{timeout:10000});
   expect(await page.evaluate(()=>localStorage.getItem('iterion.activeRun.v1'))).toBe(before)
 });

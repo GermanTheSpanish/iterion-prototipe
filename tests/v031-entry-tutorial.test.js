@@ -16,7 +16,7 @@ assert.match(html,/id="continueRun"/);
 assert.match(html,/id="replayTutorial"/);
 assert.match(html,/id="systemsTutorial"/);
 assert.match(html,/class="selectionDouble"/);
-assert.match(html,/id="bootSelector"/);assert.match(html,/data-boot-context="fresh"/);
+assert.doesNotMatch(html,/id="bootSelector"/);assert.match(html,/id="titleCard"/);
 assert.match(ui,/function enterFromTitle\(\)/,'entry activation must route through the profile-aware splash action');
 assert.match(ui,/PROFILE\?\.currentContext\?\.\(\)==='fresh'[\s\S]*startNormal\(false\)/,'Fresh profile must start a real Classic run instead of the tutorial sandbox');
 assert.match(fs.readFileSync(path.join(__dirname,'..','ui-theme.css'),'utf8'),/\.entryScreen\[hidden\],\.firstRunChoice\[hidden\],\.gameSelection>\[hidden\]\{display:none!important\}/,'grid entry screens must honor hidden');

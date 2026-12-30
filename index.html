@@ -46,43 +46,19 @@ body{position:fixed;inset:0;background:var(--monoid-system-bg,var(--bg))}
 <style>
 /* Critical screen boundaries also work while the presentation stylesheet loads. */
 .app[hidden],.entryFlow[hidden],.entryScreen[hidden]{display:none!important}
-.entryFlow{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#0b0b0a;overflow:hidden}html.bootSurface,body.bootSurface{background:#0b0b0a!important}
+.entryFlow{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#f7f7f4;overflow:hidden}
 .entryFlow:has(.titleCard:not([hidden])),.entryFlow:has(.gameSelection:not([hidden])){padding:0;background:#f7f7f4}
-.bootSelector{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:calc(34px + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom));background:#0b0b0a;color:#f1f1e9;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-.bootTerminal{width:min(100%,430px)}
-.bootKicker,.bootPrompt{margin:0;color:#a7a79f;font-size:12px;line-height:1.5;letter-spacing:.05em}
-.bootSelector h1{margin:18px 0 20px;font:700 18px/1.2 inherit;letter-spacing:.08em}
-.bootChoices{display:grid;gap:4px}
-.bootChoice{appearance:none;display:grid;grid-template-columns:18px 1fr;grid-template-rows:auto auto;width:100%;min-height:58px;padding:9px 8px;border:0;background:transparent;color:inherit;text-align:left;font:inherit}
-.bootChoice::before{content:">";grid-row:1/3;opacity:.18;font-weight:800}
-.bootChoice:hover::before,.bootChoice:focus-visible::before{opacity:1}
-.bootChoice strong{font-size:15px;line-height:1.25;letter-spacing:.04em}
-.bootChoice small{margin-top:2px;color:#8d8d86;font-size:10px;line-height:1.3;letter-spacing:.05em}
-.bootCursor{display:inline-block;width:8px;height:13px;margin-left:5px;vertical-align:-2px;background:#f1f1e9;animation:bootBlink 1s steps(1,end) infinite}
-@keyframes bootBlink{50%{opacity:0}}
 .titleCard{display:grid;place-items:center;place-content:center;width:100%;height:100%;min-height:0;text-align:center;cursor:pointer;touch-action:manipulation}
 .titleCard h1{margin:0;color:#151515;font-size:clamp(38px,14vw,68px);font-weight:650;letter-spacing:.24em;text-indent:.24em}
 </style>
-<link rel="stylesheet" href="ui-theme.css?v=20261225.17">
-<link rel="stylesheet" href="ui-gameplay-v2.css?v=20261225.17">
-<link rel="stylesheet" href="ouroboros-ux.css?v=20261225.17">
+<link rel="stylesheet" href="ui-theme.css?v=20261225.18">
+<link rel="stylesheet" href="ui-gameplay-v2.css?v=20261225.18">
+<link rel="stylesheet" href="ouroboros-ux.css?v=20261225.18">
 </head>
 <body>
 <div id="systemChromeTint" aria-hidden="true"></div>
 <div id="entryFlow" class="entryFlow" aria-live="polite">
-  <section id="bootSelector" class="entryScreen bootSelector" aria-labelledby="bootTitle">
-    <div class="bootTerminal">
-      <p class="bootKicker">MONOID // BOOT</p>
-      <h1 id="bootTitle">SELECT PROFILE<span class="bootCursor" aria-hidden="true"></span></h1>
-      <div class="bootChoices" role="group" aria-label="Profile context">
-        <button class="bootChoice" type="button" data-boot-context="dev"><strong>DEV MODE</strong><small>ALL UNLOCKED</small></button>
-        <button class="bootChoice" type="button" data-boot-context="player"><strong>PLAYER</strong><small>CURRENT SAVE</small></button>
-        <button class="bootChoice" type="button" data-boot-context="fresh"><strong>NEW PLAYER</strong><small>START OR CONTINUE · SAVED LOCALLY</small></button>
-      </div>
-      <p class="bootPrompt">SELECT PROFILE_</p>
-    </div>
-  </section>
-  <section id="titleCard" class="entryScreen titleCard" role="button" tabindex="0" aria-label="Enter MONOID" hidden><h1>MONOID</h1></section>
+  <section id="titleCard" class="entryScreen titleCard" role="button" tabindex="0" aria-label="Enter MONOID"><h1>MONOID</h1></section>
   <section id="gameSelection" class="entryScreen gameSelection" hidden aria-labelledby="selectionTitle"><p class="entryKicker">GAME SELECTION</p><h1 id="selectionTitle">MONOID</h1><button id="modeClassic" class="modeCard"><span class="selectionDouble" aria-hidden="true"><i></i><i></i></span><strong>CLASSIC</strong><small>The original machine</small></button><div id="firstRunChoice" class="firstRunChoice"><button id="learnMonoid" class="entryPrimary">LEARN BASICS · 2 MIN</button></div><button id="startRun" class="entrySecondary">SKIP · START RUN</button><button id="continueRun" class="entryPrimary" hidden>CONTINUE RUN</button><button id="replayTutorial" class="entrySecondary">BASICS TUTORIAL</button><button id="systemsTutorial" class="entrySecondary">SYSTEMS TUTORIAL · 3 MIN</button><button id="modifiersTutorial" class="entrySecondary">MODIFIERS TUTORIAL · 2 MIN</button></section>
 </div>
 <div class="app" hidden inert aria-hidden="true">
@@ -108,11 +84,33 @@ body{position:fixed;inset:0;background:var(--monoid-system-bg,var(--bg))}
   <section id="tutorialPanel" class="tutorialPanel" hidden><span id="tutorialStep"></span><strong id="tutorialInstruction"></strong><button id="leaveTutorial">Leave tutorial</button></section>
   <div id="runlog" class="runlog"></div>
 </div>
-<dialog id="gameMenu" class="gameMenu" aria-labelledby="menuTitle"><div class="menuHead"><h2 id="menuTitle">Run menu</h2><button id="closeMenu" class="iconButton" aria-label="Close game menu">×</button></div><div class="menuStats"><span class="menuFunds" aria-label="Funds"><strong id="coins"><span class="currencyAmount"><span class="currencyValue">0</span><i class="currencyMark" aria-hidden="true"></i></span></strong></span></div><button id="helpButton" class="menuAction" aria-label="Open Rulebook">Rulebook</button><fieldset id="routePreviewSetting" class="routePreviewSetting"><legend>Route preview</legend><div class="routePreviewChoices" role="group" aria-label="Route preview assistance"><button type="button" data-route-preview="full" aria-pressed="false">Full</button><button type="button" data-route-preview="preview" aria-pressed="false">Preview</button><button type="button" data-route-preview="off" aria-pressed="false">Off</button></div><small id="routePreviewHelp">Automatic · Full for Classic Rounds 1–3, then Preview.</small></fieldset><fieldset id="cascadePlaybackSetting" class="routePreviewSetting"><legend>Cascade playback</legend><div class="routePreviewChoices" role="group" aria-label="Cascade playback mode"><button type="button" data-cascade-playback="full" aria-pressed="true">Full</button><button type="button" data-cascade-playback="fast" aria-pressed="false">Fast forward</button></div><small id="cascadePlaybackHelp">Every activation and the full score recap. Tap to skip whenever needed.</small></fieldset><fieldset id="starAssistSetting" class="routePreviewSetting"><legend>Line markers</legend><div class="routePreviewChoices" role="group" aria-label="Coloured line marker visual assistance"><button type="button" data-star-assist="off" aria-pressed="true">Off</button><button type="button" data-star-assist="on" aria-pressed="false">On</button></div><small id="starAssistHelp">The coloured line splitting a tile already shows its level. Turn this on to also draw a marker on those tiles.</small></fieldset><button id="gameSelectionButton" class="menuAction">End Run</button><button id="viewrun" class="menuAction">Run data</button><button id="copyrun" class="menuAction">Copy run data</button><button id="reset" class="menuAction">New run</button><p>Hold a domino to inspect it.</p></dialog>
+<dialog id="gameMenu" class="gameMenu pauseMenu" aria-labelledby="menuTitle">
+  <div class="pauseHead"><h2 id="menuTitle">MONOID</h2><p>PAUSED</p></div>
+  <div class="pauseRunCard"><div><span id="menuModeLabel">CLASSIC</span><strong id="menuRoundLabel">ROUND 1/15</strong></div><div class="pauseBest"><span>BEST</span><strong id="menuBestLabel">0</strong></div></div>
+  <button id="closeMenu" class="pauseResume" aria-label="Resume game">RESUME</button>
+  <div class="pauseSettings">
+    <fieldset id="routePreviewSetting" class="routePreviewSetting"><legend>Route preview</legend><div class="routePreviewChoices" role="group" aria-label="Route preview assistance"><button type="button" data-route-preview="full" aria-pressed="false">FULL</button><button type="button" data-route-preview="preview" aria-pressed="false">PREVIEW</button><button type="button" data-route-preview="off" aria-pressed="false">OFF</button></div><small id="routePreviewHelp" hidden>Automatic · Full for Classic Rounds 1–3, then Preview.</small></fieldset>
+    <fieldset id="cascadePlaybackSetting" class="routePreviewSetting"><legend>Cascade</legend><div class="routePreviewChoices cascadeChoices" role="group" aria-label="Cascade playback mode"><button type="button" data-cascade-playback="full" aria-pressed="true">FULL</button><button type="button" data-cascade-playback="fast" aria-pressed="false">FAST</button></div><small id="cascadePlaybackHelp" hidden>Every activation and the full score recap. Tap to skip whenever needed.</small></fieldset>
+    <div class="pauseSound"><div class="pauseSoundHead"><label for="menuSoundVolume">Sound</label><output id="menuSoundValue" for="menuSoundVolume">55%</output></div><input type="range" id="menuSoundVolume" min="0" max="100" step="5" value="55" aria-label="Sound volume"><div class="pauseSoundScale"><span>OFF</span><span>MAX</span></div></div>
+  </div>
+  <button id="menuHelpButton" class="pauseRulebook" aria-label="Open Rulebook"><span>RULEBOOK</span><span aria-hidden="true">›</span></button>
+  <div class="pauseDanger"><p>DANGER ZONE</p><div><button id="gameSelectionButton" class="pauseDangerButton">END RUN</button><button id="reset" class="pauseDangerButton">NEW RUN</button></div></div>
+  <button id="devMenuButton" class="pauseDev" aria-haspopup="dialog"><strong>DEV</strong><span>Audio Lab · QA runs · Stems</span><span aria-hidden="true">›</span></button>
+  <p class="menuBuildStamp" id="menuBuildStamp"></p>
+  <div hidden><span class="menuStats"><strong id="coins"><span class="currencyAmount"><span class="currencyValue">0</span><i class="currencyMark" aria-hidden="true"></i></span></strong></span><button id="helpButton" class="menuAction" aria-label="Open Rulebook">Rulebook</button></div>
+</dialog>
+<dialog id="devMenu" class="gameMenu devMenu" aria-labelledby="devMenuTitle">
+  <div class="menuHead"><h2 id="devMenuTitle">DEV</h2><button id="closeDevMenu" class="iconButton" aria-label="Close DEV menu">×</button></div>
+  <div id="devMenuBody">
+    <fieldset id="starAssistSetting" class="routePreviewSetting"><legend>Line markers</legend><div class="routePreviewChoices" role="group" aria-label="Coloured line marker visual assistance"><button type="button" data-star-assist="off" aria-pressed="true">Off</button><button type="button" data-star-assist="on" aria-pressed="false">On</button></div><small id="starAssistHelp">The coloured line splitting a tile already shows its level. Turn this on to also draw a marker on those tiles.</small></fieldset>
+    <button id="viewrun" class="menuAction">Run data</button>
+    <button id="copyrun" class="menuAction">Share debug .txt</button>
+  </div>
+</dialog>
 <dialog id="cascadeFastForwardOffer" class="gameMenu cascadeFastForwardOffer" aria-labelledby="cascadeOfferTitle"><h2 id="cascadeOfferTitle">LONG CASCADE</h2><p>The signal is taking longer to play. Enable Fast Forward for this run?</p><p>Full playback and the detailed score recap stay available in the MONOID menu.</p><div class="cascadeOfferActions"><button type="button" id="cascadeOfferKeep" class="menuAction">KEEP FULL</button><button type="button" id="cascadeOfferEnable" class="menuAction">FAST FORWARD</button></div></dialog>
 <div id="overlay" class="overlay"><div class="modal"><h2 id="overlayTitle"></h2><div id="overlayBody"></div><div class="modalActions"><button id="overlayPrimary" class="primary"></button><button id="overlaySecondary" class="secondary"></button><button id="overlayTertiary" class="secondary"></button></div></div></div>
 <div id="toast" class="toast"></div>
-<script src="score.js?v=20261225.17"></script><script src="engine.js?v=20261225.17"></script><script src="data.js?v=20261225.17"></script><script src="mods.js?v=20261225.17"></script><script src="circuits.js?v=entry-0311"></script><script src="mod-guidance.js?v=20261225.17"></script><script src="game.js?v=20261225.17"></script><script src="help.js?v=20261225.17"></script><script src="profile.js?v=20261225.17"></script><script src="gesture.js?v=20261225.17"></script><script src="presentation.js?v=20261225.17"></script><script src="playtest-batch-store.js?v=20261225.17"></script><script src="run-backup.js?v=20261225.17"></script><script src="playtest-telemetry.js?v=20261225.17"></script><script src="ui.js?v=20261225.17"></script><script src="tutorial-controller.js?v=entry-0311"></script><script src="ux-pass.js?v=20261225.17"></script>
-<script type="module" src="music-runtime.js?v=20261225.17"></script>
+<script src="score.js?v=20261225.18"></script><script src="engine.js?v=20261225.18"></script><script src="data.js?v=20261225.18"></script><script src="mods.js?v=20261225.18"></script><script src="circuits.js?v=entry-0311"></script><script src="mod-guidance.js?v=20261225.18"></script><script src="game.js?v=20261225.18"></script><script src="help.js?v=20261225.18"></script><script src="profile.js?v=20261225.18"></script><script src="gesture.js?v=20261225.18"></script><script src="presentation.js?v=20261225.18"></script><script src="playtest-batch-store.js?v=20261225.18"></script><script src="run-backup.js?v=20261225.18"></script><script src="playtest-telemetry.js?v=20261225.18"></script><script src="ui.js?v=20261225.18"></script><script src="tutorial-controller.js?v=entry-0311"></script><script src="ux-pass.js?v=20261225.18"></script>
+<script type="module" src="music-runtime.js?v=20261225.18"></script>
 </body>
 </html>

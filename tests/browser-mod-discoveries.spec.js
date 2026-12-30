@@ -2,8 +2,9 @@ const {test,expect}=require('@playwright/test');
 
 test('Fresh Player archive reveals KNOT and three Quantum terminals progressively',async({page})=>{
   await page.setViewportSize({width:375,height:667});
-  await page.goto('http://127.0.0.1:4173/?boot=1');
-  await page.locator('[data-boot-context="fresh"]').click();
+  await page.addInitScript(()=>localStorage.setItem('monoid.profileContext.v1','fresh'));
+  await page.goto('http://127.0.0.1:4173/');
+  await expect(page.locator('#bootSelector')).toHaveCount(0);
   await expect(page.locator('#titleCard')).toBeVisible();
   await page.locator('#titleCard').click();
   const access=page.locator('#modCollectionMenuButton');

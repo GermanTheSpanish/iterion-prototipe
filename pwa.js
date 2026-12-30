@@ -7,7 +7,7 @@
   const nav=root.navigator||{},ua=nav.userAgent||'';
   const ios=/iPad|iPhone|iPod/i.test(ua)||(nav.platform==='MacIntel'&&(nav.maxTouchPoints||0)>1);
   const android=/Android/i.test(ua),mobile=ios||android;
-  const GUARD_KEY='monoidBackGuardV1',SHELL_BUILD='20261225.17';
+  const GUARD_KEY='monoidBackGuardV1',SHELL_BUILD='20261225.18';
   const state={deferredPrompt:null,installOutcome:null,swRegistered:false,swScope:null,backIntercepts:0,mobile,ios,android};
   const inDisplayMode=()=>!!(nav.standalone===true||root.matchMedia?.('(display-mode: fullscreen)').matches||root.matchMedia?.('(display-mode: standalone)').matches);
   Object.defineProperty(root,'__monoidPwa',{configurable:true,get:()=>({...state,installed:inDisplayMode()})});
@@ -48,7 +48,7 @@
   function ensureInstallAction(){
     if(!mobile||inDisplayMode()){removeInstallAction();return}
     const menu=doc.getElementById('gameMenu'),anchor=doc.getElementById('gameSelectionButton');if(!menu||!anchor||installAction)return;
-    installAction=doc.createElement('button');installAction.id='installMonoidApp';installAction.className='menuAction';installAction.textContent='Install MONOID';menu.insertBefore(installAction,anchor);
+    installAction=doc.createElement('button');installAction.id='installMonoidApp';installAction.className='menuAction';installAction.textContent='Install MONOID';(doc.getElementById('devMenuBody')||menu).appendChild(installAction);
     installAction.addEventListener('click',async()=>{
       const prompt=state.deferredPrompt;
       if(prompt){state.deferredPrompt=null;if(menu.open)menu.close();await prompt.prompt();const choice=await prompt.userChoice;state.installOutcome=choice?.outcome||null;if(state.installOutcome==='accepted')removeInstallAction();return}

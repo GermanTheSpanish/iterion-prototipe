@@ -51,7 +51,7 @@ test('player, dev and fresh contexts keep progression and saves isolated',async(
   expect(playerSave).toBeTruthy();
 
   await page.locator('#menuButton').click();
-  await page.locator('#menuGroupSystem').click();await page.locator('#qaTestRunsButton').click();
+  await page.locator('#devMenuButton').click();await page.locator('#qaTestRunsButton').click();
   await expect(page.locator('[data-profile-context="player"]')).toHaveAttribute('aria-pressed','true');
   await page.locator('[data-profile-context="dev"]').click();
   await page.waitForLoadState('domcontentloaded');
@@ -71,7 +71,7 @@ test('player, dev and fresh contexts keep progression and saves isolated',async(
   expect(devTelemetry.profileType).toBe('dev');
 
   await page.locator('#menuButton').click();
-  await page.locator('#menuGroupSystem').click();await page.locator('#qaTestRunsButton').click();
+  await page.locator('#devMenuButton').click();await page.locator('#qaTestRunsButton').click();
   await page.locator('[data-profile-context="fresh"]').click();
   await page.waitForLoadState('domcontentloaded');
   await expect.poll(()=>page.evaluate(()=>window.MonoidProfile?.contextInfo?.().context)).toBe('fresh');
@@ -89,19 +89,31 @@ test('player, dev and fresh contexts keep progression and saves isolated',async(
 });
 
 
-test('boot selector isolates profiles and Fresh starts guided Classic',async({page})=>{
+test('no boot selector: title opens in player mode and DEV switches context',async({page})=>{
   await page.setViewportSize({width:390,height:844});
-  await page.goto(BASE+'?boot=1');
-  await expect(page.locator('#bootSelector')).toBeVisible();await expect(page.locator('#titleCard')).toBeHidden();
-  await expect(page.locator('[data-boot-context="dev"]')).toContainText('ALL UNLOCKED');
-  await expect(page.locator('[data-boot-context="player"]')).toContainText('CURRENT SAVE');
-  await expect(page.locator('[data-boot-context="fresh"]')).toContainText('START OR CONTINUE');
-  await page.locator('[data-boot-context="dev"]').click();await page.waitForLoadState('domcontentloaded');
-  await expect.poll(()=>page.evaluate(()=>window.MonoidProfile?.currentContext?.())).toBe('dev');await expect(page.locator('#titleCard')).toBeVisible();await expect(page.locator('#bootSelector')).toBeHidden();
+  await page.goto(BASE);
+  await expect(page.locator('#bootSelector')).toHaveCount(0);
+  await expect(page.locator('#titleCard')).toBeVisible();
+  expect(await page.evaluate(()=>window.MonoidProfile.currentContext())).toBe('player');
+  await openSelection(page);
+  await page.locator('#startRun').click();
+  await expect(page.locator('.app')).toBeVisible();
+  await page.locator('#menuButton').click();
+  await page.locator('#devMenuButton').click();await page.locator('#qaTestRunsButton').click();
+  await page.locator('[data-profile-context="dev"]').click();
+  await page.waitForLoadState('domcontentloaded');
+  await expect.poll(()=>page.evaluate(()=>window.MonoidProfile?.currentContext?.())).toBe('dev');
+  await expect(page.locator('#titleCard')).toBeVisible();
   expect(await page.evaluate(()=>window.MonoidProfile.ensureProfile().unlockedModes)).toEqual(['classic','eyes','frames','river','loom','peaks','islands']);
-
-  await page.goto(BASE+'?boot=1');await expect(page.locator('#bootSelector')).toBeVisible();await page.locator('[data-boot-context="fresh"]').click();await page.waitForLoadState('domcontentloaded');
-  await expect.poll(()=>page.evaluate(()=>window.MonoidProfile?.currentContext?.())).toBe('fresh');expect(await page.evaluate(()=>localStorage.getItem('monoid.ctx.fresh.iterion.activeRun.v1'))).toBeNull();
+  await openSelection(page);
+  await page.locator('#startRun').click();
+  await expect(page.locator('.app')).toBeVisible();
+  await page.locator('#menuButton').click();
+  await page.locator('#devMenuButton').click();await page.locator('#qaTestRunsButton').click();
+  await page.locator('[data-profile-context="fresh"]').click();
+  await page.waitForLoadState('domcontentloaded');
+  await expect.poll(()=>page.evaluate(()=>window.MonoidProfile?.currentContext?.())).toBe('fresh');
+  expect(await page.evaluate(()=>localStorage.getItem('monoid.ctx.fresh.iterion.activeRun.v1'))).toBeNull();
   await page.locator('#titleCard').click();await expect(page.locator('.app')).toBeVisible();await expect(page.locator('#gameSelection')).toBeHidden();
   await expect(page.locator('body')).toHaveClass(/freshClassicOpening/);await expect(page.locator('#board')).toBeVisible();
   const openingHierarchy=await page.evaluate(()=>({header:getComputedStyle(document.querySelector('.gameHeader')).opacity,scoreStrip:getComputedStyle(document.querySelector('.scoreStrip')).opacity,meta:getComputedStyle(document.querySelector('.metaStrip')).opacity,hand:getComputedStyle(document.querySelector('.handRail')).visibility}));
@@ -128,11 +140,11 @@ test('Fresh Classic explains Zero and T-Split after the signal uses them',async(
   await expect(page.locator('#monoidBoardCoach h2')).toHaveText('T-SPLIT');await expect(page.locator('#monoidBoardCoach')).toContainText('two routes');await expect(page.locator('#monoidBoardCoach')).toContainText('outputs are added together');
 });
 
-test('NEW PLAYER resumes an existing run and retains mode and Mod discoveries across boot sessions',async({page})=>{
+test('NEW PLAYER resumes an existing run and retains mode and Mod discoveries across sessions',async({page})=>{
   await page.setViewportSize({width:390,height:844});
-  await page.goto(BASE+'?boot=1');
-  await expect(page.locator('[data-boot-context="fresh"]')).toContainText('NEW PLAYER');
-  await page.locator('[data-boot-context="fresh"]').click();
+  await page.addInitScript(()=>{if(!sessionStorage.getItem('fresh-seeded')){localStorage.setItem('monoid.profileContext.v1','fresh');sessionStorage.setItem('fresh-seeded','1')}});
+  await page.goto(BASE);
+  await expect(page.locator('#bootSelector')).toHaveCount(0);
   await expect(page.locator('#titleCard')).toBeVisible();
   await page.locator('#titleCard').click();
   await expect(page.locator('.app')).toBeVisible();
@@ -152,8 +164,7 @@ test('NEW PLAYER resumes an existing run and retains mode and Mod discoveries ac
   });
   expect(before.stored).toBeTruthy();
 
-  await page.goto(BASE+'?boot=1');
-  await page.locator('[data-boot-context="fresh"]').click();
+  await page.goto(BASE);
   await expect(page.locator('#titleCard')).toBeVisible();
   expect(await page.evaluate(()=>({
     profileId:window.MonoidProfile.ensureProfile().profileId,

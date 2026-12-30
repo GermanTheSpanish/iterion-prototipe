@@ -4,7 +4,7 @@
   if(!doc||root.__monoidUpdateBootstrapped)return;
   root.__monoidUpdateBootstrapped=true;
 
-  const CURRENT_BUILD='20261225.17',CHECK_MIN_MS=60000;
+  const CURRENT_BUILD='20261225.18',CHECK_MIN_MS=60000;
   const state={currentBuild:CURRENT_BUILD,latestBuild:null,latestVersion:null,updateAvailable:false,status:'idle',lastCheck:0};
   let checkButton=null,applyButton=null,startupTimer=0;
   Object.defineProperty(root,'__monoidUpdate',{configurable:true,get:()=>({...state})});
@@ -31,8 +31,8 @@
   }
   function installMenuActions(){
     const menu=doc.getElementById('gameMenu'),anchor=doc.getElementById('gameSelectionButton');if(!menu||!anchor)return;
-    if(!checkButton){checkButton=doc.createElement('button');checkButton.id='checkForUpdates';checkButton.className='menuAction';checkButton.textContent='CHECK FOR UPDATES';checkButton.addEventListener('click',()=>checkForUpdates({silent:false,force:true}));menu.insertBefore(checkButton,anchor)}
-    if(!applyButton){applyButton=doc.createElement('button');applyButton.id='applyMonoidUpdate';applyButton.className='menuAction';applyButton.textContent='RELOAD & UPDATE';applyButton.hidden=true;applyButton.addEventListener('click',applyUpdate);menu.insertBefore(applyButton,anchor)}
+    if(!checkButton){checkButton=doc.createElement('button');checkButton.id='checkForUpdates';checkButton.className='menuAction';checkButton.textContent='CHECK FOR UPDATES';checkButton.addEventListener('click',()=>checkForUpdates({silent:false,force:true}));(doc.getElementById('devMenuBody')||menu).appendChild(checkButton)}
+    if(!applyButton){applyButton=doc.createElement('button');applyButton.id='applyMonoidUpdate';applyButton.className='menuAction';applyButton.textContent='RELOAD & UPDATE';applyButton.hidden=true;applyButton.addEventListener('click',applyUpdate);(doc.getElementById('devMenuBody')||menu).appendChild(applyButton)}
     syncButtons()
   }
   function persistActiveRun(){

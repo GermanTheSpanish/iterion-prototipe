@@ -44,23 +44,16 @@
   function installBuildStamp(){
     if(entryFlow&&!$('devBuildStamp')){const stamp=doc.createElement('div');stamp.id='devBuildStamp';stamp.textContent=version;entryFlow.appendChild(stamp)}
     const menu=$('gameMenu');if(menu&&!menu.querySelector('.menuBuildStamp')){const p=doc.createElement('p');p.className='menuBuildStamp';p.textContent=version;menu.appendChild(p)}
-    if(menu&&!menu.querySelector('#menuGroupExplore')){
-      menu.dataset.openSection='';
-      const sections=[['menuGroupExplore','Explore','explore'],['menuGroupSystem','System','system']];
-      const buttons=sections.map(([id,label,section])=>{
-        const button=doc.createElement('button');button.id=id;button.type='button';button.className='menuDisclosure';button.textContent=label;button.setAttribute('aria-expanded','false');
-        button.addEventListener('click',()=>{
-          const opened=menu.dataset.openSection===section?'':section;
-          menu.dataset.openSection=opened;
-          for(const toggle of menu.querySelectorAll('.menuDisclosure'))toggle.setAttribute('aria-expanded',String(toggle===button&&opened===section));
-        });
-        menu.appendChild(button);return button
-      });
-      menu.addEventListener('close',()=>{
-        menu.dataset.openSection='';
-        for(const button of buttons)button.setAttribute('aria-expanded','false');
-      });
-    }
+  }
+  // Workbench nodes injected by other layers live in DEV, never in pause.
+  const DEV_NODE_IDS=['musicSettings','qaTestRunsButton','installMonoidApp','checkForUpdates','applyMonoidUpdate','modCollectionMenuButton'];
+  function adoptDevNodes(){
+    const body=$('devMenuBody');if(!body)return;
+    for(const id of DEV_NODE_IDS){const node=$(id);if(node&&node.parentElement!==body)body.appendChild(node)}
+    // QA and collection first: reachable without scrolling the workbench.
+    const qa=$('qaTestRunsButton'),mods=$('modCollectionMenuButton');
+    if(qa&&body.firstElementChild!==qa)body.prepend(qa);
+    if(mods&&qa&&qa.nextElementSibling!==mods)qa.after(mods);else if(mods&&!qa&&body.firstElementChild!==mods)body.prepend(mods)
   }
 
   function animateTitle(){
@@ -119,7 +112,7 @@
     if(!systemsDone&&nextMods)nextMods.remove()
   }
 
-  installBuildStamp();animateTitle();tuneGameplayChrome();installTutorialHubButton();
+  installBuildStamp();adoptDevNodes();new MutationObserver(adoptDevNodes).observe(doc.body,{childList:true,subtree:true});animateTitle();tuneGameplayChrome();installTutorialHubButton();
   ensureTutorialHub();
   new MutationObserver(syncTutorialContinuations).observe(doc.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden'],characterData:true});
   overlayPrimary?.addEventListener('click',event=>{const ux=root.__monoidUx||{};if(ux.tutorialKind==='basics'&&overlayTitle?.textContent.trim()==='TILE SHOP'&&overlayPrimary.textContent.trim()==='FINISH'){event.preventDefault();event.stopImmediatePropagation();root.dispatchEvent(new CustomEvent('monoid:tutorial-closing'))}},true);

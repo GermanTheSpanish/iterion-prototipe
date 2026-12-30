@@ -8,10 +8,8 @@ test('full cascades are default; Fast Forward is an opt-in run-scoped preference
   const runId=await page.evaluate(()=>window.__monoidGame.state().runId);
   expect(await page.evaluate(()=>window.__monoidCascade.mode)).toBe('full');
   await page.locator('#menuButton').click();
-  await expect(page.locator('#gameSelectionButton')).toHaveText('End Run');
+  await expect(page.locator('#gameSelectionButton')).toHaveText('END RUN');
   await expect(page.locator('#gameSelectionButton')).toBeVisible();
-  await expect(page.locator('#cascadePlaybackSetting')).toBeHidden();
-  await page.locator('#menuGroupSystem').click();
   await expect(page.locator('#cascadePlaybackSetting')).toBeVisible();
   await expect(page.locator('[data-cascade-playback="full"]')).toHaveAttribute('aria-pressed','true');
   await page.locator('[data-cascade-playback="fast"]').click();
@@ -23,7 +21,7 @@ test('full cascades are default; Fast Forward is an opt-in run-scoped preference
   await page.locator('#continueRun').click();
   expect(await page.evaluate(()=>window.__monoidGame.state().runId)).toBe(runId);
   expect(await page.evaluate(()=>window.__monoidCascade.mode)).toBe('fast');
-  await page.locator('#menuButton').click();await page.locator('#menuGroupSystem').click();
+  await page.locator('#menuButton').click();
   await page.locator('[data-cascade-playback="full"]').click();
   expect(await page.evaluate(()=>window.__monoidCascade.mode)).toBe('full');
   await expect(page.locator('#cascadePlaybackHelp')).toContainText('full score recap');

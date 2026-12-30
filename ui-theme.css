@@ -600,45 +600,50 @@ body.endlessPalette .currencyMark,body.infinitePalette .currencyMark{color:curre
 .boardCoachLayer.modeReveal .boardCoachCard p{white-space:pre-line}
 
 
-/* Run menu: two actions, two mutually exclusive disclosures. Existing actions remain wired. */
-#gameMenu[open]{display:flex;flex-direction:column;gap:0}
-#gameMenu>.menuHead{order:0;margin-bottom:17px}
-#gameMenu>.menuStats,#gameMenu>#helpButton,#gameMenu>#viewrun,#gameMenu>p:not(.menuBuildStamp){display:none!important}
-#gameMenu>#reset{order:1;display:block;min-height:54px;padding:10px 14px;border:1px solid var(--ink);border-radius:4px;background:var(--ink);color:var(--paper);font-size:17px;font-weight:850;letter-spacing:.015em}
-#gameMenu>#menuHelpButton{order:2;display:block;min-height:53px;padding:0 13px;margin:5px 0 7px;border-top:0;font-size:17px;font-weight:650}
-#gameMenu>.menuDisclosure{appearance:none;display:flex;align-items:center;justify-content:space-between;order:3;min-height:55px;padding:0 13px;width:100%;background:none;color:inherit;border:0;border-top:1px solid var(--line);font:750 16px/1.25 system-ui,-apple-system,sans-serif;text-align:left;cursor:pointer}
-#gameMenu>.menuDisclosure::after{content:'⌄';font-size:21px;font-weight:400;color:var(--muted);line-height:1;transition:transform .16s ease}
-#gameMenu>.menuDisclosure[aria-expanded="true"]::after{transform:rotate(180deg)}
-#gameMenu>#menuGroupExplore{order:3}
-#gameMenu>#gameSelectionButton{order:4}
-#gameMenu>#modCollectionMenuButton{order:5}
-#gameMenu>#menuGroupSystem{order:6}
-#gameMenu>#routePreviewSetting{order:7}
-#gameMenu>#cascadePlaybackSetting{order:7}
-#gameMenu>#starAssistSetting{order:7}
-#gameMenu>#installMonoidApp{order:8}
-#gameMenu>#checkForUpdates{order:9}
-#gameMenu>#applyMonoidUpdate{order:10}
-#gameMenu>#copyrun{order:11}
-#gameMenu>#qaTestRunsButton{order:12}
-#gameMenu>.menuBuildStamp{order:13;padding-top:12px;border-top:1px solid var(--line);margin:14px 0 0!important;font-size:10px!important;opacity:.75}
-#gameMenu>#modCollectionMenuButton,#gameMenu>#cascadePlaybackSetting,#gameMenu>#routePreviewSetting,#gameMenu>#starAssistSetting,#gameMenu>#installMonoidApp,#gameMenu>#checkForUpdates,#gameMenu>#applyMonoidUpdate,#gameMenu>#copyrun,#gameMenu>#qaTestRunsButton{display:none!important}
-#gameMenu[data-open-section="explore"]>#gameSelectionButton,#gameMenu[data-open-section="explore"]>#modCollectionMenuButton{display:block!important}
-#gameMenu[data-open-section="system"]>#routePreviewSetting{display:block!important}
-#gameMenu[data-open-section="system"]>#cascadePlaybackSetting{display:block!important}
-#gameMenu[data-open-section="system"]>#starAssistSetting{display:block!important}
-#gameMenu[data-open-section="system"]>#installMonoidApp,#gameMenu[data-open-section="system"]>#checkForUpdates,#gameMenu[data-open-section="system"]>#copyrun,#gameMenu[data-open-section="system"]>#qaTestRunsButton{display:block!important}
-#gameMenu[data-open-section="system"]>#applyMonoidUpdate:not([hidden]){display:block!important}
-#gameMenu>.menuAction:not(#reset):not(#menuHelpButton){padding:0 14px;min-height:46px;font-size:14px}
-#gameMenu>#routePreviewSetting{margin:2px 0 6px;padding:6px 13px 12px;border:0}
-#gameMenu>#cascadePlaybackSetting{margin:2px 0 6px;padding:6px 13px 12px;border:0}
-#gameMenu>#starAssistSetting{margin:2px 0 6px;padding:6px 13px 12px;border:0}
-#gameMenu>#checkForUpdates{border-top:1px solid var(--line);font-size:12px!important;font-weight:650;color:var(--muted)}
-#gameMenu>#checkForUpdates.menuUpdateAvailable{color:var(--ink);font-weight:850}
-#gameMenu>#applyMonoidUpdate[hidden]{display:none!important}
-#gameMenu>#qaTestRunsButton{margin-top:0!important;font-size:12px!important;color:var(--muted)}
-#gameMenu>.menuDisclosure:focus-visible,#gameMenu>.menuAction:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
-@media(prefers-reduced-motion:reduce){#gameMenu>.menuDisclosure::after{transition:none}}
+/* Pause menu (approved mockup A): one screen, no scroll. DEV holds the workbench. */
+#gameMenu.pauseMenu{width:min(342px,calc(100% - 32px));max-height:calc(100dvh - 24px);overflow:hidden;padding:18px 0 10px;border:0;border-radius:0;background:transparent;color:var(--ink)}
+#gameMenu.pauseMenu::backdrop{background:var(--bg)}
+#gameMenu.pauseMenu[open]{display:flex;flex-direction:column;gap:12px}
+.pauseHead{text-align:center}
+.pauseHead h2{margin:0;font-size:15px;font-weight:800;letter-spacing:.34em;text-indent:.34em}
+.pauseHead p{margin:5px 0 0;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.3em;text-indent:.3em}
+.pauseRunCard{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.pauseRunCard span{display:block;color:var(--muted);font-size:10px;font-weight:750;letter-spacing:.14em}
+.pauseRunCard strong{display:block;margin-top:3px;font-size:17px;font-weight:850;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.pauseBest{padding-left:16px;border-left:1px solid var(--line);min-width:96px}
+.pauseResume{min-height:54px;border:1px solid var(--ink);border-radius:8px;background:var(--ink);color:var(--paper);font-size:14px;font-weight:850;letter-spacing:.22em;text-indent:.22em}
+.pauseSettings{padding:14px 16px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.pauseSettings .routePreviewSetting{margin:0;padding:0;border:0}
+.pauseSettings .routePreviewSetting+.routePreviewSetting{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.pauseSettings legend{float:left;width:100%}.pauseSettings legend,.pauseSoundHead label{padding:0;margin:0 0 8px;font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+.pauseSettings .routePreviewChoices{gap:0;padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.pauseSettings .routePreviewChoices.cascadeChoices{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pauseSettings .routePreviewChoices button{min-height:34px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.08em}
+.pauseSettings .routePreviewChoices button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.pauseSettings small[hidden]{display:none!important}.pauseSound{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.pauseSoundHead{display:flex;align-items:baseline;justify-content:space-between}
+.pauseSoundHead label{margin:0}
+.pauseSoundHead output{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+.pauseSound input[type="range"]{width:100%;margin:10px 0 4px;accent-color:var(--ink)}
+.pauseSoundScale{display:flex;justify-content:space-between;color:var(--muted);font-size:9px;font-weight:750;letter-spacing:.14em}
+.pauseRulebook{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font-size:12px;font-weight:850;letter-spacing:.14em}
+.pauseDanger{margin-top:2px}
+.pauseDanger>p{margin:0 0 8px;text-align:center;color:#b3554d;font-size:10px;font-weight:800;letter-spacing:.3em;text-indent:.3em}
+.pauseDanger>div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pauseDangerButton{min-height:44px;border:1px solid #d9a49e;border-radius:8px;background:transparent;color:#b23a31;font-size:11px;font-weight:850;letter-spacing:.14em}
+.pauseDev{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 2px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-align:left}
+.pauseDev strong{font-size:11px;font-weight:900;letter-spacing:.18em}
+.pauseDev span{color:var(--muted);font-size:11px}
+.pauseDev span:last-child{margin-left:auto;font-size:15px}
+#gameMenu.pauseMenu>.menuBuildStamp{margin:0!important;padding:0;border:0;text-align:center;font-size:10px!important;opacity:.75}
+#devMenu{width:min(360px,calc(100% - 24px));max-height:90dvh;overflow:auto}
+#devMenu .menuAction{display:block;width:100%;text-align:left}
+#devMenu [hidden]{display:none!important}
+#devMenu legend{float:left;width:100%}
+#devMenu #starAssistSetting .routePreviewChoices{grid-template-columns:repeat(2,minmax(0,1fr))}
+#devMenu #musicSettings{display:block!important;margin:2px 0 6px;padding:6px 0 12px;border:0}
+#gameMenu.pauseMenu button:focus-visible,#devMenu button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+@media(max-height:700px){#gameMenu.pauseMenu{gap:8px;padding-top:8px}.pauseResume{min-height:46px}.pauseSettings{padding:10px 14px}.pauseRulebook{min-height:44px}.pauseDangerButton{min-height:40px}}
 
 /* The full-height board otherwise masks the pending Mod cancel action on mobile. */
 #circuitChoice:not([hidden]):has(.cancelModPurchase){
@@ -673,8 +678,6 @@ body.endlessPalette .currencyMark,body.infinitePalette .currencyMark{color:curre
 .board .islandPlacementHint,.board .coreActivationFx{color:#20201e}
 .scoreTraceLine{color:var(--muted)}
 
-/* Optional per-run playback: keep End Run visible, with advanced controls in System. */
-#gameMenu>#gameSelectionButton{display:block!important;order:4;font-weight:650}
 .cascadeFastForwardOffer{width:min(350px,calc(100% - 32px));padding:22px;max-height:calc(100dvh - 28px)}
 .cascadeFastForwardOffer h2{margin:0 0 14px;font-size:20px;letter-spacing:.05em}
 .cascadeFastForwardOffer p{font-size:14px;line-height:1.5;margin:0 0 12px}
