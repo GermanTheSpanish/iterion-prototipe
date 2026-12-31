@@ -51,9 +51,11 @@ body{position:fixed;inset:0;background:var(--monoid-system-bg,var(--bg))}
 .titleCard{display:grid;place-items:center;place-content:center;width:100%;height:100%;min-height:0;text-align:center;cursor:pointer;touch-action:manipulation}
 .titleCard h1{margin:0;color:#151515;font-size:clamp(38px,14vw,68px);font-weight:650;letter-spacing:.24em;text-indent:.24em}
 </style>
-<link rel="stylesheet" href="ui-theme.css?v=20261225.21">
-<link rel="stylesheet" href="ui-gameplay-v2.css?v=20261225.21">
-<link rel="stylesheet" href="ouroboros-ux.css?v=20261225.21">
+<link rel="stylesheet" href="ui-theme.css?v=20261225.22">
+<link rel="stylesheet" href="ui-gameplay-v2.css?v=20261225.22">
+<link rel="stylesheet" href="ouroboros-ux.css?v=20261225.22">
+<link rel="stylesheet" href="ui-landscape.css?v=20261225.22">
+<script>try{var o=localStorage.getItem("monoid.orientation.v1");document.documentElement.dataset.orientationPref=["auto","vertical","horizontal"].includes(o)?o:"auto";document.documentElement.dataset.layout=document.documentElement.dataset.orientationPref==="horizontal"||(document.documentElement.dataset.orientationPref==="auto"&&innerWidth>innerHeight)?"landscape":"portrait"}catch(e){document.documentElement.dataset.layout=innerWidth>innerHeight?"landscape":"portrait"}</script>
 </head>
 <body>
 <div id="systemChromeTint" aria-hidden="true"></div>
@@ -91,6 +93,7 @@ body{position:fixed;inset:0;background:var(--monoid-system-bg,var(--bg))}
   <div class="pauseSettings">
     <fieldset id="routePreviewSetting" class="routePreviewSetting"><legend>Route preview</legend><div class="routePreviewChoices" role="group" aria-label="Route preview assistance"><button type="button" data-route-preview="full" aria-pressed="false">FULL</button><button type="button" data-route-preview="preview" aria-pressed="false">PREVIEW</button><button type="button" data-route-preview="off" aria-pressed="false">OFF</button></div><small id="routePreviewHelp" hidden>Automatic · Full for Classic Rounds 1–3, then Preview.</small></fieldset>
     <fieldset id="cascadePlaybackSetting" class="routePreviewSetting"><legend>Cascade</legend><div class="routePreviewChoices cascadeChoices" role="group" aria-label="Cascade playback mode"><button type="button" data-cascade-playback="full" aria-pressed="true">FULL</button><button type="button" data-cascade-playback="fast" aria-pressed="false">FAST</button></div><small id="cascadePlaybackHelp" hidden>Every activation and the full score recap. Tap to skip whenever needed.</small></fieldset>
+    <fieldset id="orientationSetting" class="routePreviewSetting"><legend>Orientation</legend><div class="routePreviewChoices orientationChoices" role="group" aria-label="Screen orientation"><button type="button" data-orientation="auto" aria-pressed="true">AUTO</button><button type="button" data-orientation="vertical" aria-pressed="false">VERTICAL</button><button type="button" data-orientation="horizontal" aria-pressed="false">HORIZONTAL</button></div></fieldset>
     <div class="pauseSound"><div class="pauseSoundHead"><label for="menuSoundVolume">Sound</label><output id="menuSoundValue" for="menuSoundVolume">55%</output></div><input type="range" id="menuSoundVolume" min="0" max="100" step="5" value="55" aria-label="Sound volume"><div class="pauseSoundScale"><span>OFF</span><span>MAX</span></div></div>
   </div>
   <button id="menuHelpButton" class="pauseRulebook" aria-label="Open Rulebook"><span>RULEBOOK</span><span aria-hidden="true">›</span></button>
@@ -110,7 +113,8 @@ body{position:fixed;inset:0;background:var(--monoid-system-bg,var(--bg))}
 <dialog id="cascadeFastForwardOffer" class="gameMenu cascadeFastForwardOffer" aria-labelledby="cascadeOfferTitle"><h2 id="cascadeOfferTitle">LONG CASCADE</h2><p>The signal is taking longer to play. Enable Fast Forward for this run?</p><p>Full playback and the detailed score recap stay available in the MONOID menu.</p><div class="cascadeOfferActions"><button type="button" id="cascadeOfferKeep" class="menuAction">KEEP FULL</button><button type="button" id="cascadeOfferEnable" class="menuAction">FAST FORWARD</button></div></dialog>
 <div id="overlay" class="overlay"><div class="modal"><h2 id="overlayTitle"></h2><div id="overlayBody"></div><div class="modalActions"><button id="overlayPrimary" class="primary"></button><button id="overlaySecondary" class="secondary"></button><button id="overlayTertiary" class="secondary"></button></div></div></div>
 <div id="toast" class="toast"></div>
-<script src="score.js?v=20261225.21"></script><script src="engine.js?v=20261225.21"></script><script src="data.js?v=20261225.21"></script><script src="mods.js?v=20261225.21"></script><script src="circuits.js?v=entry-0311"></script><script src="mod-guidance.js?v=20261225.21"></script><script src="game.js?v=20261225.21"></script><script src="help.js?v=20261225.21"></script><script src="profile.js?v=20261225.21"></script><script src="marks-data.js?v=20261225.21"></script><script src="marks.js?v=20261225.21"></script><script src="gesture.js?v=20261225.21"></script><script src="presentation.js?v=20261225.21"></script><script src="playtest-batch-store.js?v=20261225.21"></script><script src="run-backup.js?v=20261225.21"></script><script src="playtest-telemetry.js?v=20261225.21"></script><script src="ui.js?v=20261225.21"></script><script src="tutorial-controller.js?v=entry-0311"></script><script src="ux-pass.js?v=20261225.21"></script>
-<script type="module" src="music-runtime.js?v=20261225.21"></script>
+<script src="score.js?v=20261225.22"></script><script src="engine.js?v=20261225.22"></script><script src="data.js?v=20261225.22"></script><script src="mods.js?v=20261225.22"></script><script src="circuits.js?v=entry-0311"></script><script src="mod-guidance.js?v=20261225.22"></script><script src="game.js?v=20261225.22"></script><script src="help.js?v=20261225.22"></script><script src="profile.js?v=20261225.22"></script><script src="marks-data.js?v=20261225.22"></script><script src="marks.js?v=20261225.22"></script><script src="gesture.js?v=20261225.22"></script><script src="presentation.js?v=20261225.22"></script><script src="playtest-batch-store.js?v=20261225.22"></script><script src="run-backup.js?v=20261225.22"></script><script src="playtest-telemetry.js?v=20261225.22"></script><script src="ui.js?v=20261225.22"></script><script src="tutorial-controller.js?v=entry-0311"></script><script src="ux-pass.js?v=20261225.22"></script>
+<script src="orientation.js?v=20261225.22"></script>
+<script type="module" src="music-runtime.js?v=20261225.22"></script>
 </body>
 </html>

@@ -1,0 +1,203 @@
+/* Landscape layout (approved mockups landscape-1/menu/splash).
+   The board never rotates: the machine keeps its orientation, the rails
+   move to the sides and every label stays horizontal. Active only when
+   html[data-layout="landscape"], set by orientation.js from the phone
+   position (AUTO) or the pause-menu lock (VERTICAL/HORIZONTAL).
+   Portrait rules are untouched. */
+
+/* ---------- Splash: MONOID alone, surrounded by nothing ---------- */
+html[data-layout="landscape"] .titleCard h1{font-size:clamp(38px,11vh,64px)}
+
+/* ---------- Main menu: carousel left, actions right ---------- */
+html[data-layout="landscape"] .entryFlow .gameSelection{
+  width:min(100%,980px);height:100dvh;max-height:100dvh;margin:auto;
+  display:grid;align-content:center;justify-items:center;
+  grid-template-columns:minmax(0,1fr) 250px;
+  grid-template-rows:auto auto auto auto auto auto;
+  column-gap:36px;row-gap:10px;
+  padding:12px calc(20px + env(safe-area-inset-right)) 12px calc(20px + env(safe-area-inset-left));
+}
+html[data-layout="landscape"] .gameSelection .entryKicker{grid-column:1;grid-row:1;margin:0}
+html[data-layout="landscape"] .gameSelection h1{grid-column:1;grid-row:2;font-size:clamp(34px,10vh,56px)}
+html[data-layout="landscape"] .gameSelection #modeCarouselFrame{grid-column:1;grid-row:3;width:min(480px,100%)}
+html[data-layout="landscape"] .gameSelection>#continueRun,
+html[data-layout="landscape"] .gameSelection>#startRun{grid-column:2;grid-row:2;width:100%}
+html[data-layout="landscape"] .gameSelection>#firstRunChoice,
+html[data-layout="landscape"] .gameSelection>#tutorialHubButton{grid-column:2;grid-row:3;width:100%}
+html[data-layout="landscape"] .gameSelection>#modCollectionSelectionButton{grid-column:2;grid-row:4;width:100%}
+html[data-layout="landscape"] .gameSelection .entryPrimary,
+html[data-layout="landscape"] .gameSelection .entrySecondary{width:100%;min-height:52px}
+html[data-layout="landscape"] .gameSelection #modCollectionSelectionButton{min-height:36px}
+html[data-layout="landscape"] .gameSelection>#tutorialHubButton,html[data-layout="landscape"] .gameSelection>#firstRunChoice{align-self:start}
+html[data-layout="landscape"] .gameSelection>#firstRunChoice button{width:100%}
+
+/* ---------- Game: left rail, board centre, right rail ---------- */
+html[data-layout="landscape"] body .app{
+  width:100%!important;max-width:none!important;height:100dvh!important;
+  padding:calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))!important;
+  grid-template-columns:128px minmax(0,1fr) 172px!important;
+  grid-template-rows:auto auto auto minmax(0,1fr)!important;
+  column-gap:14px!important;row-gap:4px!important;
+}
+html[data-layout="landscape"] body .app .gameHeader{grid-column:1;grid-row:1;min-height:34px!important;height:34px!important;justify-content:flex-start!important}
+html[data-layout="landscape"] body .app #menuButton.wordmark{left:0!important;transform:translateY(-50%)!important;justify-content:flex-start!important;width:auto!important;min-width:0!important}
+html[data-layout="landscape"] body .app #menuButton.wordmark:active{transform:translateY(-50%) scale(.98)!important}
+html[data-layout="landscape"] body .app .scoreStrip{grid-column:1;grid-row:2;grid-template-columns:1fr!important;gap:10px!important}
+html[data-layout="landscape"] body .app .scoreCard{min-height:0!important;text-align:left!important}
+html[data-layout="landscape"] body .app .scoreValue{font-size:clamp(28px,8.5vh,40px)!important}
+html[data-layout="landscape"] body .app .metaStrip{grid-column:1;grid-row:3;flex-direction:column!important;align-items:flex-start!important;gap:3px!important;border-bottom:0!important}
+html[data-layout="landscape"] body .app .stageMeta{margin-left:0!important}
+html[data-layout="landscape"] body .app .gameArea{grid-column:2;grid-row:1/5}
+html[data-layout="landscape"] body .app .boardFrame{align-items:center!important}
+html[data-layout="landscape"] body .app .bottomBar{
+  grid-column:3;grid-row:1/5;
+  display:flex!important;flex-direction:column!important;gap:6px!important;min-height:0!important;
+}
+html[data-layout="landscape"] body .app .handRail{order:1;flex:1 1 auto!important;height:auto!important;min-height:0!important}
+html[data-layout="landscape"] body .app .hand{flex-direction:column!important;justify-content:space-between!important;gap:4px!important}
+html[data-layout="landscape"] body .app .handSlot{width:100%!important;height:auto!important;flex:1 1 0!important}
+html[data-layout="landscape"] body .app .handRail .tile{padding:0!important}
+/* Hand tiles lie horizontally at true 2:1 domino proportion. */
+html[data-layout="landscape"] body .app .hand .domino{
+  flex-direction:row!important;
+  width:auto!important;height:min(54px,100%)!important;max-width:100%!important;
+  aspect-ratio:2/1!important;
+}
+html[data-layout="landscape"] body .app .handHeader>.label{left:0;transform:none}
+html[data-layout="landscape"] body .app .roundMeta{flex-wrap:wrap}
+html[data-layout="landscape"] .boardCoachCard{max-width:420px}
+html[data-layout="landscape"] body .app .hand .domino>.half{width:50%!important;height:100%!important;flex:1 1 50%!important}
+html[data-layout="landscape"] body .app .hand .domino>.half+.half{border-top:0!important;border-left:1.5px solid #222}
+html[data-layout="landscape"] body .app .hand .domino>.tileModMark{grid-template-rows:none!important;grid-template-columns:1fr 1fr!important}
+html[data-layout="landscape"] body .app .railActions{order:2;flex:0 0 auto}
+html[data-layout="landscape"] body .app .railActions .btn{min-height:44px!important;height:44px!important}
+html[data-layout="landscape"] body .app .bottomBar .hint{order:3;text-align:left!important;white-space:normal!important;height:auto!important;min-height:0!important;line-height:1.25!important}
+
+/* Tutorial coach lives in the left rail, wider; board keeps the centre. */
+html[data-layout="landscape"] body.tutorialCoachTop .app{
+  grid-template-columns:232px minmax(0,1fr) 150px!important;
+  grid-template-rows:auto auto minmax(0,1fr)!important;
+}
+html[data-layout="landscape"] body.tutorialCoachTop .app .gameHeader{grid-column:1;grid-row:1}
+html[data-layout="landscape"] body.tutorialCoachTop .app .metaStrip{grid-column:1;grid-row:2}
+html[data-layout="landscape"] body.tutorialCoachTop #monoidBoardCoach{grid-column:1;grid-row:3;min-height:0;overflow:auto}
+html[data-layout="landscape"] body.tutorialCoachTop .app .gameArea{grid-column:2;grid-row:1/4}
+html[data-layout="landscape"] body.tutorialCoachTop .app .bottomBar{grid-column:3;grid-row:1/4}
+html[data-layout="landscape"] body.tutorialCoachTop .app .handRail{justify-content:center!important}
+html[data-layout="landscape"] body.tutorialCoachTop .app #hand{width:100%}
+html[data-layout="landscape"] body.tutorialCoachTop .app #hand .handSlot{flex:1 1 0!important}
+html[data-layout="landscape"] body.tutorialCoachTop .app #hand .domino{width:min(110px,100%)!important}
+html[data-layout="landscape"] .tutorialPanel{top:calc(6px + env(safe-area-inset-top))!important;right:calc(10px + env(safe-area-inset-right))!important}
+
+/* ---------- Pause: settings in two columns, one screen ---------- */
+html[data-layout="landscape"] #gameMenu.pauseMenu{width:min(820px,calc(100% - 32px));gap:8px 22px}
+html[data-layout="landscape"] #gameMenu.pauseMenu[open]{display:grid;grid-template-columns:290px minmax(0,1fr);grid-template-rows:auto auto auto auto auto auto;align-content:center}
+html[data-layout="landscape"] #gameMenu.pauseMenu .pauseHead{grid-column:1;grid-row:1;text-align:left}
+html[data-layout="landscape"] #gameMenu.pauseMenu .pauseRunCard{grid-column:1;grid-row:2}
+html[data-layout="landscape"] #gameMenu.pauseMenu .pauseResume{grid-column:1;grid-row:3}
+html[data-layout="landscape"] #gameMenu.pauseMenu .pauseRulebook{grid-column:1;grid-row:4}
+html[data-layout="landscape"] #gameMenu.pauseMenu .pauseDanger{grid-column:1;grid-row:5}
+html[data-layout="landscape"] #gameMenu.pauseMenu .pauseDev{grid-column:1;grid-row:6}
+html[data-layout="landscape"] #gameMenu.pauseMenu .menuBuildStamp{grid-column:2;grid-row:6;text-align:right!important}
+html[data-layout="landscape"] #gameMenu.pauseMenu .pauseSettings{grid-column:2;grid-row:1/6;grid-template-columns:1fr;align-content:space-evenly}
+html[data-layout="landscape"] #gameMenu.pauseMenu .pauseSound{grid-column:auto}
+html[data-layout="landscape"] #gameMenu.pauseMenu{padding-top:max(14px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom))}
+html[data-layout="landscape"] #gameMenu.pauseMenu .pauseSettings .routePreviewSetting+.routePreviewSetting{margin-top:0;padding-top:0;border-top:0}
+html[data-layout="landscape"] #gameMenu.pauseMenu .pauseSound{margin-top:4px;padding-top:8px}
+html[data-layout="landscape"] #gameMenu.pauseMenu .pauseResume{min-height:42px}
+html[data-layout="landscape"] #gameMenu.pauseMenu .pauseHead h2{font-size:13px}
+html[data-layout="landscape"] #gameMenu.pauseMenu .pauseHead p{margin-top:2px}
+html[data-layout="landscape"] #gameMenu.pauseMenu .pauseSettings{padding:10px 14px}
+html[data-layout="landscape"] #gameMenu.pauseMenu .pauseSettings legend,html[data-layout="landscape"] #gameMenu.pauseMenu .pauseSoundHead label{margin-bottom:5px}
+html[data-layout="landscape"] #gameMenu.pauseMenu .pauseSettings .routePreviewChoices button{min-height:30px;font-size:10px}
+html[data-layout="landscape"] #gameMenu.pauseMenu .pauseSound input[type="range"]{margin:5px 0 2px}
+html[data-layout="landscape"] #gameMenu.pauseMenu .pauseDev{min-height:30px}
+html[data-layout="landscape"] #gameMenu.pauseMenu .pauseRulebook{min-height:44px}
+html[data-layout="landscape"] #gameMenu.pauseMenu .pauseDangerButton{min-height:40px}
+html[data-layout="landscape"] #gameMenu.pauseMenu .pauseRunCard{padding:8px 16px}
+html[data-layout="landscape"] #devMenu{width:min(640px,calc(100% - 32px));max-height:94dvh}
+
+/* ---------- Market / shop / overlays: wide, offers side by side ---------- */
+html[data-layout="landscape"] .commerceModal{
+  position:fixed!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;
+  width:min(820px,calc(100vw - 24px))!important;height:min(94dvh,560px)!important;
+  border-radius:12px!important;
+}
+html[data-layout="landscape"] .commerceModal .marketOfferGrid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
+html[data-layout="landscape"] .commerceModal .marketOfferGrid>.marketChoiceTitle{grid-column:1/-1!important}
+html[data-layout="landscape"] .overlay .modal{width:min(720px,96vw);max-height:94dvh}
+html[data-layout="landscape"] .auxModal{width:min(720px,96vw);max-height:94dvh}
+html[data-layout="landscape"] .rulebookList{grid-template-columns:repeat(3,1fr)}
+html[data-layout="landscape"] .exactGrid{grid-template-columns:repeat(14,1fr)}
+
+/* ---------- COLLECTION / MARKS album: wider grid ---------- */
+html[data-layout="landscape"] .marksGrid{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+html[data-layout="landscape"] #modCollectionDialog{padding-left:calc(24px + env(safe-area-inset-left));padding-right:calc(24px + env(safe-area-inset-right))}
+html[data-layout="landscape"] .modCollectionGrid{grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:6px 10px}
+html[data-layout="landscape"] .collectionDomino{width:20px;height:40px}
+html[data-layout="landscape"] #modCollectionDialog[open]{grid-template-rows:40px 44px minmax(0,1fr)}
+html[data-layout="landscape"] .collectionPanel{grid-template-rows:24px minmax(0,1fr) 52px}
+html[data-layout="landscape"] .collectionModCode{font-size:13px}
+html[data-layout="landscape"] .modCollectionInfo{min-height:0;padding:6px 10px}
+html[data-layout="landscape"] .markPlateWrap{max-height:94dvh}
+
+/* Forced orientation opposite to the viewport must stay usable: the chosen
+   layout adapts to the physical screen instead of clipping its controls.
+   The pause menu in particular must never trap the player. */
+html[data-layout="landscape"] body .app .handRail .tile{width:auto!important;margin:auto}
+@media(max-height:500px){
+  html[data-layout="portrait"] #gameMenu.pauseMenu{width:min(820px,calc(100% - 32px));overflow-y:auto}
+  html[data-layout="portrait"] #gameMenu.pauseMenu[open]{display:grid;grid-template-columns:290px minmax(0,1fr);grid-template-rows:auto auto auto auto auto auto;align-content:center;gap:8px 22px}
+  html[data-layout="portrait"] #gameMenu.pauseMenu .pauseHead{grid-column:1;grid-row:1;text-align:left}
+  html[data-layout="portrait"] #gameMenu.pauseMenu .pauseRunCard{grid-column:1;grid-row:2;padding:8px 16px}
+  html[data-layout="portrait"] #gameMenu.pauseMenu .pauseResume{grid-column:1;grid-row:3;min-height:42px}
+  html[data-layout="portrait"] #gameMenu.pauseMenu .pauseRulebook{grid-column:1;grid-row:4;min-height:44px}
+  html[data-layout="portrait"] #gameMenu.pauseMenu .pauseDanger{grid-column:1;grid-row:5}
+  html[data-layout="portrait"] #gameMenu.pauseMenu .pauseDev{grid-column:1;grid-row:6;min-height:30px}
+  html[data-layout="portrait"] #gameMenu.pauseMenu .menuBuildStamp{grid-column:2;grid-row:6;text-align:right!important}
+  html[data-layout="portrait"] #gameMenu.pauseMenu .pauseSettings{grid-column:2;grid-row:1/6;padding:10px 14px}
+  html[data-layout="portrait"] #gameMenu.pauseMenu .pauseSettings .routePreviewSetting+.routePreviewSetting{margin-top:8px;padding-top:8px}
+  html[data-layout="portrait"] .entryFlow{overflow-y:auto}
+}
+@media(max-width:640px){
+  html[data-layout="landscape"] body .app{grid-template-columns:82px minmax(0,1fr) 112px!important;column-gap:8px!important}
+  html[data-layout="landscape"] body .app .scoreValue{font-size:24px!important}
+  html[data-layout="landscape"] body .app #menuButton.wordmark{font-size:11px!important}
+  html[data-layout="landscape"] body .app .hand .domino{height:min(40px,100%)!important}
+  html[data-layout="landscape"] body .app .railActions .btn{font-size:10px!important;min-height:40px!important;height:40px!important}
+  html[data-layout="landscape"] .entryFlow .gameSelection{grid-template-columns:minmax(0,1fr) 148px;column-gap:12px;padding:12px}
+  html[data-layout="landscape"] .gameSelection h1{font-size:26px}
+  html[data-layout="landscape"] .gameSelection .entryPrimary,html[data-layout="landscape"] .gameSelection .entrySecondary{min-height:44px;font-size:11px}
+  html[data-layout="landscape"] #gameMenu.pauseMenu{width:calc(100% - 16px);overflow-y:auto}
+  html[data-layout="landscape"] #gameMenu.pauseMenu[open]{grid-template-columns:1fr;grid-template-rows:none;align-content:start}
+  html[data-layout="landscape"] #gameMenu.pauseMenu .pauseHead,html[data-layout="landscape"] #gameMenu.pauseMenu .pauseRunCard,html[data-layout="landscape"] #gameMenu.pauseMenu .pauseResume,html[data-layout="landscape"] #gameMenu.pauseMenu .pauseSettings,html[data-layout="landscape"] #gameMenu.pauseMenu .pauseRulebook,html[data-layout="landscape"] #gameMenu.pauseMenu .pauseDanger,html[data-layout="landscape"] #gameMenu.pauseMenu .pauseDev,html[data-layout="landscape"] #gameMenu.pauseMenu .menuBuildStamp{grid-column:1;grid-row:auto}
+  html[data-layout="landscape"] .commerceModal{width:calc(100vw - 16px)!important}
+  html[data-layout="landscape"] .commerceModal .marketOfferGrid{grid-template-columns:1fr!important}
+  html[data-layout="landscape"] body.tutorialCoachTop .app{grid-template-columns:150px minmax(0,1fr) 104px!important}
+}
+
+/* The Orientation row must not push the portrait pause past one screen. */
+@media(max-height:720px){
+  html[data-layout="portrait"] #gameMenu.pauseMenu{gap:8px}
+  html[data-layout="portrait"] #gameMenu.pauseMenu .pauseRunCard{padding:8px 16px}
+  html[data-layout="portrait"] #gameMenu.pauseMenu .pauseSettings{padding:10px 14px}
+  html[data-layout="portrait"] #gameMenu.pauseMenu .pauseSettings legend,html[data-layout="portrait"] #gameMenu.pauseMenu .pauseSoundHead label{margin-bottom:4px}
+  html[data-layout="portrait"] #gameMenu.pauseMenu .pauseSettings .routePreviewChoices button{min-height:30px}
+  html[data-layout="portrait"] #gameMenu.pauseMenu .pauseSettings .routePreviewSetting+.routePreviewSetting{margin-top:8px;padding-top:8px}
+  html[data-layout="portrait"] #gameMenu.pauseMenu .pauseSound{margin-top:8px;padding-top:8px}
+  html[data-layout="portrait"] #gameMenu.pauseMenu .pauseSound input[type="range"]{margin:4px 0 2px}
+  html[data-layout="portrait"] #gameMenu.pauseMenu .pauseDangerButton{min-height:38px}
+  html[data-layout="portrait"] #gameMenu.pauseMenu .pauseDev{min-height:30px}
+}
+
+/* CONTINUE + NEW RUN both visible: stack them, never share a cell. */
+html[data-layout="landscape"] .gameSelection:has(>#continueRun:not([hidden]))>#startRun{grid-row:3}
+html[data-layout="landscape"] .gameSelection:has(>#continueRun:not([hidden]))>#tutorialHubButton,
+html[data-layout="landscape"] .gameSelection:has(>#continueRun:not([hidden]))>#firstRunChoice{grid-row:4}
+html[data-layout="landscape"] .gameSelection:has(>#continueRun:not([hidden]))>#modCollectionSelectionButton{grid-row:5}
+html[data-layout="landscape"] .gameSelection #modeCarouselFrame{min-width:0;overflow:hidden}
+@media(max-width:640px){
+  html[data-layout="landscape"] body .app .railActions .btn{font-size:9px!important;padding:4px 1px!important;letter-spacing:0!important}
+  html[data-layout="landscape"] body .app .railActions .btn small{font-size:8px!important}
+}
+html[data-layout="landscape"] .gameSelection>#continueRun,html[data-layout="landscape"] .gameSelection>#startRun{align-self:start}
