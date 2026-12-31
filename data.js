@@ -83,7 +83,7 @@
     ],
     STAGE_SIZE:3,
     ROUND_REROLL_REWARD:1,
-    DRAG_Y_OFFSET:72,
+    DRAG_Y_OFFSET:0, /* Touch point = finger: no vertical drag offset in either orientation (.24). */
     LONG_PRESS_MS:500,
     LONG_PRESS_MOVE_TOLERANCE_PX:10,
     SHAKE_THRESHOLD:10,

@@ -231,3 +231,182 @@ html[data-layout="landscape"] body .app .modeIndicator{top:48px!important;bottom
 /* Mode indicator beside the wordmark, not over TARGET. */
 html[data-layout="landscape"] body .app #menuButton.wordmark{width:104px!important}
 html[data-layout="landscape"] body .app .modeIndicator{top:50%!important;left:112px!important;transform:translateY(-50%)!important}
+
+/* ================= .24 landscape updates =================
+   Splash/menu/game recomposed from Germán's iPhone captures; portrait is
+   untouched except the touch shell below. */
+
+/* Touch shell: size from the visual viewport (orientation.js syncs the
+   vars), so a stuck post-rotation visual viewport cannot offset taps. */
+body .app{height:var(--monoid-vv-height,100dvh)!important;max-height:var(--monoid-vv-height,100dvh)!important}
+.entryFlow{height:var(--monoid-vv-height,100dvh)}
+
+/* ---------- Splash: MONOID much larger, centred on the phone ---------- */
+html[data-layout="landscape"] .titleCard h1{
+  font-size:max(40px,min(20dvh,13vw));
+  transform:none;
+}
+
+/* ---------- Menu: recreate the portrait hierarchy ----------
+   Left: kicker, large MONOID, carousel with neighbours at the frame edge
+   (no dead side air). Right: one grouped action column — CONTINUE/START
+   primary, then NEW RUN/TUTORIALS with no void, COLLECTION last and
+   discreet, clear of the version stamp. Column wrap keeps the two
+   groups contiguous whatever combination is visible. */
+html[data-layout="landscape"] .entryFlow .gameSelection{
+  width:100%;max-width:none;height:min(var(--monoid-vv-height,100dvh),326px);max-height:var(--monoid-vv-height,100dvh);
+  margin:auto;padding:8px calc(16px + env(safe-area-inset-right)) 8px calc(16px + env(safe-area-inset-left));
+  display:flex;flex-direction:column;flex-wrap:wrap;
+  align-content:center;justify-content:center;
+  column-gap:36px;row-gap:10px;
+}
+html[data-layout="landscape"] .gameSelection .entryKicker{
+  width:min(432px,54vw);margin:0;text-align:center;
+}
+html[data-layout="landscape"] .gameSelection h1{
+  width:min(432px,54vw);font-size:clamp(40px,15dvh,60px);line-height:1.05;text-align:center;
+}
+html[data-layout="landscape"] .gameSelection #modeCarouselFrame{
+  width:min(432px,54vw);min-width:0;
+}
+html[data-layout="landscape"] .gameSelection>#continueRun,
+html[data-layout="landscape"] .gameSelection>#startRun,
+html[data-layout="landscape"] .gameSelection>#firstRunChoice,
+html[data-layout="landscape"] .gameSelection>#tutorialHubButton,
+html[data-layout="landscape"] .gameSelection>#modCollectionSelectionButton{
+  width:min(300px,34vw);
+}
+html[data-layout="landscape"] .gameSelection .entryPrimary,
+html[data-layout="landscape"] .gameSelection .entrySecondary{width:100%;min-height:52px}
+html[data-layout="landscape"] .gameSelection>#firstRunChoice button{width:100%}
+html[data-layout="landscape"] .gameSelection>#modCollectionSelectionButton{min-height:36px}
+/* The version stamp keeps its own corner; COLLECTION never sits on it. */
+html[data-layout="landscape"] .entryFlow{padding-bottom:0!important}
+html[data-layout="landscape"] .entryFlow #devBuildStamp{bottom:max(6px,env(safe-area-inset-bottom))!important}
+
+/* ---------- Game: consumables bottom-left, hand right ----------
+   bottomBar becomes display:contents so its children take grid cells:
+   hint + railActions in the left rail, handRail owning the right rail.
+   Rails share the board surface. */
+html[data-layout="landscape"] body .app{
+  background:#fff;
+  grid-template-columns:208px minmax(0,1fr) 208px!important;
+  grid-template-rows:56px auto auto minmax(0,1fr) auto auto!important;
+  column-gap:12px!important;row-gap:6px!important;
+  padding:calc(6px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))!important;
+}
+html[data-layout="landscape"] body.endlessPalette .app{background:#d6d3cb}
+html[data-layout="landscape"] body .app .bottomBar{display:contents!important}
+html[data-layout="landscape"] body .app .gameArea{grid-column:2;grid-row:1/7}
+html[data-layout="landscape"] body .app .handRail{grid-column:3!important;grid-row:1/7!important;height:auto!important;min-height:0!important}
+html[data-layout="landscape"] body .app .railActions{grid-column:1!important;grid-row:6!important}
+html[data-layout="landscape"] body .app .hint{grid-column:1!important;grid-row:5!important}
+html[data-layout="landscape"] body.monoidTourActive .app .railActions,
+html[data-layout="landscape"] body.monoidTourActive .app .handRail,
+html[data-layout="landscape"] body.monoidTourActive .app .hint{pointer-events:none}
+
+/* MONOID larger, mode symbol below it, both centred on the left rail. */
+html[data-layout="landscape"] body .app .gameHeader{grid-column:1;grid-row:1;position:relative!important;height:56px!important;min-height:56px!important;overflow:visible!important}
+html[data-layout="landscape"] body .app #menuButton.wordmark{
+  position:absolute!important;left:50%!important;top:0!important;
+  transform:translateX(-50%)!important;
+  width:auto!important;min-width:44px!important;max-width:none!important;
+  height:44px!important;min-height:44px!important;line-height:44px!important;
+  text-align:center!important;text-indent:.16em;overflow:visible!important;
+}
+html[data-layout="landscape"] body .app #menuButton.wordmark:active{transform:translateX(-50%) scale(.98)!important}
+html[data-layout="landscape"] body .app .modeIndicator{
+  left:50%!important;top:42px!important;bottom:auto!important;
+  transform:translateX(-50%) scale(1.35)!important;
+}
+
+/* Score/Target justified in the left rail: same row, same baseline,
+   same digit width, left-aligned — never pushed to the right. */
+html[data-layout="landscape"] body .app .scoreStrip{
+  grid-column:1;grid-row:2;
+  grid-template-columns:1fr 1fr!important;gap:12px!important;align-items:start!important;
+}
+html[data-layout="landscape"] body .app .scoreCard{min-height:0!important;padding:0!important;text-align:left!important}
+html[data-layout="landscape"] body .app .scoreCard .label{font-size:11px!important;letter-spacing:.14em!important}
+html[data-layout="landscape"] body .app .scoreValue{
+  /* --monoid-landscape-score-font is set by orientation.js only when a
+     long Target/Score would overflow its lane; both share the size. */
+  font-size:var(--monoid-landscape-score-font,34px)!important;line-height:1.05!important;margin:2px 0!important;
+  font-variant-numeric:tabular-nums!important;text-align:left!important;
+}
+html[data-layout="landscape"] body .app .scoreCaption{font-size:11px!important;line-height:1.25!important;min-height:14px!important;white-space:nowrap}
+html[data-layout="landscape"] body .app .metaStrip{
+  grid-column:1;grid-row:3;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;
+}
+
+/* Help text fully visible above the consumables; never clipped. */
+html[data-layout="landscape"] body .app .hint{
+  display:block!important;height:auto!important;min-height:34px!important;
+  margin:0!important;overflow:visible!important;
+  font-size:12.5px!important;line-height:1.35!important;text-align:left!important;
+  -webkit-line-clamp:unset!important;
+}
+
+/* Consumables: 2×2 at the bottom of the left rail. */
+html[data-layout="landscape"] body .app .railActions{
+  display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important;width:100%!important;
+}
+html[data-layout="landscape"] body .app .railActions .btn{
+  min-height:48px!important;height:48px!important;padding:6px 4px!important;
+  font-size:13px!important;line-height:1.1!important;
+}
+html[data-layout="landscape"] body .app .railActions .btn small{font-size:10px!important;margin-top:3px!important}
+
+/* Hand owns the right rail: tiles larger than .23 (88×44), none cut.
+   Explicit width keeps Safari from collapsing the flex child. */
+html[data-layout="landscape"] body .app .hand{gap:6px!important;justify-content:space-between!important}
+html[data-layout="landscape"] body .app .handSlot{flex:1 1 0!important;min-height:0!important;width:100%!important}
+html[data-layout="landscape"] body .app .handRail .tile{width:100%!important;height:100%!important}
+html[data-layout="landscape"] body .app .hand .domino{
+  width:clamp(88px,calc((var(--monoid-vv-height,100dvh) - 96px) * .42),128px)!important;
+  max-width:94%!important;height:auto!important;aspect-ratio:2/1!important;flex:0 0 auto!important;
+}
+html[data-layout="landscape"] body .app .hand.handOverflow[data-hand-count="6"] .domino{
+  width:clamp(88px,calc((var(--monoid-vv-height,100dvh) - 110px) * .33),104px)!important;
+}
+html[data-layout="landscape"] body .app .handHeader{flex:0 0 20px!important}
+
+/* Signal sign at the board's top-right, outside the board. The board is
+   3:4 and full-height, so its right edge sits 37.5dvh right of centre. */
+html[data-layout="landscape"] body .app .signalHud{
+  left:min(calc(50% + 37.5dvh + 10px),calc(100% - 38px))!important;
+  right:auto!important;top:8px!important;
+}
+
+/* Tutorial keeps coach left / board centre / hand right under contents. */
+html[data-layout="landscape"] body.tutorialCoachTop .app{
+  grid-template-columns:232px minmax(0,1fr) 150px!important;
+  grid-template-rows:auto auto minmax(0,1fr)!important;
+}
+html[data-layout="landscape"] body.tutorialCoachTop .app .gameArea{grid-column:2;grid-row:1/4}
+html[data-layout="landscape"] body.tutorialCoachTop .app .handRail{grid-column:3!important;grid-row:1/4!important}
+html[data-layout="landscape"] body.tutorialCoachTop .app .hint{display:none!important}
+html[data-layout="landscape"] body.tutorialCoachTop .app #hand .domino{width:min(110px,94%)!important}
+
+/* Forced landscape on a narrow viewport stays usable. */
+@media(max-width:640px){
+  html[data-layout="landscape"] body .app{grid-template-columns:132px minmax(0,1fr) 118px!important;column-gap:8px!important}
+  html[data-layout="landscape"] body .app .scoreValue{font-size:var(--monoid-landscape-score-font,24px)!important}
+  html[data-layout="landscape"] body .app .scoreCaption{font-size:9px!important}
+  html[data-layout="landscape"] body .app .railActions .btn{font-size:10px!important;min-height:44px!important;height:44px!important;padding:4px 1px!important;letter-spacing:0!important}
+  html[data-layout="landscape"] body .app .railActions .btn small{font-size:8px!important}
+  html[data-layout="landscape"] body .app .hand .domino{width:min(96px,94%)!important}
+  html[data-layout="landscape"] body .app .hint{font-size:11px!important}
+  html[data-layout="landscape"] .entryFlow .gameSelection{column-gap:14px;padding:8px}
+  html[data-layout="landscape"] .gameSelection .entryKicker,
+  html[data-layout="landscape"] .gameSelection h1,
+  html[data-layout="landscape"] .gameSelection #modeCarouselFrame{width:min(432px,56vw)}
+  html[data-layout="landscape"] .gameSelection>#continueRun,
+  html[data-layout="landscape"] .gameSelection>#startRun,
+  html[data-layout="landscape"] .gameSelection>#firstRunChoice,
+  html[data-layout="landscape"] .gameSelection>#tutorialHubButton,
+  html[data-layout="landscape"] .gameSelection>#modCollectionSelectionButton{width:min(300px,36vw)}
+  html[data-layout="landscape"] .gameSelection h1{font-size:34px}
+  html[data-layout="landscape"] .gameSelection .entryPrimary,
+  html[data-layout="landscape"] .gameSelection .entrySecondary{min-height:46px;font-size:11px}
+}

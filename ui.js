@@ -1003,7 +1003,7 @@
     ghost.style.width=px(p.rect.maxx-p.rect.minx);ghost.style.height=py(p.rect.maxy-p.rect.miny)
   }
   function moveDrag(e){
-    if(!drag.active||drag.pointerId!=null&&e.pointerId!=null&&drag.pointerId!==e.pointerId)return;e.preventDefault();maybeShakeRotate(e);if(drag.float){const r=board.getBoundingClientRect(),inside=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom,boardTileWidth=r.width/E.G*2,scale=inside?Math.max(.18,Math.min(1.2,boardTileWidth/30)):1.2;drag.float.style.left=e.clientX+'px';drag.float.style.top=(e.clientY-D.DRAG_Y_OFFSET)+'px';drag.float.style.setProperty('--drag-scale',scale)}
+    if(!drag.active||drag.pointerId!=null&&e.pointerId!=null&&drag.pointerId!==e.pointerId)return;e.preventDefault();maybeShakeRotate(e);if(drag.float){const r=board.getBoundingClientRect(),inside=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom,boardTileWidth=r.width/E.G*2,scale=inside?Math.max(.18,Math.min(1.2,boardTileWidth/30)):1.2;const vv=window.visualViewport;drag.float.style.left=(e.clientX+(vv?.offsetLeft||0))+'px';drag.float.style.top=(e.clientY-D.DRAG_Y_OFFSET+(vv?.offsetTop||0))+'px';drag.float.style.setProperty('--drag-scale',scale)}
     if(drag.kind==='ouroboros'){const next=ouroborosCandidate(e),c=next.candidate,o=drag.candidate,changed=(!c)!==(!o)||c&&(!o||c.x!==o.x||c.y!==o.y||c.rr!==o.rr);drag.candidate=c;drag.topologyBreaks=[];drag.invalidReason=next.reason;if(drag.float)drag.float.style.opacity=c?'0':'0.96';if(changed)updateOuroborosGhost(c);return}
     const raw=nearest(e.clientX,e.clientY),o=drag.candidate,c=latchedPlacementCandidate(raw,e),changed=(!c)!==(!o)||c&&(!o||c.x!==o.x||c.y!==o.y||c.rr!==o.rr);drag.candidate=c;
     if(changed){drag.topologyBreaks=c?(GAME.topologyBreaksForPlacement?.(drag.index,c)||[]):[];drag.preview=c&&(routePreviewMode()!=='off'||GAME.state().gameMode==='islands')?(GAME.previewPlacement?.(drag.index,c)||null):null}
@@ -1061,6 +1061,10 @@
   async function handlePointerUp(e){press.end(e);if(drag.active)await endDrag(e)}
   function handlePointerCancel(e){press.cancel();if(drag.active&&(drag.pointerId==null||e.pointerId==null||drag.pointerId===e.pointerId))cancelActiveDrag()}
   window.addEventListener('pointermove',handlePointerMove,{passive:false});window.addEventListener('pointerup',handlePointerUp);window.addEventListener('pointercancel',handlePointerCancel);
+  /* Rotation invalidates every cached pointer/board coordinate: a press or
+     drag started in the old orientation must never resolve in the new one. */
+  window.addEventListener('orientationchange',()=>{press.cancel();if(drag.active)cancelActiveDrag()});
+  window.addEventListener('resize',()=>{if(drag.active)drag.boardRect=null});
 
   function pc(id){return GAME.state().pieces.find(p=>p.id===id)}
   function setCascadeHighlight(pathPieceIds=[],activePieceIds=[]){

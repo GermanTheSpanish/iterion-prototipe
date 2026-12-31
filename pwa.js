@@ -7,7 +7,7 @@
   const nav=root.navigator||{},ua=nav.userAgent||'';
   const ios=/iPad|iPhone|iPod/i.test(ua)||(nav.platform==='MacIntel'&&(nav.maxTouchPoints||0)>1);
   const android=/Android/i.test(ua),mobile=ios||android;
-  const GUARD_KEY='monoidBackGuardV1',SHELL_BUILD='20261225.23';
+  const GUARD_KEY='monoidBackGuardV1',SHELL_BUILD='20261225.24';
   const state={deferredPrompt:null,installOutcome:null,swRegistered:false,swScope:null,backIntercepts:0,mobile,ios,android};
   const inDisplayMode=()=>!!(nav.standalone===true||root.matchMedia?.('(display-mode: fullscreen)').matches||root.matchMedia?.('(display-mode: standalone)').matches);
   Object.defineProperty(root,'__monoidPwa',{configurable:true,get:()=>({...state,installed:inDisplayMode()})});
@@ -69,6 +69,12 @@
       const color=root.getComputedStyle?.(entry)?.backgroundColor;
       if(color&&color!=='rgba(0, 0, 0, 0)'&&color!=='transparent')return color;
     }
+    /* Landscape rails share the board surface (.24), so the system strip
+       follows the board colour instead of the stage palette. */
+    if(doc.documentElement.dataset.layout==='landscape'){
+      const board=doc.getElementById('board'),boardBg=board&&root.getComputedStyle?.(board)?.backgroundColor;
+      if(boardBg&&boardBg!=='rgba(0, 0, 0, 0)'&&boardBg!=='transparent')return boardBg;
+    }
     const bg=root.getComputedStyle?.(doc.body)?.getPropertyValue('--bg')?.trim();
     if(bg)return bg;
     const color=root.getComputedStyle?.(doc.body)?.backgroundColor;
@@ -99,7 +105,9 @@
   new MutationObserver(syncShell).observe(doc.body,{subtree:true,attributes:true,attributeFilter:['hidden','aria-hidden','open']});
   new MutationObserver(syncSurfaceTheme).observe(doc.body,{attributes:true,attributeFilter:['class','data-stage-round','style']});
   new MutationObserver(syncSurfaceTheme).observe(doc.documentElement,{attributes:true,attributeFilter:['class']});
-  root.addEventListener('pageshow',syncShell);root.addEventListener('focus',syncShell);syncShell();
+  root.addEventListener('pageshow',syncShell);root.addEventListener('focus',syncShell);
+  root.addEventListener('resize',syncSurfaceTheme);root.addEventListener('orientationchange',()=>setTimeout(syncSurfaceTheme,80));
+  syncShell();
 
   async function registerServiceWorker(){
     if(!('serviceWorker'in nav))return;
