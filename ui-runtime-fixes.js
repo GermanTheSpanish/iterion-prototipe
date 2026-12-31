@@ -197,7 +197,7 @@
       const undoHtml=`UNDO<small>${state.consumables?.undo||0}</small>`,shopHtml=`TILE SHOP<small><span class="currencyAmount"><span class="currencyValue">${state.coins||0}</span><i class="currencyMark" aria-hidden="true"></i></span></small>`;
       if(move&&move.innerHTML!==moveHtml)move.innerHTML=moveHtml;if(reroll&&reroll.innerHTML!==rerollHtml)reroll.innerHTML=rerollHtml;if(undo&&undo.innerHTML!==undoHtml)undo.innerHTML=undoHtml;if(shop&&shop.innerHTML!==shopHtml)shop.innerHTML=shopHtml
     }
-    function syncMenu(){const menu=$('menuButton');if(!menu)return;if(menu.textContent!=='MONOID')menu.textContent='MONOID';menu.style.setProperty('font-size','clamp(17px,4.5vw,19px)','important');menu.style.setProperty('justify-content','center','important');menu.style.setProperty('gap','clamp(6px,2vw,10px)','important');menu.style.setProperty('letter-spacing','0','important')}
+    function syncMenu(){const menu=$('menuButton');if(!menu)return;if(menu.textContent!=='MONOID')menu.textContent='MONOID';const landscape=doc.documentElement.dataset.layout==='landscape';menu.style.setProperty('font-size',landscape?'22px':'clamp(17px,4.5vw,19px)','important');menu.style.setProperty('justify-content','center','important');menu.style.setProperty('gap','clamp(6px,2vw,10px)','important');menu.style.setProperty('letter-spacing',landscape?'.16em':'0','important')}
     let queued=false;
     function sync(){queued=false;ensureBoardMarks();ensureMenuHelp();syncMenu();syncActionLabels()}
     function schedule(){if(queued)return;queued=true;root.requestAnimationFrame(sync)}
@@ -210,7 +210,7 @@
   function installPhaseA(){
     if(root.__monoidPhaseAInstalled)return;
     root.__monoidPhaseAInstalled=true;
-    const BUILD_ID='20261225.23';
+    const BUILD_ID='20261225.24';
     const COMPACT_THRESHOLD=50000;
     const UNITS=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];
     const $=id=>doc.getElementById(id);

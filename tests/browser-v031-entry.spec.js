@@ -9,7 +9,7 @@ async function startTutorialFromHub(page,kind){await openTutorialHub(page);await
 
 async function placeTutorialTile(page,nextStep){
   const from=await page.locator('#hand .tile').first().boundingBox();expect(from).toBeTruthy();
-  const target=await page.evaluate(()=>{const g=window.__monoidGame,E=window.IterionEngine,D=window.IterionData,t=g.state().hand[0],all=g.candidatesForIndex(0),c=all[0];if(!t||!c)return null;const p=E.pieceFrom(t,c.x,c.y,0,c.rr,-1),b=document.querySelector('#board').getBoundingClientRect();return{x:b.left+(p.rect.minx+p.rect.maxx)/2/E.G*b.width,y:b.top+(p.rect.miny+p.rect.maxy)/2/E.H*b.height+(D.DRAG_Y_OFFSET||72)}});expect(target).toBeTruthy();
+  const target=await page.evaluate(()=>{const g=window.__monoidGame,E=window.IterionEngine,D=window.IterionData,t=g.state().hand[0],all=g.candidatesForIndex(0),c=all[0];if(!t||!c)return null;const p=E.pieceFrom(t,c.x,c.y,0,c.rr,-1),b=document.querySelector('#board').getBoundingClientRect();return{x:b.left+(p.rect.minx+p.rect.maxx)/2/E.G*b.width,y:b.top+(p.rect.miny+p.rect.maxy)/2/E.H*b.height+(D.DRAG_Y_OFFSET||0)}});expect(target).toBeTruthy();
   await page.mouse.move(from.x+from.width/2,from.y+from.height/2);await page.mouse.down();await page.mouse.move(from.x-20,from.y+from.height/2);await page.mouse.move(target.x,target.y);await page.mouse.up();
   if(nextStep)await expect(page.locator('#tutorialStep')).toContainText(nextStep,{timeout:12000});
   await expect.poll(()=>page.evaluate(()=>window.__monoidGame.state().running),{timeout:12000}).toBe(false)
@@ -135,7 +135,7 @@ test('critical raised title and screen isolation survive a missing presentation 
   const centerY=title.y+title.height/2;expect(centerY).toBeGreaterThan(844*.40);expect(centerY).toBeLessThan(844*.48);
   const assets=await page.locator('script[src],link[rel="stylesheet"]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('src')||n.getAttribute('href')));
   expect(assets.length).toBeGreaterThan(1);
-  expect(assets.every(url=>url.includes('?v=entry-0311')||url.endsWith('?v=20261225.23'))).toBe(true);
+  expect(assets.every(url=>url.includes('?v=entry-0311')||url.endsWith('?v=20261225.24'))).toBe(true);
   await page.mouse.click(12,12);
   await expect(page.locator('#titleCard')).toBeHidden();
   await expect(page.locator('#gameSelection')).toBeVisible();
