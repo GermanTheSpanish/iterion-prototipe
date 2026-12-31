@@ -21,7 +21,7 @@ test('fresh opening protects [0|0] and reserve count tracks only undrawn tiles',
   expect(await page.evaluate(()=>localStorage.getItem('monoid.ctx.fresh.monoid.firstRealOpening.v1'))).toBe('done');
 });
 
-test('remote carousel dominoes never paint through hidden slides, even during rapid changes',async({page})=>{
+test('every carousel level stays rendered in the strip, even during rapid changes',async({page})=>{
   await page.addInitScript(()=>localStorage.setItem('iterion.entryBypass.v1','false'));
   await page.setViewportSize({width:390,height:844});await page.goto('http://127.0.0.1:4173/');
   await page.locator('#titleCard').click();
@@ -32,7 +32,7 @@ test('remote carousel dominoes never paint through hidden slides, even during ra
       tile:getComputedStyle(slide.querySelector('.modeTile')).visibility
     })));
     expect(result.length).toBeGreaterThan(0);
-    for(const entry of result){expect(entry.slide).toBe('hidden');expect(entry.tile).toBe('hidden')}
+    for(const entry of result){expect(entry.slide).toBe('visible');expect(entry.tile).toBe('visible')}
   };
   await verify();
   for(let i=0;i<12;i++){

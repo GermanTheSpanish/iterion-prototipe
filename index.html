@@ -51,15 +51,15 @@ body{position:fixed;inset:0;background:var(--monoid-system-bg,var(--bg))}
 .titleCard{display:grid;place-items:center;place-content:center;width:100%;height:100%;min-height:0;text-align:center;cursor:pointer;touch-action:manipulation}
 .titleCard h1{margin:0;color:#151515;font-size:clamp(38px,14vw,68px);font-weight:650;letter-spacing:.24em;text-indent:.24em}
 </style>
-<link rel="stylesheet" href="ui-theme.css?v=20261225.20">
-<link rel="stylesheet" href="ui-gameplay-v2.css?v=20261225.20">
-<link rel="stylesheet" href="ouroboros-ux.css?v=20261225.20">
+<link rel="stylesheet" href="ui-theme.css?v=20261225.21">
+<link rel="stylesheet" href="ui-gameplay-v2.css?v=20261225.21">
+<link rel="stylesheet" href="ouroboros-ux.css?v=20261225.21">
 </head>
 <body>
 <div id="systemChromeTint" aria-hidden="true"></div>
 <div id="entryFlow" class="entryFlow" aria-live="polite">
   <section id="titleCard" class="entryScreen titleCard" role="button" tabindex="0" aria-label="Enter MONOID"><h1>MONOID</h1></section>
-  <section id="gameSelection" class="entryScreen gameSelection" hidden aria-labelledby="selectionTitle"><p class="entryKicker">GAME SELECTION</p><h1 id="selectionTitle">MONOID</h1><button id="modeClassic" class="modeCard"><span class="selectionDouble" aria-hidden="true"><i></i><i></i></span><strong>CLASSIC</strong><small>The original machine</small></button><div id="firstRunChoice" class="firstRunChoice"><button id="learnMonoid" class="entryPrimary">LEARN BASICS · 2 MIN</button></div><button id="startRun" class="entrySecondary">SKIP · START RUN</button><button id="continueRun" class="entryPrimary" hidden>CONTINUE RUN</button><button id="replayTutorial" class="entrySecondary">BASICS TUTORIAL</button><button id="systemsTutorial" class="entrySecondary">SYSTEMS TUTORIAL · 3 MIN</button><button id="modifiersTutorial" class="entrySecondary">MODIFIERS TUTORIAL · 2 MIN</button></section>
+  <section id="gameSelection" class="entryScreen gameSelection" hidden aria-labelledby="selectionTitle"><p class="entryKicker">GAME SELECTION</p><h1 id="selectionTitle">MONOID</h1><button id="modeClassic" class="modeCard"><span class="selectionDouble" aria-hidden="true"><i></i><i></i></span><strong>CLASSIC</strong><small>The original machine</small></button><button id="continueRun" class="entryPrimary" hidden>CONTINUE RUN</button><button id="startRun" class="entryPrimary">SKIP · START RUN</button><div id="firstRunChoice" class="firstRunChoice"><button id="learnMonoid" class="entrySecondary">LEARN BASICS · 2 MIN</button></div><button id="replayTutorial" class="entrySecondary">BASICS TUTORIAL</button><button id="systemsTutorial" class="entrySecondary">SYSTEMS TUTORIAL · 3 MIN</button><button id="modifiersTutorial" class="entrySecondary">MODIFIERS TUTORIAL · 2 MIN</button></section>
 </div>
 <div class="app" hidden inert aria-hidden="true">
   <div id="version" hidden></div>
@@ -110,7 +110,7 @@ body{position:fixed;inset:0;background:var(--monoid-system-bg,var(--bg))}
 <dialog id="cascadeFastForwardOffer" class="gameMenu cascadeFastForwardOffer" aria-labelledby="cascadeOfferTitle"><h2 id="cascadeOfferTitle">LONG CASCADE</h2><p>The signal is taking longer to play. Enable Fast Forward for this run?</p><p>Full playback and the detailed score recap stay available in the MONOID menu.</p><div class="cascadeOfferActions"><button type="button" id="cascadeOfferKeep" class="menuAction">KEEP FULL</button><button type="button" id="cascadeOfferEnable" class="menuAction">FAST FORWARD</button></div></dialog>
 <div id="overlay" class="overlay"><div class="modal"><h2 id="overlayTitle"></h2><div id="overlayBody"></div><div class="modalActions"><button id="overlayPrimary" class="primary"></button><button id="overlaySecondary" class="secondary"></button><button id="overlayTertiary" class="secondary"></button></div></div></div>
 <div id="toast" class="toast"></div>
-<script src="score.js?v=20261225.20"></script><script src="engine.js?v=20261225.20"></script><script src="data.js?v=20261225.20"></script><script src="mods.js?v=20261225.20"></script><script src="circuits.js?v=entry-0311"></script><script src="mod-guidance.js?v=20261225.20"></script><script src="game.js?v=20261225.20"></script><script src="help.js?v=20261225.20"></script><script src="profile.js?v=20261225.20"></script><script src="marks-data.js?v=20261225.20"></script><script src="marks.js?v=20261225.20"></script><script src="gesture.js?v=20261225.20"></script><script src="presentation.js?v=20261225.20"></script><script src="playtest-batch-store.js?v=20261225.20"></script><script src="run-backup.js?v=20261225.20"></script><script src="playtest-telemetry.js?v=20261225.20"></script><script src="ui.js?v=20261225.20"></script><script src="tutorial-controller.js?v=entry-0311"></script><script src="ux-pass.js?v=20261225.20"></script>
-<script type="module" src="music-runtime.js?v=20261225.20"></script>
+<script src="score.js?v=20261225.21"></script><script src="engine.js?v=20261225.21"></script><script src="data.js?v=20261225.21"></script><script src="mods.js?v=20261225.21"></script><script src="circuits.js?v=entry-0311"></script><script src="mod-guidance.js?v=20261225.21"></script><script src="game.js?v=20261225.21"></script><script src="help.js?v=20261225.21"></script><script src="profile.js?v=20261225.21"></script><script src="marks-data.js?v=20261225.21"></script><script src="marks.js?v=20261225.21"></script><script src="gesture.js?v=20261225.21"></script><script src="presentation.js?v=20261225.21"></script><script src="playtest-batch-store.js?v=20261225.21"></script><script src="run-backup.js?v=20261225.21"></script><script src="playtest-telemetry.js?v=20261225.21"></script><script src="ui.js?v=20261225.21"></script><script src="tutorial-controller.js?v=entry-0311"></script><script src="ux-pass.js?v=20261225.21"></script>
+<script type="module" src="music-runtime.js?v=20261225.21"></script>
 </body>
 </html>
