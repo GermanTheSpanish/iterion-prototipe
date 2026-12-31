@@ -671,7 +671,7 @@ body.endlessPalette .currencyMark,body.infinitePalette .currencyMark{color:curre
 /* Late-game surface contrast: entry is always light; pale signal cards own their ink. */
 .entryFlow:has(.titleCard:not([hidden])),.entryFlow:has(.gameSelection:not([hidden])){--ink:#151515;--muted:#61615b;--line:#b8b8b0;color:#151515;color-scheme:light}
 .entryFlow #devBuildStamp{color:#61615b!important;opacity:1!important}
-.entryFlow .entrySecondary:disabled{opacity:.68}
+.entryFlow .entrySecondary:disabled{opacity:.68}.entryFlow .entryPrimary:disabled{background:#b9b9b3;border-color:#b9b9b3;color:#61615b}
 .board .signalValue{color:#20201e!important;background-color:rgba(255,255,252,.97)!important}
 .board .signalValue.echoLane{background-color:#f2f1e9!important}
 .board .signalValue.add strong{color:#20201e!important;-webkit-text-stroke:0!important}

@@ -9,18 +9,10 @@
   }
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   const ACTIVE_MODE_KEY='iterion.activeRunMode.v1';
-  const SPACING=98;
-  const MAGNET_RADIUS=30;
-  const MAGNET_STRENGTH=.72;
-  const SWIPE_THRESHOLD=28;
-  const MIN_FLING_DISTANCE=18;
-  const FLING_PROJECTION_MS=70;
-  const SETTLE_APPROACH_MS=250;
-  const SETTLE_LAND_MS=140;
-  const SETTLE_MIN_APPROACH_MS=140;
-  const SETTLE_MIN_LAND_MS=70;
-  const SETTLE_MS=SETTLE_APPROACH_MS+SETTLE_LAND_MS;
-  const SETTLE_OVERSHOOT=8;
+  const SPACING=104;
+  const MOMENTUM_MS=140;
+  const MAX_FLING_STEPS=5;
+  const MIN_FLING_VELOCITY=.4;
   const INSPECT_HOLD_MS=500;
   const INSPECT_MOVE_TOLERANCE=10;
   const MODES=Object.freeze([
@@ -42,34 +34,39 @@
     if(offset<-half)offset+=MODES.length;
     return offset
   }
-  function magnetizeDrag(value){
-    const x=Math.max(-SPACING,Math.min(SPACING,Number(value)||0)),targets=[-SPACING,0,SPACING];
-    let target=targets[0];for(const candidate of targets)if(Math.abs(x-candidate)<Math.abs(x-target))target=candidate;
-    const distance=target-x,abs=Math.abs(distance);if(abs>=MAGNET_RADIUS)return x;
-    const pull=MAGNET_STRENGTH*(1-abs/MAGNET_RADIUS);return x+distance*pull
+  function stripOffset(index,position){
+    const raw=(Number(index)||0)-(Number(position)||0),n=MODES.length;
+    return((raw+n/2)%n+n)%n-n/2
   }
-  function settleProfile(startShift,targetShift){
-    const remaining=Math.min(SPACING,Math.abs((Number(targetShift)||0)-(Number(startShift)||0))),t=remaining/SPACING,strength=t*t*(3-2*t);
-    return Object.freeze({remaining,strength,overshoot:SETTLE_OVERSHOOT*strength,approachMs:Math.round(SETTLE_MIN_APPROACH_MS+(SETTLE_APPROACH_MS-SETTLE_MIN_APPROACH_MS)*strength),landMs:Math.round(SETTLE_MIN_LAND_MS+(SETTLE_LAND_MS-SETTLE_MIN_LAND_MS)*strength)})
+  function flickTarget(position,velocityPxPerMs,startPosition){
+    const pos=Number(position)||0,velocity=Number(velocityPxPerMs)||0,base=Math.round(pos);
+    if(Math.abs(velocity)<MIN_FLING_VELOCITY){
+      const start=Number.isFinite(startPosition)?startPosition:base,delta=pos-start;
+      if(Math.abs(delta)<=.3)return Math.round(start);
+      return Math.round(pos+.2*Math.sign(delta))
+    }
+    const projected=pos-velocity*MOMENTUM_MS/SPACING;
+    return Math.max(base-MAX_FLING_STEPS,Math.min(base+MAX_FLING_STEPS,Math.round(projected)))
+  }
+  function velocityFromSamples(samples,now){
+    if(!samples||samples.length<2)return 0;
+    let window=samples.filter(sample=>sample.t>=now-120);
+    if(window.length<2||window[window.length-1].t-window[0].t<40)window=samples;
+    const first=window[0],last=window[window.length-1],dt=Math.max(40,last.t-first.t);
+    return Math.max(-3,Math.min(3,(last.x-first.x)/dt))
   }
   function injectStyles(doc){
     if(doc.getElementById('monoidModeCarouselStyles'))return;
     const style=doc.createElement('style');style.id='monoidModeCarouselStyles';style.textContent=`
-.modeCarouselFrame{position:relative;display:grid!important;grid-template-rows:116px auto auto;justify-items:center;gap:9px;width:min(240px,72vw);min-height:196px;padding:18px 0 16px!important;overflow:hidden;color:#151515;cursor:default}
+.modeCarouselFrame{position:relative;display:grid!important;grid-template-rows:116px auto auto;justify-items:center;gap:9px;width:min(340px,92vw);min-height:196px;padding:18px 0 16px!important;overflow:hidden;color:#151515;cursor:default}
 .modeCarouselViewport{position:relative;width:100%;height:116px;overflow:hidden;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
 .modeCarouselViewport.isDragging{cursor:grabbing}
-.modeSlide{appearance:none;position:absolute;left:50%;top:2px;width:72px;height:112px;margin:0;padding:0;border:0;background:transparent;color:#151515;display:grid;place-items:center;transform:translateX(-50%);translate:var(--mode-x,0px) 0;transform-origin:center;transition:translate .24s cubic-bezier(.22,.72,.24,1),opacity .18s ease;will-change:translate,opacity;touch-action:none}
-.modeCarouselViewport.isDragging .modeSlide,.modeCarouselViewport.isRebasing .modeSlide{transition:none!important}
-.modeCarouselViewport.isPulling .modeSlide{transition:translate var(--settle-approach-ms,${SETTLE_APPROACH_MS}ms) cubic-bezier(.30,0,.22,1),opacity .18s ease}
-.modeCarouselViewport.isLanding .modeSlide{transition:translate var(--settle-land-ms,${SETTLE_LAND_MS}ms) cubic-bezier(.18,.72,.28,1),opacity .12s ease}
-.modeSlide.isSelected{z-index:3}.modeSlide.isNeighbor{z-index:2}.modeSlide.isRemote,.modeSlide.isRemote .modeTile{visibility:hidden!important;pointer-events:none}.modeSlide.isLocked .modeTile{filter:grayscale(1);opacity:.28}
+.modeSlide{appearance:none;position:absolute;left:50%;top:2px;width:72px;height:112px;margin:0;padding:0;border:0;background:transparent;color:#151515;display:grid;place-items:center;transform:translateX(-50%);translate:var(--mode-x,0px) 0;transform-origin:center;will-change:translate,opacity;touch-action:none}
+.modeSlide.isSelected{z-index:3}.modeSlide.isNeighbor{z-index:2}.modeSlide.isRemote{z-index:1;pointer-events:none}.modeSlide.isLocked .modeTile{filter:grayscale(1);opacity:.45}.modeLockBadge{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);z-index:4;padding:2px 6px;border:1px solid #151515;border-radius:3px;background:#f7f7f4;color:#151515;font-size:8px;font-weight:800;letter-spacing:.14em;white-space:nowrap}.modeLockBadge[hidden]{display:none}
 .modeSlide:focus-visible{outline:1px solid #151515;outline-offset:2px}
 .modeSlide .selectionDouble{margin:0;flex:none;box-shadow:none;transform-origin:center}
-.modeSlide .modeTile{transform:scale(var(--tile-scale,1));transition:transform .18s ease}
+.modeSlide .modeTile{transform:scale(var(--tile-scale,1))}
 .modeTileZero i:after{display:none}.modeTileEyes i:after{display:block!important}.modeTileFrames i:after,.modeTileRiver i:after,.modeTileLoom i:after,.modeTilePeaks i:after,.modeTileIslands i:after{display:none!important}.modeTileFrames i b,.modeTileRiver i b,.modeTileLoom i b,.modeTilePeaks i b,.modeTileIslands i b{position:absolute;width:7px;height:7px;border-radius:50%;background:#151515;transform:translate(-50%,-50%)}.modeTileFrames i b:first-child,.modeTileRiver i b:first-child{left:28%;top:28%}.modeTileFrames i b:last-child,.modeTileRiver i b:last-child{left:72%;top:72%}.modeTileRiver i b:nth-child(2){left:50%;top:50%}.modeTileLoom i b:nth-child(1),.modeTilePeaks i b:nth-child(1){left:28%;top:28%}.modeTileLoom i b:nth-child(2),.modeTilePeaks i b:nth-child(2){left:72%;top:28%}.modeTileLoom i b:nth-child(3),.modeTilePeaks i b:nth-child(3){left:28%;top:72%}.modeTileLoom i b:nth-child(4),.modeTilePeaks i b:nth-child(4){left:72%;top:72%}.modeTilePeaks i b:nth-child(5){left:50%;top:50%}.modeTileIslands i b:nth-child(1){left:28%;top:23%}.modeTileIslands i b:nth-child(2){left:72%;top:23%}.modeTileIslands i b:nth-child(3){left:28%;top:50%}.modeTileIslands i b:nth-child(4){left:72%;top:50%}.modeTileIslands i b:nth-child(5){left:28%;top:77%}.modeTileIslands i b:nth-child(6){left:72%;top:77%}
-.modeCarouselViewport.isDragging .modeTile,.modeCarouselViewport.isRebasing .modeTile{transition:none!important}
-.modeCarouselViewport.isPulling .modeTile{transition:transform var(--settle-approach-ms,${SETTLE_APPROACH_MS}ms) cubic-bezier(.30,0,.22,1)}
-.modeCarouselViewport.isLanding .modeTile{transition:transform var(--settle-land-ms,${SETTLE_LAND_MS}ms) cubic-bezier(.18,.72,.28,1)}
 .modeTileInfinite,.modeTileLocked{position:relative;overflow:hidden}
 .modeTileInfinite{background:#151515!important;border-color:#151515!important;color:#fff}
 .modeTileInfinite::after,.modeTileLocked::after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;transform:translateY(-50%);background:currentColor;opacity:.9}
@@ -78,7 +75,7 @@
 .modeCarouselFrame>strong{font-size:15px;letter-spacing:.13em;line-height:1.1}
 .modeCarouselFrame>small{min-height:16px;color:#61615b;line-height:1.2}
 .modeCarouselFrame[data-mode-available="false"]>strong,.modeCarouselFrame[data-mode-available="false"]>small{color:#777771}
-@media(prefers-reduced-motion:reduce){.modeSlide,.modeCarouselViewport.isDragging .modeSlide,.modeCarouselViewport.isPulling .modeSlide,.modeCarouselViewport.isLanding .modeSlide,.modeSlide .modeTile{transition:none!important}}
+
 `;
     doc.head.appendChild(style)
   }
@@ -102,17 +99,18 @@
     const originalStart=startRun.onclick,originalContinue=continueRun?.onclick||null;
     const frame=doc.createElement('div');frame.id='modeCarouselFrame';frame.className='modeCard modeCarouselFrame';frame.tabIndex=0;frame.setAttribute('role','group');frame.setAttribute('aria-label','Game mode selector');
     const viewport=doc.createElement('div');viewport.id='modeCarouselViewport';viewport.className='modeCarouselViewport';
-    const slides=MODES.map((mode,index)=>{const button=doc.createElement('button');button.type='button';button.className='modeSlide';button.dataset.mode=mode.id;button.dataset.index=String(index);button.innerHTML=tileMarkup(mode);viewport.appendChild(button);return button});
+    const slides=MODES.map((mode,index)=>{const button=doc.createElement('button');button.type='button';button.className='modeSlide';button.dataset.mode=mode.id;button.dataset.index=String(index);button.innerHTML=tileMarkup(mode)+'<span class="modeLockBadge" hidden>LOCKED</span>';viewport.appendChild(button);return button});
     slides[0].id='modeClassic';
     const name=doc.createElement('strong');name.id='modeName';
     const description=doc.createElement('small');description.id='modeDescription';
     frame.append(viewport,name,description);oldClassic.replaceWith(frame);
     const initialMode=root.__monoidSelectedMode||root.__monoidActiveMode||root.localStorage?.getItem(activeModeKey)||'classic';
     const requestedIndex=Math.max(0,MODES.findIndex(mode=>mode.id===initialMode));
-    let selected=modeAvailable(MODES[requestedIndex])?requestedIndex:0,drag=null,inspectHold=null,suppressClickUntil=0,settleTimer=0,settleState=null;
-    function render(trackX=0){
+    let selected=modeAvailable(MODES[requestedIndex])?requestedIndex:0,position=selected,drag=null,inspectHold=null,suppressClickUntil=0,animation=null;
+    function render(){
+      selected=wrapIndex(Math.round(position));
       const mode=MODES[selected],available=modeAvailable(mode);frame.dataset.mode=mode.id;frame.dataset.modeAvailable=String(available);name.textContent=available?mode.name:'LOCKED';description.textContent=available?mode.description:'Progress to unlock';startRun.disabled=!available;
-      slides.forEach((slide,i)=>{const item=MODES[i],itemAvailable=modeAvailable(item),offset=cyclicOffset(i,selected),abs=Math.abs(offset),x=offset*SPACING+trackX,progress=Math.min(1,Math.abs(x)/SPACING),scale=1-.18*progress,opacity=1-.22*progress;slide.classList.toggle('isSelected',offset===0);slide.classList.toggle('isNeighbor',abs===1);slide.classList.toggle('isRemote',abs>1);slide.classList.toggle('isLocked',!itemAvailable);slide.setAttribute('aria-label',`${itemAvailable?item.name:'Locked game mode'}. ${offset===0&&item.kind!=='locked'?'Tap to inspect.':'Tap to select.'}`);slide.setAttribute('aria-disabled',item.kind==='locked'?'true':'false');slide.setAttribute('aria-pressed',offset===0?'true':'false');slide.tabIndex=abs<=1?0:-1;slide.style.opacity=String(opacity);slide.style.setProperty('--mode-x',`${x}px`);slide.style.setProperty('--tile-scale',String(scale))});
+      slides.forEach((slide,i)=>{const item=MODES[i],itemAvailable=modeAvailable(item),offset=stripOffset(i,position),abs=Math.abs(offset),x=offset*SPACING,scale=1-.16*Math.min(abs,2),opacity=abs<=1?1-.25*abs:Math.max(.16,.75-.3*(abs-1));slide.classList.toggle('isSelected',abs<.5);slide.classList.toggle('isNeighbor',abs>=.5&&abs<1.5);slide.classList.toggle('isRemote',abs>=1.5);slide.classList.toggle('isLocked',!itemAvailable);const badge=slide.querySelector('.modeLockBadge');if(badge)badge.hidden=itemAvailable;slide.setAttribute('aria-label',`${itemAvailable?item.name:'Locked game mode'}. ${abs<.5&&item.kind!=='locked'?'Tap to inspect.':'Tap to select.'}`);slide.setAttribute('aria-disabled',item.kind==='locked'?'true':'false');slide.setAttribute('aria-pressed',abs<.5?'true':'false');slide.tabIndex=abs<.5?0:-1;slide.inert=abs>=1.5;if(abs>=1.5)slide.setAttribute('aria-hidden','true');else slide.removeAttribute('aria-hidden');slide.style.opacity=String(opacity);slide.style.setProperty('--mode-x',`${x}px`);slide.style.setProperty('--tile-scale',String(scale))});
       root.__monoidSelectedMode=mode.id;if(root.__monoidModes)root.__monoidModes.selected=mode.id;
       if(render.lastMode!==mode.id){const first=render.lastMode===undefined;render.lastMode=mode.id;
        if(!first)root.dispatchEvent?.(new CustomEvent('monoid:audio',{detail:{type:'ui',kind:available?'mode':'mode-locked',index:selected,mode:mode.id}}))}
@@ -125,8 +123,8 @@
       cancelInspectHold();const mode=MODES[index];if(!mode||mode.kind==='locked'||(event.button!=null&&event.button!==0))return;
       const hold={id:event.pointerId,startX:event.clientX,startY:event.clientY,index,fired:false,timer:0};
       hold.timer=root.setTimeout(()=>{
-        if(inspectHold!==hold)return;hold.fired=true;suppressClickUntil=Date.now()+SETTLE_MS+180;
-        if(drag?.id===hold.id){drag=null;viewport.classList.remove('isDragging');render(0)}
+        if(inspectHold!==hold)return;hold.fired=true;suppressClickUntil=Date.now()+600;
+        if(drag?.id===hold.id){drag=null;viewport.classList.remove('isDragging');position=Math.round(position);render()}
         const inspect=root.__monoidInspectMode;
         if(typeof inspect==='function')inspect(mode.id);
         else root.dispatchEvent?.(new CustomEvent('monoid:inspect-mode',{detail:{modeId:mode.id}}))
@@ -141,50 +139,50 @@
       if(!inspectHold||inspectHold.id!==event.pointerId)return false;
       const fired=!!inspectHold.fired;cancelInspectHold();return fired
     }
-    function clearSettleTimer(){if(settleTimer){root.clearTimeout(settleTimer);settleTimer=0}}
-    function clearSettleVars(){viewport.style.removeProperty('--settle-approach-ms');viewport.style.removeProperty('--settle-land-ms')}
-    function commitSettle(){
-      if(!settleState)return;
-      const next=settleState.next;
-      clearSettleTimer();viewport.classList.remove('isPulling','isLanding');viewport.classList.add('isRebasing');selected=next;render(0);void viewport.offsetWidth;viewport.classList.remove('isRebasing');clearSettleVars();settleState=null
-    }
     function stopSettling(commit=true){
-      if(settleState){if(commit)commitSettle();else{clearSettleTimer();settleState=null;viewport.classList.remove('isPulling','isLanding','isRebasing');clearSettleVars()}}
-      else{viewport.classList.remove('isPulling','isLanding','isRebasing');clearSettleVars()}
+      if(!animation)return;
+      root.cancelAnimationFrame?.(animation.frame);
+      if(commit)position=wrapIndex(animation.target);
+      animation=null;viewport.classList.remove('isSettling');render()
     }
-    function settle(next,startShift,targetShift){
+    function animateTo(target){
       stopSettling(true);
-      const nextIndex=wrapIndex(next),reduced=root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      if(reduced){viewport.classList.remove('isDragging');selected=nextIndex;render(0);return MODES[selected]}
-      const travel=targetShift-startShift,direction=Math.sign(travel)||Math.sign(-startShift),profile=settleProfile(startShift,targetShift);
-      if(!direction||profile.remaining<.5){selected=nextIndex;render(0);return MODES[selected]}
-      const overshootShift=targetShift+direction*profile.overshoot;
-      viewport.style.setProperty('--settle-approach-ms',`${profile.approachMs}ms`);viewport.style.setProperty('--settle-land-ms',`${profile.landMs}ms`);
-      settleState={next:nextIndex,targetShift,profile};viewport.classList.remove('isDragging','isLanding');viewport.classList.add('isPulling');void viewport.offsetWidth;render(overshootShift);
-      settleTimer=root.setTimeout(()=>{if(!settleState)return;viewport.classList.remove('isPulling');viewport.classList.add('isLanding');void viewport.offsetWidth;render(settleState.targetShift);settleTimer=root.setTimeout(commitSettle,settleState.profile.landMs+20)},profile.approachMs);
-      return MODES[nextIndex]
+      const reduced=root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if(reduced||Math.abs(target-position)<.001){position=wrapIndex(target);render();return MODES[selected]}
+      const from=position,distance=target-from,duration=Math.max(220,Math.min(780,220+150*Math.abs(distance))),started=root.performance?.now?.()??Date.now();
+      viewport.classList.add('isSettling');
+      const step=now=>{
+        if(!animation)return;
+        const t=Math.min(1,(now-started)/duration);
+        const eased=Math.abs(distance)<=1.05?1+1.35*Math.pow(t-1,3)+.35*Math.pow(t-1,2):1-Math.pow(1-t,3);
+        position=from+distance*eased;render();
+        if(t<1)animation.frame=root.requestAnimationFrame(step);
+        else{animation=null;viewport.classList.remove('isSettling');position=wrapIndex(target);render()}
+      };
+      animation={target,frame:root.requestAnimationFrame(step)};
+      return MODES[wrapIndex(target)]
     }
     function select(index){
-      stopSettling(true);viewport.classList.add('isRebasing');selected=clampIndex(index);render(0);void viewport.offsetWidth;viewport.classList.remove('isRebasing');return MODES[selected]
+      stopSettling(false);position=clampIndex(index);render();return MODES[selected]
     }
-    slides.forEach((slide,i)=>{slide.addEventListener('pointerdown',e=>startInspectHold(e,i));slide.addEventListener('click',e=>{e.preventDefault();if(Date.now()<suppressClickUntil)return;const offset=cyclicOffset(i,selected);if(offset===0){const mode=MODES[i],inspect=root.__monoidInspectMode;if(mode?.kind!=='locked'&&typeof inspect==='function')inspect(mode.id);return}if(Math.abs(offset)!==1)return;if(settleState)stopSettling(true);settle(i,0,-offset*SPACING)})});
-    viewport.addEventListener('pointerdown',e=>{if(e.button!=null&&e.button!==0)return;stopSettling(true);const now=root.performance?.now?.()??Date.now(),slide=e.target?.closest?.('.modeSlide'),tapIndex=slide?Number(slide.dataset.index):-1;drag={id:e.pointerId,startX:e.clientX,lastX:e.clientX,lastAt:now,velocityX:0,visualX:0,tapIndex};viewport.classList.add('isDragging');viewport.setPointerCapture?.(e.pointerId)});
-    viewport.addEventListener('pointermove',e=>{trackInspectHold(e);if(!drag||e.pointerId!==drag.id)return;const now=root.performance?.now?.()??Date.now(),dt=Math.max(1,now-drag.lastAt),instant=(e.clientX-drag.lastX)/dt;drag.velocityX=drag.velocityX*.62+instant*.38;drag.lastX=e.clientX;drag.lastAt=now;drag.visualX=magnetizeDrag(e.clientX-drag.startX);render(drag.visualX)});
+    slides.forEach((slide,i)=>{slide.addEventListener('pointerdown',e=>startInspectHold(e,i));slide.addEventListener('click',e=>{e.preventDefault();if(Date.now()<suppressClickUntil)return;const offset=stripOffset(i,position);if(Math.abs(offset)<.5){const mode=MODES[i],inspect=root.__monoidInspectMode;if(mode?.kind!=='locked'&&typeof inspect==='function')inspect(mode.id);return}animateTo(Math.round(position+offset))})});
+    viewport.addEventListener('pointerdown',e=>{if(e.button!=null&&e.button!==0)return;stopSettling(true);const now=root.performance?.now?.()??Date.now(),slide=e.target?.closest?.('.modeSlide'),tapIndex=slide?Number(slide.dataset.index):-1;drag={id:e.pointerId,startX:e.clientX,startPosition:position,lastX:e.clientX,samples:[{x:e.clientX,t:now}],tapIndex};viewport.classList.add('isDragging');viewport.setPointerCapture?.(e.pointerId)});
+    viewport.addEventListener('pointermove',e=>{trackInspectHold(e);if(!drag||e.pointerId!==drag.id)return;const now=root.performance?.now?.()??Date.now();drag.lastX=e.clientX;drag.samples.push({x:e.clientX,t:now});if(drag.samples.length>24)drag.samples.shift();position=drag.startPosition-(e.clientX-drag.startX)/SPACING;render()});
     function finishDrag(e){
-      const inspected=finishInspectHold(e);if(inspected){drag=null;viewport.classList.remove('isDragging');render(0);return}
+      const inspected=finishInspectHold(e);if(inspected){drag=null;viewport.classList.remove('isDragging');position=Math.round(position);render();return}
       if(!drag||e.pointerId!==drag.id)return;
-      const dx=drag.lastX-drag.startX,projected=dx+drag.velocityX*FLING_PROJECTION_MS,startShift=drag.visualX,tapIndex=drag.tapIndex,tapOffset=tapIndex>=0?cyclicOffset(tapIndex,selected):null,isTap=Math.abs(dx)<6&&Math.abs(projected)<10;
-      if(isTap&&tapOffset===0){const mode=MODES[tapIndex],inspect=root.__monoidInspectMode;drag=null;viewport.classList.remove('isDragging');suppressClickUntil=Date.now()+SETTLE_MS+80;render(0);if(mode?.kind!=='locked'&&typeof inspect==='function')inspect(mode.id);return}
-      if(isTap&&Math.abs(tapOffset)===1){drag=null;viewport.classList.remove('isDragging');suppressClickUntil=Date.now()+SETTLE_MS+80;settle(tapIndex,startShift,-tapOffset*SPACING);return}
-      const distanceEnough=Math.abs(dx)>=SWIPE_THRESHOLD,flingEnough=Math.abs(dx)>=MIN_FLING_DISTANCE&&Math.abs(projected)>=SWIPE_THRESHOLD,delta=distanceEnough||flingEnough?(projected<0?1:-1):0,next=delta?stepIndex(selected,delta):selected,targetShift=-delta*SPACING;
-      drag=null;viewport.classList.remove('isDragging');suppressClickUntil=Date.now()+SETTLE_MS+80;settle(next,startShift,targetShift)
+      const now=root.performance?.now?.()??Date.now(),dx=drag.lastX-drag.startX,velocity=velocityFromSamples(drag.samples,now),startPosition=drag.startPosition,tapIndex=drag.tapIndex,tapOffset=tapIndex>=0?stripOffset(tapIndex,position):null,isTap=Math.abs(dx)<6;
+      drag=null;viewport.classList.remove('isDragging');suppressClickUntil=Date.now()+600;
+      if(isTap&&tapOffset!==null&&Math.abs(tapOffset)<.5){const mode=MODES[tapIndex],inspect=root.__monoidInspectMode;position=Math.round(position);render();if(mode?.kind!=='locked'&&typeof inspect==='function')inspect(mode.id);return}
+      if(isTap&&tapOffset!==null){animateTo(Math.round(position+tapOffset));return}
+      animateTo(flickTarget(position,velocity,startPosition))
     }
-    viewport.addEventListener('pointerup',finishDrag);viewport.addEventListener('pointercancel',e=>{finishInspectHold(e);if(!drag||e.pointerId!==drag.id)return;const startShift=drag.visualX;drag=null;viewport.classList.remove('isDragging');settle(selected,startShift,0)});
-    frame.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();settle(stepIndex(selected,1),0,-SPACING)}else if(e.key==='ArrowLeft'){e.preventDefault();settle(stepIndex(selected,-1),0,SPACING)}});
+    viewport.addEventListener('pointerup',finishDrag);viewport.addEventListener('pointercancel',e=>{finishInspectHold(e);if(!drag||e.pointerId!==drag.id)return;drag=null;viewport.classList.remove('isDragging');animateTo(Math.round(position))});
+    frame.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();animateTo(Math.round(position)+1)}else if(e.key==='ArrowLeft'){e.preventDefault();animateTo(Math.round(position)-1)}});
     startRun.onclick=function(event){stopSettling(true);const mode=MODES[selected];if(!modeAvailable(mode)){root.dispatchEvent?.(new CustomEvent('monoid:audio',{detail:{type:'ui',kind:'locked',index:selected}}));return false}root.dispatchEvent?.(new CustomEvent('monoid:audio',{detail:{type:'ui',kind:'confirm',index:selected}}));root.__monoidSelectedMode=mode.id;return originalStart?.call(this,event)}
     if(continueRun)continueRun.onclick=function(event){stopSettling(true);return originalContinue?.call(this,event)};
     root.__monoidModes={modes:MODES,selected:MODES[selected].id,get active(){return root.localStorage?.getItem(activeModeKey)||'classic'},isAvailable:id=>{const mode=MODES.find(item=>item.id===id);return!!mode&&modeAvailable(mode)},select};
     render();return true
   }
-  return{ACTIVE_MODE_KEY,MODES,SPACING,SETTLE_MS,SETTLE_APPROACH_MS,SETTLE_LAND_MS,SETTLE_MIN_APPROACH_MS,SETTLE_MIN_LAND_MS,SETTLE_OVERSHOOT,clampIndex,wrapIndex,stepIndex,cyclicOffset,magnetizeDrag,settleProfile,mount};
+  return{ACTIVE_MODE_KEY,MODES,SPACING,MOMENTUM_MS,MAX_FLING_STEPS,MIN_FLING_VELOCITY,clampIndex,wrapIndex,stepIndex,cyclicOffset,stripOffset,flickTarget,velocityFromSamples,mount};
 });

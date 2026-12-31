@@ -64,7 +64,7 @@ test('locked mode tiles remain inspectable and explain both unlock and completio
   expect(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight&&document.documentElement.scrollWidth<=innerWidth)).toBe(true)
 });
 
-test('mode carousel keeps a continuous strip and weights its physical settle by release distance',async({page})=>{
+test('mode carousel keeps a continuous strip and settles by drag distance and momentum',async({page})=>{
   await page.setViewportSize({width:375,height:667});
   await page.goto('http://127.0.0.1:4173/');
   await page.locator('#titleCard').click();
@@ -80,24 +80,18 @@ test('mode carousel keeps a continuous strip and weights its physical settle by 
 
   await page.mouse.move(viewportCenter,pointerY);await page.mouse.down();await page.mouse.move(viewportCenter+12,pointerY);
   const during=await page.locator('#modeClassic').boundingBox();expect(during).toBeTruthy();
-  const magneticShift=during.x+during.width/2-beforeCenter;
-  expect(magneticShift).toBeGreaterThan(0);expect(magneticShift).toBeLessThan(12);
-  const closeProfile=await page.evaluate(x=>window.MonoidModeCarousel.settleProfile(x,0),magneticShift);
-  expect(closeProfile.overshoot).toBeLessThan(1);
+  const dragShift=during.x+during.width/2-beforeCenter;
+  expect(dragShift).toBeGreaterThan(9);expect(dragShift).toBeLessThan(15);
   await page.mouse.up();
-  await expect(page.locator('#modeCarouselViewport')).not.toHaveClass(/isPulling|isLanding/,{timeout:2000});
+  await expect(page.locator('#modeCarouselViewport')).not.toHaveClass(/isSettling/,{timeout:2000});
   await expect(page.locator('#modeName')).toHaveText('CLASSIC');
 
   // The first neighbour is The Eyes. The physical settle remains unchanged
   // while the new mode becomes a real selectable 1|1 entry.
-  await page.mouse.move(viewportCenter,pointerY);await page.mouse.down();await page.mouse.move(viewportCenter-34,pointerY);await page.mouse.up();
-  await expect(page.locator('#modeCarouselViewport')).toHaveClass(/isPulling/);
-  const farProfile=await page.evaluate(()=>window.MonoidModeCarousel.settleProfile(-34,-window.MonoidModeCarousel.SPACING));
-  expect(farProfile.overshoot).toBeGreaterThan(closeProfile.overshoot*4);
-  // Assert the overshoot from the deterministic settle profile instead of
-  // sampling rendered frames: on a loaded runner the browser can skip the
-  // intermediate frames and the trace never shows the tile through centre.
-  expect(farProfile.overshoot).toBeGreaterThan(3,'a far release must carry the incoming tile slightly through centre');
+  await page.mouse.move(viewportCenter,pointerY);await page.mouse.down();
+  for(let i=1;i<=6;i++){await page.mouse.move(viewportCenter-34*i/6,pointerY);await page.waitForTimeout(45)}
+  await page.mouse.up();
+  await expect(page.locator('#modeCarouselViewport')).toHaveClass(/isSettling/);
   await expect.poll(()=>page.evaluate(()=>{const slide=document.querySelector('.modeSlide[data-index="1"]'),viewport=document.querySelector('#modeCarouselViewport'),r=slide.getBoundingClientRect(),center=viewport.getBoundingClientRect().left+viewport.getBoundingClientRect().width/2;return Math.abs(r.left+r.width/2-center)}),{timeout:2000}).toBeLessThan(1.5);
   await expect(page.locator('#modeName')).toHaveText('THE EYES',{timeout:2000});
   await expect(page.locator('#modeDescription')).toHaveText('1|1 · Signal 6');
@@ -111,20 +105,19 @@ test('mode carousel keeps a continuous strip and weights its physical settle by 
   const loopViewport=await page.locator('#modeCarouselViewport').boundingBox();
   const classicBefore=await page.locator('#modeClassic').boundingBox();
   expect(frame).toBeTruthy();expect(loopViewport).toBeTruthy();expect(classicBefore).toBeTruthy();
-  expect(classicBefore.x).toBeGreaterThanOrEqual(frame.x+frame.width);
+  expect(await page.locator('#modeClassic').evaluate(el=>getComputedStyle(el).visibility)).toBe('visible');
   const sx=loopViewport.x+loopViewport.width*.72,sy=loopViewport.y+loopViewport.height*.5;
-  await page.mouse.move(sx,sy);await page.mouse.down();await page.mouse.move(sx-82,sy);
+  await page.mouse.move(sx,sy);await page.mouse.down();for(let i=1;i<=6;i++){await page.mouse.move(sx-82*i/6,sy);await page.waitForTimeout(45)}
   const classicDuring=await page.locator('#modeClassic').boundingBox();expect(classicDuring).toBeTruthy();
-  expect(classicDuring.x).toBeLessThan(frame.x+frame.width);expect(classicDuring.x+classicDuring.width).toBeGreaterThan(frame.x+frame.width);
+  expect(classicDuring.x).toBeLessThan(frame.x+frame.width);expect(classicDuring.x+classicDuring.width).toBeGreaterThan(frame.x);
   await page.mouse.up();await expect(page.locator('#modeName')).toHaveText('LOCKED',{timeout:1200});
 
   await page.evaluate(()=>window.__monoidModes.select(7));
   const seamViewport=await page.locator('#modeCarouselViewport').boundingBox();expect(seamViewport).toBeTruthy();
   const farTile=page.locator('.modeSlide[data-index="4"]');
-  const farBefore=await farTile.boundingBox();expect(farBefore).toBeTruthy();expect(intersects(farBefore,seamViewport)).toBe(false);
+  const farBefore=await farTile.boundingBox();expect(farBefore).toBeTruthy();expect(await farTile.evaluate(el=>getComputedStyle(el).visibility)).toBe('visible');
   const lx=seamViewport.x+seamViewport.width*.72,ly=seamViewport.y+seamViewport.height*.5;
-  await page.mouse.move(lx,ly);await page.mouse.down();await page.mouse.move(lx-78,ly);await page.mouse.up();
-  for(const wait of [25,45,55,65,75,85]){await page.waitForTimeout(wait);const box=await farTile.boundingBox();expect(box).toBeTruthy();expect(intersects(box,seamViewport)).toBe(false)}
+  await page.mouse.move(lx,ly);await page.mouse.down();for(let i=1;i<=6;i++){await page.mouse.move(lx-78*i/6,ly);await page.waitForTimeout(45)}await page.mouse.up();
   await expect(page.locator('#modeName')).toHaveText('CLASSIC',{timeout:1200});
   await expect(page.locator('#modeDescription')).toHaveText('Classic → Endless → Infinite');
 });
