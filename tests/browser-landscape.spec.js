@@ -177,3 +177,37 @@ test('CONTINUE and NEW RUN never share a cell in landscape menu',async({page})=>
   expect(start.bottom).toBeLessThanOrEqual(collection.top+1);
   expect(cont.right).toBeLessThanOrEqual(391);
 });
+
+test('iPhone landscape: hand tiles have real size, board fills centre, no header overlap',async({page})=>{
+  await page.setViewportSize({width:874,height:402});
+  await page.goto('http://127.0.0.1:4173/');
+  await page.locator('#titleCard').click();
+  await expect(page.locator('#gameSelection')).toBeVisible();
+  const menu=await page.evaluate(()=>{
+    const r=id=>document.getElementById(id).getBoundingClientRect();
+    const c=r('modCollectionSelectionButton'),s=r('devBuildStamp');
+    return{collectionBottom:c.bottom,stampTop:s.top,overlap:c.bottom>s.top&&c.right>s.left};
+  });
+  expect(menu.overlap).toBe(false);
+  await page.locator('#startRun').click();
+  await expect(page.locator('.app')).toBeVisible();
+  const coach=page.locator('.boardCoachActions button').first();
+  if(await coach.isVisible().catch(()=>false))await coach.click();
+  const game=await page.evaluate(()=>{
+    const mode=document.getElementById('modeIndicator');
+    mode.hidden=false;mode.innerHTML='<span class="modeIndicatorPhase">⚡4</span>';
+    const box=sel=>{const r=document.querySelector(sel).getBoundingClientRect();return{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
+    return{
+      dominoes:[...document.querySelectorAll('#hand .domino')].map(e=>{const r=e.getBoundingClientRect();return{width:r.width,height:r.height}}),
+      board:box('#board'),menu:box('#menuButton'),mode:box('#modeIndicator'),innerHeight:innerHeight,innerWidth:innerWidth
+    };
+  });
+  expect(game.dominoes.length).toBeGreaterThanOrEqual(3);
+  for(const d of game.dominoes){expect(d.width).toBeGreaterThanOrEqual(72);expect(d.height).toBeGreaterThanOrEqual(36);expect(d.width/d.height).toBeGreaterThan(1.9);expect(d.width/d.height).toBeLessThan(2.1)}
+  expect(game.board.height).toBeGreaterThanOrEqual(game.innerHeight*0.92);
+  expect(game.board.left).toBeGreaterThan(game.innerWidth*0.25);
+  expect(game.board.right).toBeLessThan(game.innerWidth*0.78);
+  const overlap=game.menu.right>game.mode.left&&game.menu.left<game.mode.right&&game.menu.bottom>game.mode.top&&game.menu.top<game.mode.bottom;
+  expect(overlap).toBe(false);
+  expect(game.menu.right).toBeLessThanOrEqual(game.board.left);expect(game.mode.top).toBeLessThan(50);
+});

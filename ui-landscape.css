@@ -201,3 +201,33 @@ html[data-layout="landscape"] .gameSelection #modeCarouselFrame{min-width:0;over
   html[data-layout="landscape"] body .app .railActions .btn small{font-size:8px!important}
 }
 html[data-layout="landscape"] .gameSelection>#continueRun,html[data-layout="landscape"] .gameSelection>#startRun{align-self:start}
+
+/* iPhone fix (.23): Safari collapses a flex child whose width is auto and
+   whose size comes only from aspect-ratio + percentage height, so hand
+   dominoes rendered as vertical lines on device while Chromium resolved
+   them. Give every hand tile an explicit width; height follows 2:1. */
+html[data-layout="landscape"] body .app .handRail .tile{width:100%!important;height:100%!important}
+html[data-layout="landscape"] body .app .hand .domino{
+  width:min(88px,92%)!important;height:auto!important;
+  aspect-ratio:2/1!important;flex:0 0 auto!important;
+}
+html[data-layout="landscape"] body .app .handSlot{min-height:44px!important}
+/* Wordmark fits its rail; mode indicator sits under it, never over it. */
+html[data-layout="landscape"] body .app{grid-template-columns:140px minmax(0,1fr) 172px!important;padding-top:2px!important;padding-bottom:2px!important}
+html[data-layout="landscape"] body .app #menuButton.wordmark{font-size:12px!important;letter-spacing:.18em!important;max-width:140px!important;overflow:hidden!important}
+html[data-layout="landscape"] body .app .modeIndicator{left:0!important;top:auto!important;bottom:-2px!important;transform:none!important}
+html[data-layout="landscape"] body .app .gameHeader{position:relative!important;overflow:visible!important}
+/* Board takes the full height of the centre; rails keep the rest. */
+html[data-layout="landscape"] body .app .boardFrame{height:100%!important}
+html[data-layout="landscape"] body .app .board{height:min(100cqh,133.333333cqw)!important}
+/* COLLECTION never under the version stamp in the landscape menu. */
+html[data-layout="landscape"] .entryFlow{padding-bottom:26px!important;box-sizing:border-box!important}
+html[data-layout="landscape"] .entryFlow #devBuildStamp{bottom:4px!important}
+html[data-layout="landscape"] body .app #menuButton.wordmark{font-size:11px!important;letter-spacing:.14em!important}
+html[data-layout="landscape"] body .app{padding-top:6px!important}
+html[data-layout="landscape"] body .app .handHeader{flex:0 0 20px!important;padding-top:2px!important}
+html[data-layout="landscape"] body .app #menuButton.wordmark{width:138px!important;min-width:0!important;overflow:visible!important;text-indent:0!important}
+html[data-layout="landscape"] body .app .modeIndicator{top:48px!important;bottom:auto!important;left:2px!important}
+/* Mode indicator beside the wordmark, not over TARGET. */
+html[data-layout="landscape"] body .app #menuButton.wordmark{width:104px!important}
+html[data-layout="landscape"] body .app .modeIndicator{top:50%!important;left:112px!important;transform:translateY(-50%)!important}
