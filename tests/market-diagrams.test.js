@@ -30,6 +30,6 @@ assert(ui.includes("targetEl.textContent=tutorial?'—':view.target"),'neutral T
 assert(read('ui-extras.js').includes('NEXT · GAME MECHANICS'),'Basics leads to Game Mechanics');
 // No visible star text in runtime surfaces.
 for(const f of ['ui.js','ux-pass.js','mods.js','mod-guidance.js','help.js','index.html']){
-  assert(!/\bstars?\b/i.test(read(f).replace(/starAssist|data-star-assist|starCoins/g,'')),f+' visible star text');
+  assert(!/\bstars?\b/i.test(read(f).replace(/starCoins/g,'')),f+' visible star text');
 }
 console.log('market-diagrams ok');

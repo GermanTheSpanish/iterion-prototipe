@@ -30,17 +30,41 @@ test('landing near a real number earns only that iron plate, longest text legibl
   expect(iron.color).toBe('rgb(244, 244, 242)'); // light text on dark iron, no bevel
   expect(iron.textShadow).toBe('none');
   expect(iron.bg).toContain('repeating-linear-gradient'); // brushed metal
+  // Permission pending on appear: one fallback sweep, then still —
+  // never the old infinite drift.
+  await expect(dialog.locator('.markPlate')).toHaveClass(/sheenSweep/);
+  const sweep=await dialog.evaluate(el=>{
+    const before=getComputedStyle(el.querySelector('.markPlate'),'::before');
+    return{iteration:before.animationIterationCount,name:before.animationName,
+      sheen:el.querySelector('.markPlate').dataset.sheen};
+  });
+  expect(sweep.iteration).toBe('1');expect(sweep.name).toBe('markSheenOnce');
+  expect(['sweep','still']).toContain(sweep.sheen); // may finish under load
   // TILT is the gesture that asks; the plate stays open and the sheen
-  // then follows deviceorientation instead of the fallback drift.
+  // then chases deviceorientation with inertia instead of snapping.
   await dialog.locator('[data-mark-tilt]').click();
   await expect.poll(()=>page.evaluate(()=>window.__tiltRequests)).toBe(1);
   await expect(dialog).toBeVisible();
-  await page.evaluate(()=>{
+  const chase=await page.evaluate(async()=>{
+    const plate=document.querySelector('.markPlate');
     const event=new Event('deviceorientation');event.gamma=30;event.beta=75;
     window.dispatchEvent(event);
+    const immediate=parseFloat(plate.style.getPropertyValue('--mark-sheen-x'))||0;
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const early=parseFloat(plate.style.getPropertyValue('--mark-sheen-x'))||0;
+    return{immediate,early,sheen:plate.dataset.sheen};
   });
+  expect(chase.sheen).toBe('tilt');
+  expect(chase.immediate).toBeLessThan(26); // no snap to the sensor
+  expect(chase.early).toBeGreaterThan(chase.immediate); // pursuing
+  expect(chase.early).toBeLessThan(26); // still lagging after two frames
   await expect(dialog.locator('.markPlate')).toHaveClass(/hasTilt/);
-  expect(await dialog.evaluate(el=>el.querySelector('.markPlate').style.getPropertyValue('--mark-sheen-x'))).toBe('26.0%');
+  await expect.poll(()=>dialog.evaluate(el=>
+    parseFloat(el.querySelector('.markPlate').style.getPropertyValue('--mark-sheen-x'))),
+    {timeout:4000}).toBeGreaterThan(25.5); // settles on the tilt target
+  await expect.poll(()=>dialog.evaluate(el=>
+    parseFloat(el.querySelector('.markPlate').style.getPropertyValue('--mark-sheen-y'))),
+    {timeout:4000}).toBeGreaterThan(9.5);
   const fit=await dialog.evaluate(el=>{
     const plate=el.querySelector('.markPlate').getBoundingClientRect();
     const close=el.querySelector('[data-mark-close]').getBoundingClientRect();
@@ -108,4 +132,38 @@ test('COLLECTION in the main menu shares MODS and MARKS tabs with album and deta
   await expect(detail).toHaveCount(0);
   await dialog.locator('.modCollectionClose').click();
   await expect(dialog).toBeHidden();
+});
+
+test('.28 sheen fallback: denied permission sweeps once on appear, then the plate is still',async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('iterion.entryBypass.v1','true'));
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('http://127.0.0.1:4173/');
+  await expect(page.locator('#board')).toBeVisible();
+  await page.evaluate(()=>{
+    const DOE=function(){};DOE.requestPermission=()=>Promise.resolve('denied');
+    Object.defineProperty(window,'DeviceOrientationEvent',{value:DOE,configurable:true});
+  });
+  await page.evaluate(()=>{window.__marksCheck=window.MonoidMarks.check('100')});
+  const dialog=page.locator('#markPlateDialog');
+  await expect(dialog).toBeVisible();
+  const plate=dialog.locator('.markPlate');
+  await expect(plate).toHaveClass(/sheenSweep/);
+  await dialog.locator('[data-mark-tilt]').click();
+  await page.waitForTimeout(300);
+  await expect(dialog).toBeVisible(); // denial never blocks the plate
+  // After the single sweep the reflection is static: same transform in
+  // two samples a second apart, state 'still', no infinite animation.
+  await expect.poll(()=>plate.evaluate(el=>el.dataset.sheen),{timeout:5000}).toBe('still');
+  const sample=()=>plate.evaluate(el=>{
+    const before=getComputedStyle(el,'::before');
+    return{transform:before.transform,iteration:before.animationIterationCount};
+  });
+  const first=await sample();
+  await page.waitForTimeout(1000);
+  const second=await sample();
+  expect(first.iteration).toBe('1');
+  expect(second.transform).toBe(first.transform);
+  await dialog.locator('[data-mark-close]').click();
+  await expect(dialog).toHaveCount(0);
+  await page.evaluate(()=>window.__marksCheck);
 });

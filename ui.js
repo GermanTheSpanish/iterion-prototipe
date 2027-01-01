@@ -6,7 +6,6 @@
   let recoveredSave=null,recoveryDetail=null,lastCheckpointTime=0;
   const ACTIVE_MODE_KEY=scopeKey('iterion.activeRunMode.v1'),ACTIVE_RUN_KEY=scopeKey('iterion.activeRun.v1'),LEGACY_RUN_KEY=scopeKey('iterion.latestRun.v9'),TUTORIAL_KEY=scopeKey('iterion.tutorialChoice.v1');
   const FIRST_REAL_OPENING_KEY=scopeKey('monoid.firstRealOpening.v1'),CLOSED_RUN_KEY=scopeKey('monoid.closedRunBackup.v1');
-  const STAR_ASSIST_KEY=scopeKey('monoid.starAssist.v1');
   const ROUTE_PREVIEW_KEY='iterion.routePreview.v1',ROUTE_PREVIEW_MODES=new Set(['full','preview','off']),CASCADE_PREFS_KEY=scopeKey('monoid.cascadePlayback.v1');
   const normalizeMode=mode=>['eyes','frames','river','loom','peaks','islands'].includes(mode)?mode:'classic';
   const gameOptions=(mode,extra={})=>({GAME_MODE:normalizeMode(mode),MOD_ACCESS:PROFILE?.modUnlockState?.()||null,...extra});
@@ -40,7 +39,15 @@
     const s=GAME.state(),earlyClassic=(s.gameMode||'classic')==='classic'&&!s.endlessMode&&(Number(s.round)||0)<3;
     return earlyClassic?'full':'preview'
   }
+  /* COLLECTOR glyphs (.28): the coloured line splitting a tile is the
+     level in normal play. The glyph itself is Full-preview assistance
+     only — visible while the effective route preview mode is Full,
+     hidden in Preview and Off. Presentation only. */
+  function syncCollectorStars(){
+    document.body.classList.toggle('collectorStars',routePreviewMode()==='full');
+  }
   function syncRoutePreviewSetting(){
+    syncCollectorStars();
     if(!routePreviewSetting)return;const explicit=explicitRoutePreviewMode(),mode=routePreviewMode();
     routePreviewSetting.querySelectorAll('[data-route-preview]').forEach(button=>button.setAttribute('aria-pressed',button.dataset.routePreview===mode?'true':'false'));
     if(routePreviewHelp)routePreviewHelp.textContent=!explicit?'Automatic · Full for Classic Rounds 1–3, then Preview.':mode==='full'?'Shows route events and why a chosen exit wins.':mode==='preview'?'Shows the route and route events without choice coaching.':'No route assistance.'
@@ -70,18 +77,7 @@
     saveCascadePrefs({...cascadePrefs(),mode});
     syncCascadePlaybackSetting();toast(mode==='fast'?'CASCADE · FAST FORWARD':'CASCADE · FULL')
   }
-  const starAssistSetting=$('starAssistSetting');
-  function starAssistEnabled(){try{return localStorage.getItem(STAR_ASSIST_KEY)==='on'}catch(_){return false}}
-  function syncStarAssistSetting(){
-    document.body.classList.toggle('starAssist',starAssistEnabled());
-    starAssistSetting?.querySelectorAll('[data-star-assist]').forEach(button=>button.setAttribute('aria-pressed',String((button.dataset.starAssist==='on')===starAssistEnabled())));
-  }
-  function setStarAssist(mode){
-    if(mode!=='on'&&mode!=='off')return;
-    try{localStorage.setItem(STAR_ASSIST_KEY,mode)}catch(_){}
-    syncStarAssistSetting();toast(mode==='on'?'LINE MARKERS · ON':'LINE MARKERS · OFF')
-  }
-  syncStarAssistSetting();
+  syncCollectorStars();
   function offerCascadeFastForward(animationMs,eventCount){
     if(tutorial||fastForwardEnabled()||cascadePrefs().offered||cascadeOffer?.open)return;
     if(animationMs<18000&&eventCount<=V.CASCADE.playbackEventThreshold)return;
@@ -961,6 +957,7 @@
   }
 
   function render(){
+    syncCollectorStars();
     const s=GAME.state(),x=GAME.snapshot(),view=V.hudViewModel(s,x,{target:GAME.target(),targetExact:GAME.targetExact(),maxPlacements:GAME.maxPlacements(),totalRounds:D.TOTAL_ROUNDS,boardWidth:E.G,boardHeight:E.H,longChainCap:D.ENDLESS_LONG_RUN_ACTIVATIONS||7,ouroborosFireLimit:D.OUROBOROS_FIRE_LIMIT}),freshOpening=PROFILE?.currentContext?.()==='fresh'&&(s.gameMode||'classic')==='classic'&&!s.endlessMode&&!tutorial&&localStorage.getItem(FRESH_OPENING_KEY)!=='done'&&(s.pieces?.length||0)===0;const gameplayVisible=!app.hidden&&entryFlow.hidden;if(gameplayVisible)document.body.dataset.stageRound=String(view.stageRoundIndex);else delete document.body.dataset.stageRound;document.body.classList.toggle('freshClassicOpening',gameplayVisible&&freshOpening);document.body.classList.toggle('endlessPalette',gameplayVisible&&view.endless);document.body.classList.toggle('infinitePalette',gameplayVisible&&view.infinitePhase);document.body.classList.toggle('ouroborosPalette',gameplayVisible&&view.ouroboros);H.bindRun(s.runId);renderModeIndicator(view.modeIndicator);renderMachineModStatus(view.longChain);renderBoard();renderHand();const scoreDetail=$('scoreDetail');scoreEl.textContent=view.score;targetEl.textContent=tutorial?'—':view.target;fitScoreValue(scoreEl);fitScoreValue(targetEl);const scoreNote=$('scoreNote'),lastWin=[...s.wins].reverse().find(win=>!win.overflowSkipped),showRoundIncome=!!s.cleared&&!!lastWin&&performance.now()<outcomeOverlayNotBefore;scoreNote.classList.toggle('roundRewardNote',showRoundIncome);if(showRoundIncome)scoreNote.innerHTML=roundIncomeHtml(lastWin,{inline:true});else scoreNote.textContent=view.note;scoreDetail.classList.toggle('scoreOverdrive',!!view.scoreOverdrive);scoreDetail.dataset.scoreMode=view.scoreMode;scoreDetail.setAttribute('aria-label',`Score ${view.scoreExact}. ${view.scoreOverdrive?`${V.multiplierText(view.scoreRatio)} times target. `:''}${view.note}. Show exact value.`);$('targetDetail').setAttribute('aria-label',`Target ${view.targetExact}. Show exact value.`);stageEl.textContent=view.stage;roundEl.textContent=view.round;movesEl.textContent=view.moves;$('movesRemaining').textContent=view.movesRemaining;const fireLimit=Math.max(1,Number(D.OUROBOROS_FIRE_LIMIT)||3),firesLeft=Math.max(0,fireLimit-s.roundTurn),handHeading=document.querySelector('.handHeader .label');if(handHeading)handHeading.textContent=view.ouroboros?'SOURCE':'HAND';tilesEl.textContent=String(view.ouroboros?firesLeft:s.reserve.length);if(handReserveCountEl){const remaining=s.reserve.length,countLabel=handReserveCountEl.querySelector('span');if(countLabel)countLabel.textContent=view.ouroboros?'FIRES LEFT':'TO DRAW';handReserveCountEl.setAttribute('aria-label',view.ouroboros?`${firesLeft} of ${fireLimit} FIRE attempts remaining`:`${remaining} tiles remaining to draw`)}coinEl.innerHTML=currencyHtml(view.coins,{compactValue:true});stageRoundEl.textContent=view.stageRound;boardSizeEl.textContent=view.boardSize;
     shopBtn.innerHTML=`TILE SHOP<small>${currencyHtml(s.coins,{compactValue:true})}</small>`;shopBtn.setAttribute('aria-label',`Tile Shop. ${s.coins} funds available.`);shopBtn.disabled=!!tutorial||uiBusy||!GAME.canOpenShop({allowUnaffordable:true});const canBuyMove=GAME.canBuyTool('move'),canBuyReroll=GAME.canBuyTool('reroll'),canBuyUndo=GAME.canBuyTool('undo');moveBtn.innerHTML=`${view.movesRemaining} MOVES<small>ADD +1 · ${s.consumables.move||0}</small>`;moveBtn.setAttribute('aria-label',`${view.movesRemaining} moves remaining. Add one move tool: ${s.consumables.move||0} owned.`);moveBtn.disabled=!!tutorial||uiBusy||!(GAME.canUseMove()||canBuyMove);const rerollLabel=s.freeReroll?`Reroll · FREE${s.consumables.reroll?` + ${s.consumables.reroll}`:''}`:`Reroll · ${s.consumables.reroll||'0 · BUY'}`;rerollBtn.innerHTML=`Reroll<small>${s.freeReroll?'FREE':s.consumables.reroll||0}</small>`;rerollBtn.setAttribute('aria-label',rerollLabel);rerollBtn.disabled=!!tutorial||uiBusy||!(GAME.canUseReroll()||canBuyReroll);undoBtn.innerHTML=`Undo<small>${s.consumables.undo||0}</small>`;undoBtn.setAttribute('aria-label',`Undo tools: ${s.consumables.undo||0}`);undoBtn.disabled=!!tutorial||uiBusy||!(GAME.canUndo()||canBuyUndo);if(view.ouroboros){moveBtn.innerHTML=`${firesLeft} FIRES<small>${fireLimit} PER ROUND</small>`;moveBtn.setAttribute('aria-label',`${firesLeft} FIRE attempts remaining this round`);moveBtn.disabled=true;rerollBtn.innerHTML='REBUILD<small>DRAG TILES</small>';rerollBtn.setAttribute('aria-label','Rebuild by dragging tiles on the board');rerollBtn.disabled=true}menuButton.disabled=!!tutorial||s.running||uiBusy;$('leaveTutorial').disabled=!!tutorial&&(uiBusy||s.running);
     renderSignalHudIdle(view.signal);hint.textContent=tutorial?'':view.hint;const showOuroRules=view.ouroboros&&!s.running&&!s.blocked&&!s.cleared;hint.classList.toggle('ouroborosHint',showOuroRules);hint.onclick=showOuroRules?showOuroborosIntro:null;hint.onkeydown=showOuroRules?event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();showOuroborosIntro()}}:null;hint.tabIndex=showOuroRules?0:-1;if(showOuroRules)hint.setAttribute('role','button');else hint.removeAttribute('role');renderLog();
@@ -1349,14 +1346,13 @@
   $('closeDevMenu').onclick=()=>{if(devMenu.open)devMenu.close()};
   devMenu.onclick=e=>{if(e.target===devMenu){const r=devMenu.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)devMenu.close()}};
   $('menuHelpButton').onclick=()=>{closeMenu();helpBtn.click()};
-  menuButton.onclick=e=>{if(consumeInspectorHoldClick(menuButton,e))return;if(GAME.state().running||uiBusy||drag.active)return;press.cancel();syncRoutePreviewSetting();syncCascadePlaybackSetting();syncStarAssistSetting();syncPauseMenu();gameMenu.showModal();menuButton.setAttribute('aria-expanded','true')};$('closeMenu').onclick=closeMenu;gameMenu.onclose=()=>menuButton.setAttribute('aria-expanded','false');gameMenu.onclick=e=>{if(e.target===gameMenu){const r=gameMenu.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeMenu()}};
+  menuButton.onclick=e=>{if(consumeInspectorHoldClick(menuButton,e))return;if(GAME.state().running||uiBusy||drag.active)return;press.cancel();syncRoutePreviewSetting();syncCascadePlaybackSetting();syncPauseMenu();gameMenu.showModal();menuButton.setAttribute('aria-expanded','true')};$('closeMenu').onclick=closeMenu;gameMenu.onclose=()=>menuButton.setAttribute('aria-expanded','false');gameMenu.onclick=e=>{if(e.target===gameMenu){const r=gameMenu.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeMenu()}};
   $('scoreDetail').onclick=()=>openScoreDetails('score');$('targetDetail').onclick=()=>openScoreDetails('target');
   overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','overlayTitle');
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')pausePlaytest();else resumePlaytest()});window.addEventListener('pagehide',pausePlaytest);
   document.addEventListener('keydown',e=>{if(!overlay.classList.contains('show'))return;if(e.key==='Escape'&&auxOverlay){e.preventDefault();closeAuxOverlay();return}if(e.key==='Tab'){const buttons=[...overlay.querySelectorAll('button:not(:disabled),[tabindex="0"]')].filter(b=>b.getClientRects().length);if(!buttons.length)return;const first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&(document.activeElement===first||!overlay.contains(document.activeElement))){e.preventDefault();last.focus()}else if(!e.shiftKey&&(document.activeElement===last||!overlay.contains(document.activeElement))){e.preventDefault();first.focus()}}});
   routePreviewSetting?.querySelectorAll('[data-route-preview]').forEach(button=>button.addEventListener('click',()=>setRoutePreviewMode(button.dataset.routePreview)));
   cascadePlaybackSetting?.querySelectorAll('[data-cascade-playback]').forEach(button=>button.addEventListener('click',()=>setCascadePlayback(button.dataset.cascadePlayback)));
-  starAssistSetting?.querySelectorAll('[data-star-assist]').forEach(button=>button.addEventListener('click',()=>setStarAssist(button.dataset.starAssist)));
   $('cascadeOfferKeep')?.addEventListener('click',()=>cascadeOffer.close());
   $('cascadeOfferEnable')?.addEventListener('click',()=>{setCascadePlayback('fast');cascadeOffer.close()});
   shopBtn.onclick=openPermanentShop;moveBtn.onclick=activateMove;rerollBtn.onclick=activateReroll;undoBtn.onclick=activateUndo;resetBtn.onclick=()=>{if(uiBusy)return;if(!confirm('Start a new run?'))return;closeMenu();newRun()};helpBtn.onclick=openRulebook;copyBtn.onclick=()=>{closeMenu();if(devMenu.open)devMenu.close();copyRun()};viewBtn.onclick=()=>{closeMenu();if(devMenu.open)devMenu.close();viewRun=!viewRun;renderLog();if(auxOverlay?.type==='inspector')renderAuxOverlay()};

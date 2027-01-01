@@ -31,7 +31,11 @@
   function rotation(){return Number(doc.documentElement.dataset.boardRotation)||0}
   function visualSize(){const w=board.offsetWidth,h=board.offsetHeight;return rotation()?{width:h,height:w}:{width:w,height:h}}
   function limits(scale=state.scale){const v=visualSize();return{x:Math.max(0,v.width*(scale-1)/2),y:Math.max(0,v.height*(scale-1)/2)}}
-  function syncViewport(){const v=visualSize(),cx=board.offsetLeft+board.offsetWidth/2,cy=board.offsetTop+board.offsetHeight/2;windowEl.style.left=`${cx-v.width/2}px`;windowEl.style.top=`${cy-v.height/2}px`;windowEl.style.width=`${v.width}px`;windowEl.style.height=`${v.height}px`}
+  /* .28: the board is position:fixed in table coordinates, so its
+     offsetLeft is viewport-based, not frame-based. Resolve the
+     untransformed board centre through its offsetParent (null when
+     fixed) and place the clip window relative to the frame. */
+  function syncViewport(){const v=visualSize(),parent=board.offsetParent,base=parent?parent.getBoundingClientRect():{left:0,top:0},frameBox=frame.getBoundingClientRect(),cx=base.left+board.offsetLeft+board.offsetWidth/2-frameBox.left,cy=base.top+board.offsetTop+board.offsetHeight/2-frameBox.top;windowEl.style.left=`${cx-v.width/2}px`;windowEl.style.top=`${cy-v.height/2}px`;windowEl.style.width=`${v.width}px`;windowEl.style.height=`${v.height}px`}
   function clipToViewport(){const s=state.scale,w=board.offsetWidth,h=board.offsetHeight;if(s<=1.001){board.style.clipPath='';return}const v=visualSize(),r=rotation(),corners=[[-v.width/2,-v.height/2],[v.width/2,-v.height/2],[-v.width/2,v.height/2],[v.width/2,v.height/2]].map(([sx,sy])=>{const dx=(sx-state.x)/s,dy=(sy-state.y)/s;return r===-90?[-dy,dx]:r===90?[dy,-dx]:[dx,dy]}),xs=corners.map(c=>c[0]),ys=corners.map(c=>c[1]),left=Math.max(0,w/2+Math.min(...xs)),right=Math.max(0,w/2-Math.max(...xs)),top=Math.max(0,h/2+Math.min(...ys)),bottom=Math.max(0,h/2-Math.max(...ys));board.style.clipPath=`inset(${top.toFixed(3)}px ${right.toFixed(3)}px ${bottom.toFixed(3)}px ${left.toFixed(3)}px)`}
   function viewportRect(){const box=board.getBoundingClientRect(),v=visualSize(),cx=box.left+box.width/2-state.x,cy=box.top+box.height/2-state.y;return{left:cx-v.width/2,top:cy-v.height/2,width:v.width,height:v.height,right:cx+v.width/2,bottom:cy+v.height/2}}
   let appliedRotation=null;
@@ -40,10 +44,15 @@
        transition used to interpolate rotate(0)->rotate(-90deg), sweeping
        the board diagonally through the HUD on every turn, and each
        resize re-armed it. Camera moves (pinch/cascade) still animate. */
-    if(rotation()!==appliedRotation)animate=false;
+    const rotationChanged=rotation()!==appliedRotation;
+    if(rotationChanged)animate=false;
     appliedRotation=rotation();
     state.scale=clamp(Number(next.scale??state.scale),MIN_SCALE,boardRatioLimit());const limit=limits();state.x=clamp(Number(next.x??state.x),-limit.x,limit.x);state.y=clamp(Number(next.y??state.y),-limit.y,limit.y);
-    frame.classList.toggle('cameraGesture',!animate);board.style.setProperty('--camera-scale',state.scale.toFixed(4));board.style.setProperty('--camera-x',`${state.x.toFixed(2)}px`);board.style.setProperty('--camera-y',`${state.y.toFixed(2)}px`);board.style.transform=`translate3d(${state.x.toFixed(2)}px,${state.y.toFixed(2)}px,0) rotate(${rotation()}deg) scale(${state.scale.toFixed(6)})`;clipToViewport();syncViewport();frame.classList.toggle('cameraZoomed',state.scale>1.001);return snapshot()
+    frame.classList.toggle('cameraGesture',!animate);board.style.setProperty('--camera-scale',state.scale.toFixed(4));board.style.setProperty('--camera-x',`${state.x.toFixed(2)}px`);board.style.setProperty('--camera-y',`${state.y.toFixed(2)}px`);board.style.transform=`translate3d(${state.x.toFixed(2)}px,${state.y.toFixed(2)}px,0) rotate(${rotation()}deg) scale(${state.scale.toFixed(6)})`;clipToViewport();syncViewport();frame.classList.toggle('cameraZoomed',state.scale>1.001);
+    /* The instant-rotation class must not stick: once the flipped frame
+       has painted, camera moves animate again. */
+    if(rotationChanged&&!pointers.size)requestAnimationFrame(()=>{if(!pointers.size)frame.classList.remove('cameraGesture')});
+    return snapshot()
   }
   function snapshot(){return{scale:state.scale,x:state.x,y:state.y,rotation:rotation(),maxScale:boardRatioLimit(),temporary:state.temporary}}
   function reset(animate=true){state.temporary=false;return apply({scale:1,x:0,y:0},animate)}

@@ -8,6 +8,7 @@ test.beforeEach(async({page})=>{
     Object.defineProperty(window,'IterionGame',{configurable:true,get:()=>api,set:value=>{
       api={...value,createGame(E,options){
         const g=value.createGame(E,{...options,seed:54001,TARGETS:Array(15).fill(Number.MAX_SAFE_INTEGER)}),s=g.state(),tile=id=>s.set.find(item=>item.id===id),make=(id,x,y,rr,pieceId)=>{const t=tile(id),p=E.pieceFrom(t,x,y,0,rr,pieceId);p.tile={...t};return p};
+        for(const id of ['d2-3','d3-4','d1-2'])tile(id).upgrade=2;
         const pieces=[make('d2-3',4,8,0,1),make('d3-4',6,6,3,2),make('d4-5',6,2,3,3),make('d3-6',8,8,0,4)],next=tile('d1-2');
         s.pieces=pieces;s.placedTileIds=pieces.map(piece=>piece.tile.id);s.idc=pieces.length;s.turn=pieces.length;s.roundTurn=pieces.length;s.anchorId=pieces[0].tile.id;s.hand=[next,null,null,null,null];s.reserve=s.set.filter(item=>!s.placedTileIds.includes(item.id)&&item.id!==next.id);s.running=false;s.cleared=false;s.blocked=false;s.needsReroll=false;s.failureReason=null;s.shopOpen=false;s.pendingCircuit=null;s.pendingModPlacement=null;
         const preview=g.previewPlacement.bind(g);window.__routePreviewCalls=0;g.previewPlacement=(...args)=>{window.__routePreviewCalls++;return preview(...args)};
@@ -88,4 +89,43 @@ test('Full route guidance stays contained on the compact mobile fixture',async({
 
 test('automatic assistance steps down to Preview after the first three Classic rounds',async({page})=>{
   await page.setViewportSize({width:390,height:844});await page.goto('http://127.0.0.1:4173/');await page.evaluate(()=>{window.__routePreviewGame.state().round=3});await page.locator('#menuButton').click();await expect(page.locator('[data-route-preview="preview"]')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#routePreviewHelp')).toContainText('Automatic')
+});
+
+test('.28 COLLECTOR glyphs only in Full preview; Preview and Off keep the coloured line',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto('http://127.0.0.1:4173/');
+  const glyph=()=>page.evaluate(()=>{
+    const dot=document.querySelector('#board .piece .upgradeDot');
+    const piece=dot?.closest('.piece');
+    const split=piece?.querySelector('.cube+.cube');
+    return{count:document.querySelectorAll('#board .upgradeDot').length,
+      color:dot?getComputedStyle(dot).color:null,
+      line:split?getComputedStyle(split).borderLeftColor||getComputedStyle(split).borderTopColor:null,
+      bodyClass:document.body.classList.contains('collectorStars')};
+  });
+  // Automatic Full in Classic Round 1: glyphs visible.
+  await expect.poll(async()=>(await glyph()).count).toBeGreaterThan(0);
+  const full=await glyph();
+  expect(full.bodyClass).toBe(true);
+  expect(full.color).not.toBe('rgba(0, 0, 0, 0)');
+  expect(full.color).not.toBe('transparent');
+  // Preview: glyphs out, coloured split line remains the level.
+  await page.locator('#menuButton').click();
+  await page.locator('[data-route-preview="preview"]').click();
+  await page.locator('#closeMenu').click();
+  const preview=await glyph();
+  expect(preview.bodyClass).toBe(false);
+  expect(preview.color).toBe('rgba(0, 0, 0, 0)');
+  expect(preview.line).toBe(full.line);
+  expect(preview.line).not.toBe('rgba(0, 0, 0, 0)');
+  // Off: still out. Full again: back.
+  await page.locator('#menuButton').click();
+  await page.locator('[data-route-preview="off"]').click();
+  await page.locator('#closeMenu').click();
+  expect((await glyph()).color).toBe('rgba(0, 0, 0, 0)');
+  await page.locator('#menuButton').click();
+  await page.locator('[data-route-preview="full"]').click();
+  await page.locator('#closeMenu').click();
+  const back=await glyph();
+  expect(back.bodyClass).toBe(true);
+  expect(back.color).toBe(full.color);
 });
