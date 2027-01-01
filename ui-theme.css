@@ -531,8 +531,35 @@ body.freshClassicOpening .board{background:#fff}
 .boardCoachLayer.classicOpening .boardCoachCard,.boardCoachLayer.classicGuide .boardCoachCard{width:min(88%,320px);padding:10px 12px;border-color:rgba(21,21,21,.22);background:var(--paper);color:var(--ink);backdrop-filter:blur(3px)}
 .boardCoachCard p strong,.boardCoachCard small strong{font-weight:900;color:var(--ink)}
 #menuButton{font-size:19px!important;font-weight:800!important;letter-spacing:.18em!important}
-.board .pip{width:var(--board-pip-size,18%);height:auto;aspect-ratio:1;border-radius:50%;transform-origin:center}
-.board .piece{border-radius:var(--board-tile-radius,5px)}
+/* .27: pip diameter is pure CSS from the board frame's container size
+   and the column count (--board-cols, set on render). The old JS px
+   value was only recomputed in renderBoard, so after a rotation pips
+   kept the previous orientation's size until the next render. Width
+   and height share one calc, so pips are round from the first frame
+   with no aspect-ratio resolution for Safari to settle late; the
+   translate(-50%,-50%) base keeps scaling centred on each pip. */
+.board{--board-unit:min(100cqw,75cqh)}
+html[data-layout="landscape"] .board{--board-unit:min(75cqw,100cqh)}
+.board .pip{
+  width:clamp(1.4px,calc(var(--board-unit)/var(--board-cols,18)*.23),4.6px);
+  height:clamp(1.4px,calc(var(--board-unit)/var(--board-cols,18)*.23),4.6px);
+  border-radius:50%;transform-origin:center;
+}
+.board .piece{border-radius:clamp(.75px,calc(var(--board-unit)/var(--board-cols,18)*.28),5px)}
+/* Hand pips scale with the tile in both orientations (was fixed 4px,
+   tiny inside the old 104px landscape domino). 20% of the pip field
+   reproduces the portrait 4px on a 30px half. */
+.hand .spip,.dragFloat .spip{width:20%;height:20%}
+/* .27 clean rotation: while the phone turns, an opaque stage-colour
+   cover hides the mixed-orientation frames Safari composites during
+   its rotation snapshot, and every transition/animation is frozen so
+   nothing interpolates between layouts. orientation.js lifts it once
+   the viewport settles. */
+.monoidRotationCover{position:fixed;inset:0;z-index:9999;background:var(--bg,#f7f7f4);opacity:0;pointer-events:none}
+html[data-rotating="1"] .monoidRotationCover[data-on="1"]{opacity:1}
+html[data-rotating="1"] *,html[data-rotating="1"] *::before,html[data-rotating="1"] *::after{
+  transition:none!important;animation-play-state:paused!important;
+}
 .commerceModal .shopOfferInspect .domino,.commerceModal .marketTile .domino,.commerceModal .marketOfferMark{box-shadow:var(--tile-shadow)!important}
 body.endlessPalette .commerceModal .shopOfferInspect .domino,body.endlessPalette .commerceModal .marketTile .domino,body.endlessPalette .commerceModal .marketOfferMark,body.infinitePalette .commerceModal .shopOfferInspect .domino,body.infinitePalette .commerceModal .marketTile .domino,body.infinitePalette .commerceModal .marketOfferMark{box-shadow:0 0 0 1px rgba(255,255,255,.16),0 0 10px rgba(255,255,255,.18)!important}
 body.monoidCommerceActive .commerceModal .classicMarketPyramid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}

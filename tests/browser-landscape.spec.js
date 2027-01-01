@@ -206,10 +206,10 @@ test('iPhone landscape: hand tiles have real size, board fills centre, no header
   expect(game.dominoes.length).toBeGreaterThanOrEqual(3);
   for(const d of game.dominoes){expect(d.width).toBeGreaterThanOrEqual(72);expect(d.height).toBeGreaterThanOrEqual(36);expect(d.width/d.height).toBeGreaterThan(1.9);expect(d.width/d.height).toBeLessThan(2.1)}
   expect(game.board.width/game.board.height).toBeGreaterThan(1.28);
-  expect(game.board.width).toBeGreaterThanOrEqual(400); // wide table fills the centre column
-  expect(game.board.height).toBeGreaterThanOrEqual(game.innerHeight*0.72);
-  expect(game.board.left).toBeGreaterThan(game.innerWidth*0.25);
-  expect(game.board.right).toBeLessThan(game.innerWidth*0.78);
+  expect(game.board.width).toBeGreaterThanOrEqual(480); // .27: board is the protagonist
+  expect(game.board.height).toBeGreaterThanOrEqual(game.innerHeight*0.9);
+  expect(game.board.left).toBeGreaterThan(game.innerWidth*0.18);
+  expect(game.board.right).toBeLessThan(game.innerWidth*0.84);
   // .25: MONOID reads top-to-bottom; the mode symbol sits below the
   // letters, centred on the same vertical axis.
   expect(game.menu.height).toBeGreaterThan(game.menu.width*2);
@@ -326,14 +326,16 @@ test('.25 table board: MONOID vertical, Target left, Score right, HAND vertical,
   for(const d of game.dominoes){
     expect(d.top).toBeGreaterThanOrEqual(game.scoreCard.bottom-1);
     expect(d.left).toBeGreaterThanOrEqual(game.handLabel.right-1);
-    expect(d.width).toBeLessThanOrEqual(112);expect(d.width).toBeGreaterThanOrEqual(88);
+    expect(d.width).toBeLessThanOrEqual(92);expect(d.width).toBeGreaterThanOrEqual(76); // .27: 84px, proportioned to the machine
     expect(d.width/d.height).toBeGreaterThan(1.9);expect(d.width/d.height).toBeLessThan(2.1);
     expect(d.left).toBeGreaterThanOrEqual(0);expect(d.right).toBeLessThanOrEqual(844);
     expect(d.top).toBeGreaterThanOrEqual(0);expect(d.bottom).toBeLessThanOrEqual(390);
   }
-  // Signal sign in the air above the wide board's top-right corner,
-  // outside the board surface and clear of the HAND rail.
-  expect(game.signal.bottom).toBeLessThanOrEqual(game.board.top+2);
+  // .27: the board fills the frame height, so the signal sign overlays
+  // its top-right corner as in portrait, clear of the HAND rail.
+  expect(game.signal.top).toBeGreaterThanOrEqual(game.board.top);
+  expect(game.signal.bottom).toBeLessThanOrEqual(game.board.top+44);
+  expect(game.signal.left).toBeGreaterThanOrEqual(game.board.left);
   expect(game.signal.right).toBeLessThanOrEqual(game.handLabel.left+2);
   expect(game.signal.top).toBeLessThan(40);
   // Table surface: the portrait stage grey, not the board paper.
@@ -358,8 +360,8 @@ test('.25 landscape long Target/Score shrink to fit their lane, same size and ba
     const [target,score]=await measure();
     return target.scrollWidth<=target.clientWidth&&score.scrollWidth<=score.clientWidth;
   }).toBe(true);
-  // .26 lanes are 152px: the QA values fit at base size, so
-  // lengthen both to prove the shared shrink still engages.
+  // .27 lanes are ~131px: lengthen both values to prove the shared
+  // shrink still engages inside the narrower lane.
   await page.evaluate(()=>{
     document.getElementById('target').textContent='1.49e288888';
     document.getElementById('score').textContent='1.43SpSpSp';
@@ -370,7 +372,7 @@ test('.25 landscape long Target/Score shrink to fit their lane, same size and ba
     return t.scrollWidth<=t.clientWidth&&sc.scrollWidth<=sc.clientWidth;
   }).toBe(true);
   const [target,score]=await measure();
-  expect(target.clientWidth).toBe(152);
+  expect(target.clientWidth).toBeGreaterThan(112);expect(target.clientWidth).toBeLessThan(140);
   expect(target.font).toBe(score.font);
   expect(target.font).toBeLessThan(34);
   expect(Math.abs(target.bottom-score.bottom)).toBeLessThanOrEqual(1);
@@ -646,4 +648,96 @@ test('.26 table board: machine keeps its space orientation, placement by finger 
   await page.waitForTimeout(500);
   expect((await geometry()).rotation).toBe('-90');
   await placeByFinger('landscape placement after second rotation');
+});
+
+test('.27 rotation is instant and clean: absolute sizes and pip stability across two turns',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('http://127.0.0.1:4173/?qa=classic14&ci=1');
+  await expect(page.locator('#board .piece').first()).toBeVisible();
+  for(let i=0;i<3;i++){
+    const start=page.getByRole('button',{name:/^(PLAY|CONTINUE|START)$/}).first();
+    if(await start.isVisible().catch(()=>false)){await start.click();await page.waitForTimeout(350)}
+  }
+  const measure=()=>page.evaluate(()=>{
+    const box=sel=>{const r=document.querySelector(sel).getBoundingClientRect();
+      return{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
+    const pip=document.querySelector('#board .pip').getBoundingClientRect();
+    const spip=document.querySelector('#hand .spip')?.getBoundingClientRect();
+    const board=document.getElementById('board');
+    return{layout:document.documentElement.dataset.layout,
+      rotating:document.documentElement.dataset.rotating||null,
+      coverOn:document.querySelector('.monoidRotationCover')?.dataset.on||null,
+      board:box('#board'),boardLocal:[board.offsetWidth,board.offsetHeight],
+      pip:{width:pip.width,height:pip.height},
+      handPip:spip?{width:spip.width,height:spip.height}:null,
+      domino:box('#hand .domino'),target:box('#targetDetail'),score:box('#scoreDetail'),
+      hand:box('#hand'),wordmark:box('#menuButton'),handLabel:box('.handHeader>.label'),
+      boardTransition:getComputedStyle(board).transitionProperty,
+      innerWidth,innerHeight};
+  });
+  const portrait=await measure();
+  expect(portrait.layout).toBe('portrait');
+  expect(portrait.board.width).toBeGreaterThanOrEqual(360);
+  expect(Math.abs(portrait.pip.width-portrait.pip.height)).toBeLessThanOrEqual(.1); // round
+  expect(portrait.pip.width).toBeGreaterThanOrEqual(1.4);
+
+  for(let turn=1;turn<=2;turn++){
+    await page.setViewportSize({width:844,height:390});
+    // First frame after the flip: layout already landscape, transitions
+    // frozen under the rotation cover, pip already at final size.
+    await expect.poll(()=>page.evaluate(()=>document.documentElement.dataset.layout)).toBe('landscape');
+    const immediate=await measure();
+    expect(immediate.rotating,`turn ${turn} cover`).toBe('1');
+    expect(immediate.coverOn,`turn ${turn} cover`).toBe('1');
+    expect(immediate.boardTransition).toBe('none');
+    await page.waitForTimeout(1000);
+    const settled=await measure();
+    expect(settled.rotating).toBeNull(); // cover lifts once settled
+    expect(settled.coverOn).toBeNull();
+    // Pip size identical immediate vs settled: no seconds-long drift,
+    // and round in both samples.
+    expect(Math.abs(immediate.pip.width-settled.pip.width)).toBeLessThanOrEqual(.05);
+    expect(Math.abs(immediate.pip.height-settled.pip.height)).toBeLessThanOrEqual(.05);
+    expect(Math.abs(settled.pip.width-settled.pip.height)).toBeLessThanOrEqual(.1);
+    expect(Math.abs(settled.pip.width-portrait.pip.width)).toBeLessThanOrEqual(.35);
+    // Board protagonist: fills frame height, cells match portrait.
+    expect(settled.board.width).toBeGreaterThanOrEqual(480);
+    expect(settled.board.width/settled.innerWidth).toBeGreaterThan(.55);
+    expect(settled.board.height).toBeGreaterThanOrEqual(settled.innerHeight*.9);
+    expect(Math.abs(settled.boardLocal[0]-portrait.boardLocal[0])).toBeLessThanOrEqual(6);
+    // HUD .25 arrangement preserved around the bigger board.
+    expect(settled.wordmark.height).toBeGreaterThan(settled.wordmark.width*2);
+    expect(settled.target.right).toBeLessThanOrEqual(settled.board.left+1);
+    expect(settled.score.left).toBeGreaterThanOrEqual(settled.board.right-1);
+    expect(settled.hand.top).toBeGreaterThanOrEqual(settled.score.bottom-1);
+    expect(settled.handLabel.height).toBeGreaterThan(settled.handLabel.width);
+    expect(settled.handLabel.left).toBeGreaterThanOrEqual(settled.board.right-1);
+    // Hand proportioned: 84x42 absolute, pips scale with the tile.
+    expect(settled.domino.width).toBeGreaterThanOrEqual(80);
+    expect(settled.domino.width).toBeLessThanOrEqual(88);
+    expect(settled.domino.height).toBeGreaterThanOrEqual(40);
+    expect(settled.domino.height).toBeLessThanOrEqual(44);
+    expect(settled.handPip.width).toBeGreaterThanOrEqual(4.5);
+    expect(Math.abs(settled.handPip.width-settled.handPip.height)).toBeLessThanOrEqual(.6);
+
+    await page.setViewportSize({width:390,height:844});
+    await expect.poll(()=>page.evaluate(()=>document.documentElement.dataset.layout)).toBe('portrait');
+    await page.waitForTimeout(1000);
+    const back=await measure();
+    expect(back.rotating).toBeNull();
+    // Portrait intact after every turn: same board and pip size.
+    expect(Math.abs(back.board.width-portrait.board.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(back.board.height-portrait.board.height)).toBeLessThanOrEqual(1);
+    expect(Math.abs(back.pip.width-portrait.pip.width)).toBeLessThanOrEqual(.05);
+    expect(back.domino.width).toBeLessThanOrEqual(32);
+  }
+
+  // ADAPTER keeps its '?' in landscape.
+  await page.setViewportSize({width:844,height:390});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.dataset.layout)).toBe('landscape');
+  await page.waitForTimeout(1000);
+  await page.locator('#shopButton').click();
+  const question=page.locator('.adapterQuestion').first();
+  await expect(question).toBeVisible();
+  await expect(question).toHaveText('?');
 });

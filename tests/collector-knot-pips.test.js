@@ -12,7 +12,8 @@ assert.doesNotMatch(ui,/tileLabel\(firstOp\.piece\)/);
 
 // 2. Pips are circles and scale from each pip centre, cascade included.
 assert.match(index,/\.pip,\.spip\{height:auto;transform-origin:center\}/);
-assert.match(theme,/\.board \.pip\{width:var\(--board-pip-size,18%\);height:auto;aspect-ratio:1;border-radius:50%;transform-origin:center\}/);
+assert.match(theme,/\.board \.pip\{\s*width:clamp\(1\.4px,calc\(var\(--board-unit\)\/var\(--board-cols,18\)\*\.23\),4\.6px\);\s*height:clamp\(1\.4px,calc\(var\(--board-unit\)\/var\(--board-cols,18\)\*\.23\),4\.6px\);/,'.27 pip diameter is one CSS calc for width and height: round from the first frame');
+assert.doesNotMatch(ui,/--board-pip-size/,'no JS px pip size to go stale across rotation');
 assert.match(theme,/\.piece \.cube\.signalPipPulse \.pip\{animation:signalPipDotPulse/);
 assert.match(theme,/@keyframes signalPipDotPulse\{0%\{transform:translate\(-50%,-50%\) scale\(1\)\}/);
 assert.doesNotMatch(theme,/\.piece \.cube\.signalPipPulse \.pips\{animation/);
