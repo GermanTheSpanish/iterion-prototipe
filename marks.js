@@ -18,11 +18,34 @@
     }catch(_){return 0n}
   }
   // Every unowned Mark whose real threshold the Score has reached,
-  // lowest first. Pure: registration and presentation live elsewhere.
+  // lowest first. Pure catalogue query; earning uses nearestEarned.
   function crossed(scoreExact,ownedIds){
     const score=toBigInt(scoreExact),owned=new Set(ownedIds||[]);
     return MARKS.filter(mark=>!owned.has(mark.id)&&toBigInt(mark.threshold)<=score)
       .sort((a,b)=>{const x=toBigInt(a.threshold),y=toBigInt(b.threshold);return x<y?-1:x>y?1:0});
+  }
+  /* Earning rule (.25): a Mark is earned by landing close to its real
+     number, not by crossing it from far below. One check earns at
+     most one plate: the unowned threshold closest to the Score, and
+     only when the Score sits inside a narrow window above it
+     (threshold <= Score <= threshold * 1.10, exact BigInt ratio).
+     A long Move that crosses many thresholds therefore earns only
+     the nearest one if it lands near it, and none if it overshoots
+     every window; the rest are not burned and stay earnable by a
+     later Score that lands close. Presentation/collection only:
+     Score, routing and every mechanic are untouched. */
+  const NEAR_NUM=11n,NEAR_DEN=10n;
+  function nearestEarned(scoreExact,ownedIds){
+    const score=toBigInt(scoreExact),owned=new Set(ownedIds||[]);
+    let best=null,bestThreshold=0n;
+    for(const mark of MARKS){
+      if(owned.has(mark.id))continue;
+      const threshold=toBigInt(mark.threshold);
+      if(threshold<=score&&score*NEAR_DEN<=threshold*NEAR_NUM&&threshold>bestThreshold){
+        best=mark;bestThreshold=threshold;
+      }
+    }
+    return best;
   }
   function commas(digits){return String(digits).replace(/\B(?=(\d{3})+(?!\d))/g,',')}
   const SUPER={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
@@ -63,7 +86,7 @@
 
   function create(root){
     const doc=root.document,Profile=root.MonoidProfile;
-    if(!doc)return Object.freeze({crossed,formatThreshold,plateHtml,state:()=>({owned:{},count:0,total:MARKS.length}),check:async()=>[],renderAlbum:()=>{}});
+    if(!doc)return Object.freeze({crossed,nearestEarned,formatThreshold,plateHtml,state:()=>({owned:{},count:0,total:MARKS.length}),check:async()=>[],renderAlbum:()=>{}});
     let albumFamily='physics',plateOpen=false;
 
     const style=doc.createElement('style');style.id='monoidMarksStyles';style.textContent=`
@@ -71,21 +94,27 @@
 #markPlateDialog[open]{display:grid;place-items:center}
 #markPlateDialog::backdrop{background:rgba(18,16,13,.74)}
 .markPlateWrap{display:grid;justify-items:center;gap:14px;width:min(360px,100%)}
-.markPlate{position:relative;width:100%;padding:30px 34px 34px;border-radius:14px;background:linear-gradient(180deg,#f6efdd,#efe4cb);box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.7);text-align:center;animation:markFix .18s ease-out}
+.markPlate{position:relative;width:100%;padding:30px 40px 34px;border-radius:14px;overflow:hidden;color:#f4f4f2;text-shadow:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.028) 0 1px,transparent 1px 3px),repeating-linear-gradient(0deg,rgba(0,0,0,.10) 0 1px,transparent 1px 5px),radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.14),transparent 55%),linear-gradient(160deg,#3b3e41,#232527 46%,#313438 72%,#1c1e20);border:1px solid #565b60;box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.6);text-align:center;animation:markFix .18s ease-out}
+.markPlate::before{content:"";position:absolute;inset:-45%;pointer-events:none;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.20) 50%,transparent 58%);transform:translate(var(--mark-sheen-x,0%),var(--mark-sheen-y,0%));animation:markSheen 7s ease-in-out infinite alternate}
+.markPlate.hasTilt::before{animation:none}
+@keyframes markSheen{from{transform:translate(-13%,-3%)}to{transform:translate(13%,3%)}}
+.markPlate>*{position:relative;z-index:1}
 @keyframes markFix{from{transform:scale(1.04);opacity:.4}to{transform:scale(1);opacity:1}}
-@media(prefers-reduced-motion:reduce){.markPlate{animation:none}}
-.markScrew{position:absolute;top:50%;width:17px;height:17px;border:1.5px solid #9a8f74;border-radius:50%;transform:translateY(-50%)}
-.markScrew::after{content:"";position:absolute;left:2px;right:2px;top:50%;height:1.5px;background:#9a8f74;transform:translateY(-50%)}
-.markScrewL{left:13px}.markScrewR{right:13px}
-.markPlateHead{margin:0 0 20px;color:#6d6450;font-size:11px;font-weight:650;letter-spacing:.42em;text-indent:.42em}
-.markPlateBody{font-size:21px;line-height:1.45;text-wrap:balance}
+@media(prefers-reduced-motion:reduce){.markPlate{animation:none}.markPlate::before{animation:none}}
+.markScrew{position:absolute;top:50%;z-index:2;width:17px;height:17px;border:1px solid #141517;border-radius:50%;transform:translateY(-50%);background:radial-gradient(circle at 35% 30%,#a7adb4,#5b6066 55%,#2b2e31);box-shadow:inset 0 1px 1px rgba(255,255,255,.35),0 1px 2px rgba(0,0,0,.6)}
+.markScrew::after{content:"";position:absolute;left:2px;right:2px;top:50%;height:2px;border-radius:1px;background:#191b1d;transform:translateY(-50%) rotate(-24deg)}
+.markScrewR::after{transform:translateY(-50%) rotate(32deg)}
+.markScrewL{left:14px}.markScrewR{right:14px}
+.markPlateHead{margin:0 0 20px;color:#c6c9cd;font-size:11px;font-weight:650;letter-spacing:.42em;text-indent:.42em;text-shadow:none}
+.markPlateBody{font-size:21px;line-height:1.45;text-wrap:balance;text-shadow:none}
 .markPlate.isLong .markPlateBody{font-size:19px}
 .markPlateBody p{margin:0}
-.markPlateBody hr{width:44px;margin:18px auto;border:0;border-top:1.5px solid #b3a888}
+.markPlateBody hr{width:44px;margin:18px auto;border:0;border-top:1.5px solid #6a6e73}
 .markPlateBody strong{font-weight:820}
 .markFigure{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .markFigureLine{display:block;margin:0 0 14px;font-size:27px;overflow-wrap:anywhere}
 .markPlate.isLong .markFigureLine{font-size:23px}
+@media(max-height:500px){#markPlateDialog{padding:12px}.markPlateWrap{width:min(540px,94vw);gap:10px}.markPlate{padding:17px 42px 19px}.markPlateHead{margin-bottom:11px}.markPlateBody{font-size:19px;line-height:1.38}.markPlate.isLong .markPlateBody{font-size:17px}.markFigureLine{font-size:24px;margin-bottom:9px}.markPlateBody hr{margin:11px auto}}
 .markPlateMeta{margin:0;color:rgba(246,239,221,.85);font-size:11px;font-weight:700;letter-spacing:.18em;text-align:center}
 .markPlateNav{display:flex;gap:10px;align-items:center}
 .markPlateNav button,.markPlateClose{min-width:52px;height:44px;padding:0 18px;border:1px solid rgba(246,239,221,.5);border-radius:999px;background:transparent;color:#f6efdd;font:750 12px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif;letter-spacing:.14em}
@@ -104,17 +133,17 @@
 .marksFamilies button[aria-selected="true"] small{color:rgba(247,247,244,.72)}
 .marksGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;overflow-y:auto;min-height:0;padding:2px 2px 14px;align-content:start;-webkit-overflow-scrolling:touch}
 .markCell{position:relative;display:grid;align-content:center;justify-items:center;gap:5px;aspect-ratio:.94;padding:10px 8px;border-radius:12px;text-align:center;color:#1c1a16}
-.markCell.isEarned{border:1px solid #d8cba6;background:linear-gradient(180deg,#f6efdd,#efe4cb);box-shadow:0 3px 10px rgba(60,50,30,.12)}
+.markCell.isEarned{border:1px solid #565b60;color:#f4f4f2;text-shadow:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.028) 0 1px,transparent 1px 3px),linear-gradient(160deg,#3b3e41,#232527 46%,#313438 72%,#1c1e20);box-shadow:0 3px 10px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.2)}
 .markCell.isBlank{border:1.5px dashed #c9c9c2;background:transparent;color:#a9a9a2}
-.markCellSerial{font-size:9px;font-weight:700;letter-spacing:.18em;color:#8a7f63}
 .markCell.isBlank .markCellSerial{color:#b5b5ae}
+.markCellSerial{font-size:9px;font-weight:700;letter-spacing:.18em;color:#b9bdc2}
 .markCellFigure{font-size:15px;font-weight:820;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .markCellKeyword{font-size:11px;line-height:1.3}
 .markCellKeyword strong{font-weight:800}
 .markCellDots{font-size:15px;letter-spacing:.3em;text-indent:.3em}
-.markCellScrew{position:absolute;top:50%;width:11px;height:11px;border:1.2px solid #b3a888;border-radius:50%;transform:translateY(-50%)}
-.markCellScrew::after{content:"";position:absolute;left:1px;right:1px;top:50%;height:1.2px;background:#b3a888;transform:translateY(-50%)}
-.markCell.isBlank .markCellScrew{border-color:#cfcfc8}
+.markCellScrew{position:absolute;top:50%;width:11px;height:11px;border:1px solid #141517;border-radius:50%;transform:translateY(-50%);background:radial-gradient(circle at 35% 30%,#a7adb4,#5b6066 55%,#2b2e31)}
+.markCellScrew::after{content:"";position:absolute;left:1px;right:1px;top:50%;height:1.5px;background:#191b1d;transform:translateY(-50%) rotate(-24deg)}
+.markCell.isBlank .markCellScrew{border-color:#cfcfc8;background:transparent}
 .markCell.isBlank .markCellScrew::after{background:#cfcfc8}
 .markCellScrewL{left:6px}.markCellScrewR{right:6px}
 `;doc.head.appendChild(style);
@@ -139,22 +168,63 @@
     }
     function dryClick(){root.dispatchEvent(new CustomEvent('monoid:audio',{detail:{type:'ui',kind:'confirm'}}))}
 
+    /* Polished-iron sheen: a diagonal reflection that follows the
+       gyroscope when available. iOS permission is requested only from
+       a user gesture (the TILT button, or COLLECT/CLOSE itself) and
+       never blocks the plate; without permission the sheen drifts on
+       a slow CSS animation instead. */
+    let tiltGranted=false,tiltListening=false,activePlate=null;
+    const clampTilt=value=>Math.max(-1,Math.min(1,value));
+    function onTilt(event){
+      if(!activePlate||event.gamma==null&&event.beta==null)return;
+      const x=clampTilt((event.gamma||0)/30),y=clampTilt(((event.beta||0)-45)/30);
+      activePlate.style.setProperty('--mark-sheen-x',(x*26).toFixed(1)+'%');
+      activePlate.style.setProperty('--mark-sheen-y',(y*10).toFixed(1)+'%');
+      activePlate.classList.add('hasTilt');
+    }
+    function listenTilt(){
+      if(tiltListening||typeof root.addEventListener!=='function')return;
+      tiltListening=true;root.addEventListener('deviceorientation',onTilt);
+    }
+    function tiltNeedsPermission(){
+      return typeof root.DeviceOrientationEvent?.requestPermission==='function'&&!tiltGranted;
+    }
+    function requestTilt(onGranted){
+      const DOE=root.DeviceOrientationEvent;
+      if(!DOE)return;
+      if(typeof DOE.requestPermission!=='function'){tiltGranted=true;listenTilt();onGranted?.();return}
+      if(tiltGranted){listenTilt();onGranted?.();return}
+      try{
+        DOE.requestPermission().then(result=>{
+          if(result==='granted'){tiltGranted=true;listenTilt();onGranted?.()}
+        }).catch(()=>{});
+      }catch(_){/* denied/unavailable: fallback animation stays */}
+    }
+
     function showPlate(mark,options={}){
       return new Promise(resolve=>{
         const dialog=doc.createElement('dialog');
         dialog.id='markPlateDialog';dialog.setAttribute('aria-label','Mark earned: '+mark.text);
         const meta=options.meta?'<p class="markPlateMeta">'+escapeHtml(options.meta)+'</p>':'';
         const extra=options.extra>0?'<p class="markPlateMeta">+'+options.extra+' MORE IN COLLECTION</p>':'';
-        const nav=options.nav?'<div class="markPlateNav"><button type="button" data-mark-prev aria-label="Previous Mark">‹</button><button type="button" class="markPlateClose" data-mark-close>CLOSE</button><button type="button" data-mark-next aria-label="Next Mark">›</button></div>'
-          :'<button type="button" class="markPlateClose" data-mark-close>COLLECT</button>';
+        const tiltButton=tiltNeedsPermission()?'<button type="button" class="markPlateClose" data-mark-tilt aria-label="Allow tilt so the plate reflection follows the phone">TILT</button>':'';
+        const nav=options.nav?'<div class="markPlateNav"><button type="button" data-mark-prev aria-label="Previous Mark">‹</button>'+tiltButton+'<button type="button" class="markPlateClose" data-mark-close>CLOSE</button><button type="button" data-mark-next aria-label="Next Mark">›</button></div>'
+          :'<div class="markPlateNav">'+tiltButton+'<button type="button" class="markPlateClose" data-mark-close>COLLECT</button></div>';
         dialog.innerHTML='<div class="markPlateWrap">'+plateHtml(mark)+meta+extra+nav+'</div>';
         doc.body.appendChild(dialog);
         plateOpen=true;dryClick();
+        activePlate=dialog.querySelector('.markPlate');
+        if(!tiltNeedsPermission())listenTilt();
         let done=false;
-        const finish=result=>{if(done)return;done=true;plateOpen=false;if(dialog.open)dialog.close();dialog.remove();resolve(result)};
+        const finish=result=>{if(done)return;done=true;plateOpen=false;activePlate=null;if(dialog.open)dialog.close();dialog.remove();resolve(result)};
         dialog.addEventListener('click',event=>{
+          const tilt=event.target.closest('[data-mark-tilt]');
+          if(tilt){requestTilt(()=>tilt.remove());return}
           if(event.target.closest('[data-mark-prev]'))return finish('prev');
           if(event.target.closest('[data-mark-next]'))return finish('next');
+          /* COLLECT/CLOSE is itself a gesture: ask for tilt permission
+             for the next plate, without delaying this close. */
+          if(tiltNeedsPermission())requestTilt();
           finish('close');
         });
         dialog.addEventListener('cancel',event=>{event.preventDefault();finish('close')});
@@ -163,16 +233,16 @@
       });
     }
 
-    // After the cascade settles: register every threshold crossed and
-    // show only the highest plate, so a huge Move never queues a stack
-    // of modals in front of the player's next decision.
+    // After the cascade settles: earn at most the one plate whose real
+    // number the Score landed close to (see nearestEarned). Crossed
+    // thresholds outside the window are not burned.
     async function check(scoreExact){
       if(plateOpen)return [];
-      const fresh=crossed(scoreExact,Object.keys(ownedMarks()));
-      if(!fresh.length)return [];
+      const earned=nearestEarned(scoreExact,Object.keys(ownedMarks()));
+      if(!earned)return [];
+      const fresh=[earned];
       register(fresh,scoreExact);
-      const highest=fresh[fresh.length-1];
-      await showPlate(highest,{extra:fresh.length-1});
+      await showPlate(earned);
       root.dispatchEvent(new CustomEvent('monoid:marks-earned',{detail:{ids:fresh.map(mark=>mark.id)}}));
       return fresh;
     }
@@ -216,8 +286,8 @@
       container.querySelectorAll('[data-mark-id]:not([disabled])').forEach(button=>button.addEventListener('click',()=>showDetail(byId.get(button.dataset.markId))));
     }
 
-    return Object.freeze({MARKS,FAMILIES,crossed,formatThreshold,plateHtml,state,check,showPlate,renderAlbum});
+    return Object.freeze({MARKS,FAMILIES,crossed,nearestEarned,formatThreshold,plateHtml,state,check,showPlate,renderAlbum});
   }
 
-  return Object.freeze({MARKS,FAMILIES,crossed,formatThreshold,plateHtml,create});
+  return Object.freeze({MARKS,FAMILIES,crossed,nearestEarned,formatThreshold,plateHtml,create});
 });
