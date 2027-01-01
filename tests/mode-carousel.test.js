@@ -63,6 +63,6 @@ assert.match(src,/isTap=Math\.abs\(dx\)<6/,'pointerup must distinguish a tap fro
 assert.match(src,/isTap&&tapOffset!==null&&Math\.abs\(tapOffset\)<\.5[\s\S]*__monoidInspectMode/,'a true pointer tap on the centred tile must reach Inspector before click suppression');
 assert.match(src,/ACTIVE_MODE_KEY/);
 const gesture=fs.readFileSync(path.join(__dirname,'..','gesture.js'),'utf8');
-assert.match(gesture,/mode-carousel\.js\?v=20261225\.26/);
+assert.match(gesture,/mode-carousel\.js\?v=20261225\.27/);
 assert.match(gesture,/data-monoid-modes/);
 console.log('mode carousel continuous strip and momentum regression tests passed');

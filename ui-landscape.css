@@ -728,3 +728,46 @@ html[data-layout="landscape"] body:not(.tutorialCoachTop) .app{
     grid-template-columns:40px 118px minmax(0,1fr) 24px 118px!important;column-gap:7px!important;
   }
 }
+
+/* ================= .27 rotation polish =================
+   The .26 table board was starved by its rails: 152px lanes left the
+   centre column so narrow that the rotated board used only ~44% of
+   the width on device and its cells shrank to ~0.74x portrait, while
+   the 104px hand dominoes dwarfed the machine. The board is the
+   protagonist: lanes give their air to the centre until the board
+   fills the frame height and its cells match portrait size at phone
+   widths. HUD arrangement is unchanged from .25 (MONOID vertical,
+   Target left, Score right, hand under Score, HAND vertical); long
+   Target/Score still shrink to their lane via orientation.js. */
+html[data-layout="landscape"] body:not(.tutorialCoachTop) .app{
+  grid-template-columns:40px clamp(112px,15.5vw,132px) minmax(0,1fr) 22px clamp(96px,12.3vw,104px)!important;
+  column-gap:7px!important;
+  padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))!important;
+}
+html[data-layout="landscape"] body:not(.tutorialCoachTop) .app #menuButton.wordmark{
+  width:40px!important;min-width:40px!important;
+}
+/* Hand proportioned to the machine: 84x42 (was 104x52), explicit width
+   so Safari cannot collapse it; six-tile overflow steps down again. */
+html[data-layout="landscape"] body:not(.tutorialCoachTop) .app .hand{gap:8px!important;justify-content:center!important}
+html[data-layout="landscape"] body:not(.tutorialCoachTop) .app .hand .domino{width:84px!important}
+html[data-layout="landscape"] body:not(.tutorialCoachTop) .app .hand.handOverflow[data-hand-count="6"] .domino{width:72px!important}
+html[data-layout="landscape"] body:not(.tutorialCoachTop) .app .hand .swildPip{font-size:17px!important}
+/* Narrower left lane: meta wraps instead of sliding under the board,
+   consumables keep 44px touch height at a smaller label size. */
+html[data-layout="landscape"] body:not(.tutorialCoachTop) .app .metaStrip{flex-wrap:wrap!important;row-gap:2px!important}
+html[data-layout="landscape"] body:not(.tutorialCoachTop) .app .railActions .btn{font-size:11px!important;letter-spacing:0!important;padding:6px 1px!important;white-space:normal!important}
+html[data-layout="landscape"] body:not(.tutorialCoachTop) .app .hint{font-size:12px!important}
+/* The board now fills the frame height, so the signal sign overlays
+   its top-right corner as it does in portrait, clear of HAND/Score. */
+html[data-layout="landscape"] body:not(.tutorialCoachTop) .app .signalHud{
+  left:auto!important;right:6px!important;top:6px!important;
+}
+@media(max-width:700px){
+  html[data-layout="landscape"] body:not(.tutorialCoachTop) .app{
+    grid-template-columns:36px 92px minmax(0,1fr) 20px 92px!important;column-gap:6px!important;
+  }
+  html[data-layout="landscape"] body:not(.tutorialCoachTop) .app .hand .domino{width:76px!important}
+  html[data-layout="landscape"] body:not(.tutorialCoachTop) .app .hand.handOverflow[data-hand-count="6"] .domino{width:66px!important}
+}
+html[data-layout="landscape"] body:not(.tutorialCoachTop) .app .metaStrip .machineModStatus{flex:1 1 100%!important;min-width:0!important;max-width:100%!important}

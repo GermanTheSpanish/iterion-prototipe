@@ -30,7 +30,7 @@ test('pip diameter stays at the untransformed board size across zoom and rerende
   await expect(page.locator('#board .pip').first()).toBeVisible();
   const base=await page.evaluate(()=>{
     const b=document.getElementById('board'),pip=b.querySelector('.pip');
-    return{diameter:parseFloat(getComputedStyle(pip).width),variable:b.style.getPropertyValue('--board-pip-size'),width:b.offsetWidth}
+    return{diameter:parseFloat(getComputedStyle(pip).width),variable:b.style.getPropertyValue('--board-cols'),width:b.offsetWidth}
   });
   expect(base.diameter).toBeGreaterThan(3.8);
   const zoom=await page.evaluate(()=>{
@@ -43,7 +43,7 @@ test('pip diameter stays at the untransformed board size across zoom and rerende
   await page.locator('#reroll').click();
   const changed=await page.evaluate(()=>{
     const b=document.getElementById('board'),pip=b.querySelector('.pip');
-    return{diameter:parseFloat(getComputedStyle(pip).width),variable:b.style.getPropertyValue('--board-pip-size'),width:b.offsetWidth}
+    return{diameter:parseFloat(getComputedStyle(pip).width),variable:b.style.getPropertyValue('--board-cols'),width:b.offsetWidth}
   });
   expect(changed.variable).toBe(base.variable);
   expect(changed.diameter).toBeCloseTo(base.diameter,2);
