@@ -969,8 +969,15 @@
     if(!s.running){const waiting=(s.cleared||s.blocked)&&performance.now()<outcomeOverlayNotBefore;if(waiting)hideOverlay();else if(s.cleared)showClear();else if(s.blocked)showFailed();else hideOverlay()}
   }
 
-  function center(c,r){const p=E.pieceFrom(drag.tile,c.x,c.y,0,c.rr,-1);return{x:(p.rect.minx+p.rect.maxx)/2/E.G*r.width,y:(p.rect.miny+p.rect.maxy)/2/E.H*r.height}}
-  function nearest(x,y){const r=board.getBoundingClientRect(),lx=x-r.left,ly=(y-D.DRAG_Y_OFFSET)-r.top;if(lx<0||ly<0||lx>r.width||ly>r.height)return null;let pick=null,d0=1e9;for(const c of drag.candidates){const q=center(c,r),d=Math.hypot(q.x-lx,q.y-ly);if(d<d0){d0=d;pick=c}}return d0<=82?pick:null}
+  /* Table board (.26): in landscape the board content is counter-rotated
+     90deg on screen, so finger coordinates are inverse-rotated into
+     board-local fractions before any candidate maths. Portrait is the
+     identity case. */
+  function boardRotation(){return Number(document.documentElement.dataset.boardRotation)||0}
+  function boardLocalPoint(x,y,r=board.getBoundingClientRect()){const dx=x-(r.left+r.width/2),dy=(y-D.DRAG_Y_OFFSET)-(r.top+r.height/2),rot=boardRotation();if(rot===-90)return{fx:.5-dy/r.height,fy:.5+dx/r.width};if(rot===90)return{fx:.5+dy/r.height,fy:.5-dx/r.width};return{fx:.5+dx/r.width,fy:.5+dy/r.height}}
+  function boardScreenPoint(fx,fy,r=board.getBoundingClientRect()){const rot=boardRotation(),lx=(fx-.5)*(rot?r.height:r.width),ly=(fy-.5)*(rot?r.width:r.height),cx=r.left+r.width/2,cy=r.top+r.height/2;if(rot===-90)return{x:cx+ly,y:cy-lx};if(rot===90)return{x:cx-ly,y:cy+lx};return{x:cx+lx,y:cy+ly}}
+  function center(c,r){const p=E.pieceFrom(drag.tile,c.x,c.y,0,c.rr,-1);return boardScreenPoint((p.rect.minx+p.rect.maxx)/2/E.G,(p.rect.miny+p.rect.maxy)/2/E.H,r)}
+  function nearest(x,y){const r=board.getBoundingClientRect(),local=boardLocalPoint(x,y,r);if(local.fx<0||local.fy<0||local.fx>1||local.fy>1)return null;let pick=null,d0=1e9;for(const c of drag.candidates){const q=center(c,r),d=Math.hypot(q.x-x,q.y-(y-D.DRAG_Y_OFFSET));if(d<d0){d0=d;pick=c}}return d0<=82?pick:null}
   function samePlacementCandidate(a,b){return!!a===!!b&&(!a||a.x===b.x&&a.y===b.y&&a.rr===b.rr)}
   function latchedPlacementCandidate(raw,e,now=performance.now()){const current=drag.candidate;if(!current){drag.candidateSince=raw?now:null;drag.candidatePointerX=raw?e.clientX:null;drag.candidatePointerY=raw?e.clientY:null;drag.candidateLocked=false;return raw}if(samePlacementCandidate(raw,current)){if(drag.candidateSince==null)drag.candidateSince=now;drag.candidatePointerX=e.clientX;drag.candidatePointerY=e.clientY;return current}const dwell=now-(drag.candidateSince??now),dx=e.clientX-(drag.candidatePointerX??e.clientX),dy=e.clientY-(drag.candidatePointerY??e.clientY);if(dwell>=PLACEMENT_LOCK_MS&&Math.hypot(dx,dy)<=PLACEMENT_LOCK_TOLERANCE_PX){drag.candidateLocked=true;return current}drag.candidateSince=raw?now:null;drag.candidatePointerX=raw?e.clientX:null;drag.candidatePointerY=raw?e.clientY:null;drag.candidateLocked=false;return raw}
   function maybeShakeRotate(e){
@@ -981,13 +988,13 @@
   function startDrag(e,i){if(uiBusy||auxOverlay||!GAME.canInteract())return;e.preventDefault();const s=GAME.state(),cs=placementCandidates(i);if(!cs.length)return;const f=document.createElement('div');f.className='dragFloat';f.innerHTML=mini(s.hand[i]);document.body.appendChild(f);emitMachineAudio('object',{kind:'select'});drag={active:true,kind:'hand',index:i,tileId:s.hand[i].id,tile:{...s.hand[i]},candidates:cs,candidate:null,candidateSince:null,candidatePointerX:null,candidatePointerY:null,candidateLocked:false,topologyBreaks:[],preview:null,float:f,lastX:e.clientX,lastSign:0,switches:0,shakeStarted:performance.now(),lastRotate:0};renderHand();updateFloatRotation()}
   function startOuroborosDrag(e,tileId){
     if(uiBusy||auxOverlay||!GAME.canInteract()||!GAME.state().ouroborosMode)return;e.preventDefault();const piece=GAME.state().pieces.find(p=>p.tile.id===tileId);if(!piece)return;
-    const gesture=press.state?.(),startX=gesture?.startX??e.clientX,startY=gesture?.startY??e.clientY,r=board.getBoundingClientRect(),originX=r.left+(piece.cubes[0].x/E.G)*r.width,originY=r.top+(piece.cubes[0].y/E.H)*r.height,f=document.createElement('div');f.className='dragFloat ouroborosDragFloat';f.innerHTML=mini(piece.tile);document.body.appendChild(f);
-    drag={active:true,kind:'ouroboros',index:-1,tileId,tile:{...piece.tile},candidates:[],candidate:{x:piece.cubes[0].x,y:piece.cubes[0].y,z:0,rr:piece.rr},rr:piece.rr,topologyBreaks:[],preview:null,float:f,pointerId:e.pointerId??gesture?.pointerId??null,grabOffsetX:startX-originX,grabOffsetY:(startY-D.DRAG_Y_OFFSET)-originY,lastX:e.clientX,lastSign:0,switches:0,shakeStarted:performance.now(),lastRotate:0};ouroborosSelection=tileId;f.style.setProperty('--rr',piece.rr);
+    const gesture=press.state?.(),startX=gesture?.startX??e.clientX,startY=gesture?.startY??e.clientY,local=boardLocalPoint(startX,startY),f=document.createElement('div');f.className='dragFloat ouroborosDragFloat';f.innerHTML=mini(piece.tile);document.body.appendChild(f);
+    drag={active:true,kind:'ouroboros',index:-1,tileId,tile:{...piece.tile},candidates:[],candidate:{x:piece.cubes[0].x,y:piece.cubes[0].y,z:0,rr:piece.rr},rr:piece.rr,topologyBreaks:[],preview:null,float:f,pointerId:e.pointerId??gesture?.pointerId??null,grabCellsX:local.fx*E.G-piece.cubes[0].x,grabCellsY:local.fy*E.H-piece.cubes[0].y,lastX:e.clientX,lastSign:0,switches:0,shakeStarted:performance.now(),lastRotate:0};ouroborosSelection=tileId;f.style.setProperty('--rr',piece.rr);
     try{if(drag.pointerId!=null&&board.setPointerCapture)board.setPointerCapture(drag.pointerId)}catch{}
     renderBoard();renderHand();drag.ghost=board.querySelector('.dragCandidate');drag.boardRect=board.getBoundingClientRect()
   }
   function ouroborosCandidate(e){
-    const r=drag.boardRect||board.getBoundingClientRect(),x=Math.round(((e.clientX-drag.grabOffsetX)-r.left)/r.width*E.G),y=Math.round((((e.clientY-D.DRAG_Y_OFFSET)-drag.grabOffsetY)-r.top)/r.height*E.H),rr=drag.rr??0;
+    const local=boardLocalPoint(e.clientX,e.clientY),x=Math.round(local.fx*E.G-drag.grabCellsX),y=Math.round(local.fy*E.H-drag.grabCellsY),rr=drag.rr??0;
     if(drag.checked?.x===x&&drag.checked.y===y&&drag.checked.rr===rr)return drag.checked.result;
     const preview=GAME.ouroborosPlacementPreview?.(drag.tileId,{x,y,z:0,rr},{geometryOnly:true}),result=preview?.ok?{candidate:preview.placement,topologyBreaks:[],reason:null}:{candidate:null,topologyBreaks:[],reason:preview?.reason||'invalid'};
     drag.checked={x,y,rr,result};return result
@@ -1003,7 +1010,7 @@
     ghost.style.width=px(p.rect.maxx-p.rect.minx);ghost.style.height=py(p.rect.maxy-p.rect.miny)
   }
   function moveDrag(e){
-    if(!drag.active||drag.pointerId!=null&&e.pointerId!=null&&drag.pointerId!==e.pointerId)return;e.preventDefault();maybeShakeRotate(e);if(drag.float){const r=board.getBoundingClientRect(),inside=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom,boardTileWidth=r.width/E.G*2,scale=inside?Math.max(.18,Math.min(1.2,boardTileWidth/30)):1.2;const vv=window.visualViewport;drag.float.style.left=(e.clientX+(vv?.offsetLeft||0))+'px';drag.float.style.top=(e.clientY-D.DRAG_Y_OFFSET+(vv?.offsetTop||0))+'px';drag.float.style.setProperty('--drag-scale',scale)}
+    if(!drag.active||drag.pointerId!=null&&e.pointerId!=null&&drag.pointerId!==e.pointerId)return;e.preventDefault();maybeShakeRotate(e);if(drag.float){const r=board.getBoundingClientRect(),inside=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom,boardTileWidth=(boardRotation()?r.height/E.G:r.width/E.G)*2,scale=inside?Math.max(.18,Math.min(1.2,boardTileWidth/30)):1.2;const vv=window.visualViewport;drag.float.style.left=(e.clientX+(vv?.offsetLeft||0))+'px';drag.float.style.top=(e.clientY-D.DRAG_Y_OFFSET+(vv?.offsetTop||0))+'px';drag.float.style.setProperty('--drag-scale',scale)}
     if(drag.kind==='ouroboros'){const next=ouroborosCandidate(e),c=next.candidate,o=drag.candidate,changed=(!c)!==(!o)||c&&(!o||c.x!==o.x||c.y!==o.y||c.rr!==o.rr);drag.candidate=c;drag.topologyBreaks=[];drag.invalidReason=next.reason;if(drag.float)drag.float.style.opacity=c?'0':'0.96';if(changed)updateOuroborosGhost(c);return}
     const raw=nearest(e.clientX,e.clientY),o=drag.candidate,c=latchedPlacementCandidate(raw,e),changed=(!c)!==(!o)||c&&(!o||c.x!==o.x||c.y!==o.y||c.rr!==o.rr);drag.candidate=c;
     if(changed){drag.topologyBreaks=c?(GAME.topologyBreaksForPlacement?.(drag.index,c)||[]):[];drag.preview=c&&(routePreviewMode()!=='off'||GAME.state().gameMode==='islands')?(GAME.previewPlacement?.(drag.index,c)||null):null}
@@ -1076,7 +1083,7 @@
   function fitBoardLabel(d){
     const width=Math.max(1,board.clientWidth-16),style=getComputedStyle(d),inner=Math.max(1,width-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight));
     d.style.setProperty('font-size',V.fitFontSize(parseFloat(style.fontSize),d.scrollWidth,inner)+'px','important');
-    const w=d.getBoundingClientRect().width,h=d.getBoundingClientRect().height,x=parseFloat(d.style.left)/100*board.clientWidth,y=parseFloat(d.style.top)/100*board.clientHeight;
+    const w=d.offsetWidth,h=d.offsetHeight,x=parseFloat(d.style.left)/100*board.clientWidth,y=parseFloat(d.style.top)/100*board.clientHeight;
     d.style.left=Math.max(w/2+4,Math.min(board.clientWidth-w/2-4,x))+'px';d.style.top=Math.max(h/2+4,Math.min(board.clientHeight-h/2-4,y))+'px';
   }
   function trimCascadeHistory(){
@@ -1146,7 +1153,7 @@
   function settleSignalValue(el){if(el?.isConnected)el.remove()}
   function clearLane(lane){board.querySelectorAll('.signalValue:not(.cascadeRetained)').forEach(el=>{if(el.dataset.lane===laneId(lane))settleSignalValue(el)})}
   function placeCascadeLabel(d,c,lane=null){
-    const w=Math.min(d.getBoundingClientRect().width,board.clientWidth-12),h=d.getBoundingClientRect().height;d.style.maxWidth=(board.clientWidth-12)+'px';
+    const w=Math.min(d.offsetWidth,board.clientWidth-12),h=d.offsetHeight;d.style.maxWidth=(board.clientWidth-12)+'px';
     const bx=c?(c.x+1)/E.G*board.clientWidth+(lane?.family==='echo'?28:lane?.family==='main'?-28:0):board.clientWidth*.5,by=c?(c.y+1)/E.H*board.clientHeight:board.clientHeight*.82;
     const occupied=[...board.querySelectorAll('.signalValue,.cascadeSubtotal')].filter(el=>el!==d).map(el=>({x:parseFloat(el.style.left),y:parseFloat(el.style.top),w:el.offsetWidth,h:el.offsetHeight})).filter(o=>Number.isFinite(o.x)&&Number.isFinite(o.y));
     let selected=null,best=Infinity;for(let dy=-4;dy<=4;dy++)for(let dx=-2;dx<=2;dx++){

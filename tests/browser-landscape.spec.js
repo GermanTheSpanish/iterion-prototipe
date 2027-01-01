@@ -45,8 +45,9 @@ test('AUTO follows the phone: landscape menu and game, hand tiles at true 2:1',a
   expect(game.shop.right).toBeLessThanOrEqual(game.board.left+1); // .24: consumables bottom-left
   expect(game.dominoRatio).toBeGreaterThan(1.9);
   expect(game.dominoRatio).toBeLessThan(2.1);
-  expect(game.boardRatio).toBeGreaterThan(0.72);
-  expect(game.boardRatio).toBeLessThan(0.78);
+  // .26 table board: visual box is 4:3, long axis horizontal.
+  expect(game.boardRatio).toBeGreaterThan(1.28);
+  expect(game.boardRatio).toBeLessThan(1.38);
   expect(game.scrollHeight).toBeLessThanOrEqual(game.innerHeight+1);
 });
 
@@ -204,7 +205,9 @@ test('iPhone landscape: hand tiles have real size, board fills centre, no header
   });
   expect(game.dominoes.length).toBeGreaterThanOrEqual(3);
   for(const d of game.dominoes){expect(d.width).toBeGreaterThanOrEqual(72);expect(d.height).toBeGreaterThanOrEqual(36);expect(d.width/d.height).toBeGreaterThan(1.9);expect(d.width/d.height).toBeLessThan(2.1)}
-  expect(game.board.height).toBeGreaterThanOrEqual(game.innerHeight*0.92);
+  expect(game.board.width/game.board.height).toBeGreaterThan(1.28);
+  expect(game.board.width).toBeGreaterThanOrEqual(400); // wide table fills the centre column
+  expect(game.board.height).toBeGreaterThanOrEqual(game.innerHeight*0.72);
   expect(game.board.left).toBeGreaterThan(game.innerWidth*0.25);
   expect(game.board.right).toBeLessThan(game.innerWidth*0.78);
   // .25: MONOID reads top-to-bottom; the mode symbol sits below the
@@ -304,11 +307,12 @@ test('.25 table board: MONOID vertical, Target left, Score right, HAND vertical,
   for(let i=1;i<game.letters.length;i++)expect(game.letters[i]).toBeGreaterThan(game.letters[i-1]);
   expect(game.mode.top).toBeGreaterThanOrEqual(game.wordmark.bottom-1);
   expect(Math.abs((game.mode.left+game.mode.right)/2-(game.wordmark.left+game.wordmark.right)/2)).toBeLessThanOrEqual(2);
-  // Target left of the board, Score right of it; board keeps 3:4.
+  // Target left of the board, Score right of it; .26 table board is
+  // counter-rotated, so its visual box is 4:3 with the long axis wide.
   expect(game.targetCard.right).toBeLessThanOrEqual(game.board.left);
   expect(game.scoreCard.left).toBeGreaterThanOrEqual(game.board.right);
-  expect(game.board.width/game.board.height).toBeGreaterThan(0.72);
-  expect(game.board.width/game.board.height).toBeLessThan(0.78);
+  expect(game.board.width/game.board.height).toBeGreaterThan(1.28);
+  expect(game.board.width/game.board.height).toBeLessThan(1.38);
   // Consumables bottom-left as in .24; help text not clipped.
   expect(game.actions.right).toBeLessThanOrEqual(game.board.left);
   expect(game.actions.bottom).toBeGreaterThan(390-16);
@@ -327,8 +331,9 @@ test('.25 table board: MONOID vertical, Target left, Score right, HAND vertical,
     expect(d.left).toBeGreaterThanOrEqual(0);expect(d.right).toBeLessThanOrEqual(844);
     expect(d.top).toBeGreaterThanOrEqual(0);expect(d.bottom).toBeLessThanOrEqual(390);
   }
-  // Signal sign clear of the board edge, left of the HAND rail.
-  expect(game.signal.left).toBeGreaterThanOrEqual(game.board.right+4);
+  // Signal sign in the air above the wide board's top-right corner,
+  // outside the board surface and clear of the HAND rail.
+  expect(game.signal.bottom).toBeLessThanOrEqual(game.board.top+2);
   expect(game.signal.right).toBeLessThanOrEqual(game.handLabel.left+2);
   expect(game.signal.top).toBeLessThan(40);
   // Table surface: the portrait stage grey, not the board paper.
@@ -353,7 +358,7 @@ test('.25 landscape long Target/Score shrink to fit their lane, same size and ba
     const [target,score]=await measure();
     return target.scrollWidth<=target.clientWidth&&score.scrollWidth<=score.clientWidth;
   }).toBe(true);
-  // .25 lanes are wider (168px): the QA values fit at base size, so
+  // .26 lanes are 152px: the QA values fit at base size, so
   // lengthen both to prove the shared shrink still engages.
   await page.evaluate(()=>{
     document.getElementById('target').textContent='1.49e288888';
@@ -365,7 +370,7 @@ test('.25 landscape long Target/Score shrink to fit their lane, same size and ba
     return t.scrollWidth<=t.clientWidth&&sc.scrollWidth<=sc.clientWidth;
   }).toBe(true);
   const [target,score]=await measure();
-  expect(target.clientWidth).toBe(168);
+  expect(target.clientWidth).toBe(152);
   expect(target.font).toBe(score.font);
   expect(target.font).toBeLessThan(34);
   expect(Math.abs(target.bottom-score.bottom)).toBeLessThanOrEqual(1);
@@ -389,8 +394,13 @@ test('.24 touch point matches the finger after rotating twice',async({page})=>{
       const tile=tiles[index],tr=tile.getBoundingClientRect();
       const c=g.candidatesForIndex(index)[0],r=document.getElementById('board').getBoundingClientRect();
       const p=E.pieceFrom(g.state().hand[index],c.x,c.y,0,c.rr,-1);
+      const rot=Number(document.documentElement.dataset.boardRotation)||0;
+      const fx=(p.rect.minx+p.rect.maxx)/2/E.G,fy=(p.rect.miny+p.rect.maxy)/2/E.H;
+      const lx=(fx-.5)*(rot?r.height:r.width),ly=(fy-.5)*(rot?r.width:r.height);
+      const cx=r.left+r.width/2,cy=r.top+r.height/2;
+      const boardPoint=rot===-90?{x:cx+ly,y:cy-lx}:rot===90?{x:cx-ly,y:cy+lx}:{x:cx+lx,y:cy+ly};
       return{hand:{x:tr.left+tr.width/2,y:tr.top+tr.height/2},
-        board:{x:r.left+(p.rect.minx+p.rect.maxx)/2/E.G*r.width,y:r.top+(p.rect.miny+p.rect.maxy)/2/E.H*r.height},
+        board:boardPoint,
         offset:window.IterionData.DRAG_Y_OFFSET,
         vv:window.__monoidOrientation.syncViewport(),
         hit:document.elementFromPoint(tr.left+tr.width/2,tr.top+tr.height/2)?.closest('.tile')===tile};
@@ -540,4 +550,100 @@ test('.25 menus recreated at 844x390: Market 4 cards, Tile Shop NEXT SET, How to
   expect(market.primary.text).toContain('CONTINUE');
   expect(market.primary.hit).toBe(true);
   insideViewport(market.primary,'continue');
+});
+
+
+test('.26 table board: machine keeps its space orientation, placement by finger in both orientations',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await enterGame(page);
+  const candidatePoint=()=>page.evaluate(()=>{
+    const g=window.__monoidGame,E=window.IterionEngine;
+    const tiles=[...document.querySelectorAll('#hand .tile')];
+    const index=tiles.findIndex((_,i)=>g.state().hand[i]&&g.candidatesForIndex(i).length);
+    const tr=tiles[index].getBoundingClientRect();
+    const c=g.candidatesForIndex(index)[0],r=document.getElementById('board').getBoundingClientRect();
+    const p=E.pieceFrom(g.state().hand[index],c.x,c.y,0,c.rr,-1);
+    const rot=Number(document.documentElement.dataset.boardRotation)||0;
+    const fx=(p.rect.minx+p.rect.maxx)/2/E.G,fy=(p.rect.miny+p.rect.maxy)/2/E.H;
+    const lx=(fx-.5)*(rot?r.height:r.width),ly=(fy-.5)*(rot?r.width:r.height);
+    const cx=r.left+r.width/2,cy=r.top+r.height/2;
+    return{hand:{x:tr.left+tr.width/2,y:tr.top+tr.height/2},
+      board:rot===-90?{x:cx+ly,y:cy-lx}:rot===90?{x:cx-ly,y:cy+lx}:{x:cx+lx,y:cy+ly},
+      pieces:g.state().pieces.length,rotation:rot};
+  });
+  const placeByFinger=async(label)=>{
+    const target=await candidatePoint();
+    await page.mouse.move(target.hand.x,target.hand.y);
+    await page.mouse.down();
+    await page.mouse.move(target.board.x,target.board.y,{steps:14});
+    await page.waitForTimeout(150);
+    const ghost=await page.evaluate(()=>{
+      const el=document.querySelector('.dragCandidate');if(!el)return null;
+      const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2};
+    });
+    expect(ghost,label).not.toBeNull();
+    expect(Math.abs(ghost.x-target.board.x),label).toBeLessThanOrEqual(3);
+    expect(Math.abs(ghost.y-target.board.y),label).toBeLessThanOrEqual(3);
+    await page.mouse.up();
+    await expect.poll(()=>page.evaluate(()=>window.__monoidGame.state().pieces.length),{timeout:8000}).toBe(target.pieces+1);
+    await expect.poll(()=>page.evaluate(()=>window.__monoidGame.state().running),{timeout:8000}).toBe(false);
+    await page.waitForTimeout(700);
+    // A cleared round (or a MARKS plate) may cover the board: dismiss it
+    // the way a player does before the next placement.
+    for(let i=0;i<4;i++){
+      const collect=page.locator('.markCollect,.marksCollect,#markCollect').first();
+      if(await collect.isVisible().catch(()=>false)){await collect.click();await page.waitForTimeout(300);continue}
+      const overlay=page.locator('#overlay.show');
+      if(await overlay.isVisible().catch(()=>false)){
+        const vp=page.viewportSize();
+        await page.mouse.click(vp.width/2,Math.min(60,vp.height/6));
+        await page.waitForTimeout(900);continue;
+      }
+      break;
+    }
+  };
+  const geometry=()=>page.evaluate(()=>{
+    const box=sel=>{const r=document.querySelector(sel).getBoundingClientRect();return{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
+    const piece=document.querySelector('#board .piece');
+    return{rotation:document.documentElement.dataset.boardRotation,
+      transform:getComputedStyle(document.getElementById('board')).transform,
+      board:box('#board'),piece:piece?box('#board .piece'):null,
+      target:box('#targetDetail'),score:box('#scoreDetail'),hand:box('#hand'),
+      wordmark:box('#menuButton')};
+  });
+
+  await placeByFinger('portrait placement');
+  const portrait=await geometry();
+  expect(portrait.rotation).toBe('0');
+  expect(portrait.board.width/portrait.board.height).toBeLessThan(0.8);
+
+  await page.setViewportSize({width:844,height:390});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.dataset.layout)).toBe('landscape');
+  await page.waitForTimeout(500);
+  const landscape=await geometry();
+  expect(landscape.rotation).toBe('-90');
+  expect(landscape.board.width/landscape.board.height).toBeGreaterThan(1.28);
+  expect(landscape.board.width/landscape.board.height).toBeLessThan(1.38);
+  // The placed domino's long axis swapped on screen: same tile, same
+  // orientation in space, counter-rotated with the table.
+  expect(Math.sign(portrait.piece.width-portrait.piece.height))
+    .toBe(-Math.sign(landscape.piece.width-landscape.piece.height));
+  expect(landscape.target.right).toBeLessThanOrEqual(landscape.board.left+1);
+  expect(landscape.score.left).toBeGreaterThanOrEqual(landscape.board.right-1);
+  expect(landscape.hand.top).toBeGreaterThanOrEqual(landscape.score.bottom-1);
+  expect(landscape.wordmark.height).toBeGreaterThan(landscape.wordmark.width);
+
+  await placeByFinger('landscape placement on rotated board');
+
+  await page.setViewportSize({width:390,height:844});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.dataset.layout)).toBe('portrait');
+  await page.waitForTimeout(500);
+  expect((await geometry()).rotation).toBe('0');
+  await placeByFinger('portrait placement after rotating back');
+
+  await page.setViewportSize({width:844,height:390});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.dataset.layout)).toBe('landscape');
+  await page.waitForTimeout(500);
+  expect((await geometry()).rotation).toBe('-90');
+  await placeByFinger('landscape placement after second rotation');
 });

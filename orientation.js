@@ -15,7 +15,7 @@
   'use strict';
   const KEY='monoid.orientation.v1',PREFS=new Set(['auto','vertical','horizontal']);
   function stored(){try{const value=localStorage.getItem(KEY);return PREFS.has(value)?value:'auto'}catch(_){return 'auto'}}
-  let pref=stored(),layout=null;
+  let pref=stored(),layout=null,boardRotation=0;
   function physical(){return window.innerWidth>window.innerHeight?'landscape':'portrait'}
   function syncViewport(){
     const vv=window.visualViewport,root=document.documentElement;
@@ -50,10 +50,22 @@
     strip.style.setProperty('--monoid-landscape-score-font',`${size}px`);
     return size;
   }
+  function tableRotation(next){
+    /* Table board (.26): the machine keeps its orientation in space.
+       Rotating the phone clockwise (angle 90) counter-rotates the board
+       content -90deg on screen; rotating it the other way (angle 270)
+       counter-rotates +90deg. Forced landscape / desktop angle 0 uses
+       the -90deg table. Portrait is untouched. */
+    if(next!=='landscape')return 0;
+    return window.screen?.orientation?.angle===270?90:-90;
+  }
   function apply(notify){
     const next=pref==='auto'?physical():(pref==='horizontal'?'landscape':'portrait');
     document.documentElement.dataset.orientationPref=pref;
     syncViewport();
+    boardRotation=tableRotation(next);
+    document.documentElement.dataset.boardRotation=String(boardRotation);
+    document.documentElement.style.setProperty('--monoid-board-rotation',`${boardRotation}deg`);
     if(next===layout){fitScoreValues();return layout}
     layout=next;
     document.documentElement.dataset.layout=layout;
@@ -72,6 +84,7 @@
   }
   document.querySelectorAll('[data-orientation]').forEach(button=>button.addEventListener('click',()=>set(button.dataset.orientation)));
   window.addEventListener('resize',()=>apply(false));
+  window.screen?.orientation?.addEventListener?.('change',()=>apply(true));
   window.addEventListener('orientationchange',()=>{
     apply(true);
     /* Safe-area insets and the visual viewport settle after the rotation
@@ -88,5 +101,5 @@
   }
   document.fonts?.ready?.then(()=>fitScoreValues());
   apply(false);
-  window.__monoidOrientation={get:()=>pref,layout:()=>layout,set,syncViewport,fitScoreValues};
+  window.__monoidOrientation={get:()=>pref,layout:()=>layout,boardRotation:()=>boardRotation,set,syncViewport,fitScoreValues};
 })();
