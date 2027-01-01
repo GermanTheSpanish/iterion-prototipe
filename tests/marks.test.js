@@ -31,6 +31,23 @@ assert.strictEqual(all.length,150);
 assert.strictEqual(all[all.length-1].id,'maths-30');
 assert.strictEqual(Marks.crossed((BigInt(Data.MARKS[149].threshold)-1n).toString(),[]).length,149);
 
+// Earning rule (.25): only the plate whose real number the Score lands
+// close to (within +10% above its threshold), at most one per check.
+// A long crossing earns none and burns nothing; a near landing earns
+// exactly the nearest plate, even when many thresholds were crossed.
+assert.strictEqual(Marks.nearestEarned('99',[]),null);
+assert.strictEqual(Marks.nearestEarned('100',[]).id,'physics-01');
+assert.strictEqual(Marks.nearestEarned('110',[]).id,'physics-01'); // window edge: 100*1.10
+assert.strictEqual(Marks.nearestEarned('111',[]),null); // just outside the window
+assert.strictEqual(Marks.nearestEarned('4043',[]).id,'physics-05'); // 4,043 near the real 3,690
+assert(Marks.crossed('20000',[]).length>20);
+assert.strictEqual(Marks.nearestEarned('20000',[]),null); // crossed 28, landed near none
+assert.strictEqual(Marks.nearestEarned('10000',[]).id,'biology-03'); // exact, not the 30 below it
+assert.strictEqual(Marks.nearestEarned('344',[]).id,'physics-02'); // nearest wins over 343
+assert.strictEqual(Marks.nearestEarned('344',['physics-02']).id,'machines-02'); // unburned neighbour
+assert.strictEqual(Marks.nearestEarned('16700000000000000000',[]).id,'machines-40');
+assert.strictEqual(Marks.nearestEarned('16700000000000000000',['machines-40']),null);
+
 // Figure formatting: commas small, scientific large.
 assert.strictEqual(Marks.formatThreshold('8849'),'8,849');
 assert.strictEqual(Marks.formatThreshold('149600000000'),'1.496×10¹¹');

@@ -35,7 +35,7 @@ test('AUTO follows the phone: landscape menu and game, hand tiles at true 2:1',a
   const game=await page.evaluate(()=>{
     const box=sel=>{const r=document.querySelector(sel).getBoundingClientRect();return{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
     const domino=document.querySelector('#hand .domino').getBoundingClientRect();
-    return{target:box('#targetDetail'),board:box('#board'),hand:box('.handRail'),shop:box('#shopButton'),
+    return{target:box('#targetDetail'),board:box('#board'),hand:box('#hand'),shop:box('#shopButton'),
       dominoRatio:domino.width/domino.height,
       boardRatio:box('#board').width/box('#board').height,
       scrollHeight:document.documentElement.scrollHeight,innerHeight:innerHeight};
@@ -207,10 +207,12 @@ test('iPhone landscape: hand tiles have real size, board fills centre, no header
   expect(game.board.height).toBeGreaterThanOrEqual(game.innerHeight*0.92);
   expect(game.board.left).toBeGreaterThan(game.innerWidth*0.25);
   expect(game.board.right).toBeLessThan(game.innerWidth*0.78);
-  // .24: mode symbol below the wordmark, centred with it.
-  expect(game.mode.top).toBeGreaterThan(game.menu.top+20);
+  // .25: MONOID reads top-to-bottom; the mode symbol sits below the
+  // letters, centred on the same vertical axis.
+  expect(game.menu.height).toBeGreaterThan(game.menu.width*2);
+  expect(game.mode.top).toBeGreaterThanOrEqual(game.menu.bottom-1);
   expect(Math.abs((game.mode.left+game.mode.right)/2-(game.menu.left+game.menu.right)/2)).toBeLessThanOrEqual(2);
-  expect(game.menu.right).toBeLessThanOrEqual(game.board.left);expect(game.mode.top).toBeLessThan(56);
+  expect(game.menu.right).toBeLessThanOrEqual(game.board.left);
 });
 
 test('.24 splash is large and centred; menu recreates the portrait hierarchy',async({page})=>{
@@ -269,7 +271,7 @@ test('.24 splash is large and centred; menu recreates the portrait hierarchy',as
   for(const r of remote)expect(r.left<menu.carousel.left+2||r.right>menu.carousel.right-2).toBe(true);
 });
 
-test('.24 game: consumables bottom-left, bigger hand right, signal outside board',async({page})=>{
+test('.25 table board: MONOID vertical, Target left, Score right, HAND vertical, smaller tiles under Score',async({page})=>{
   await page.setViewportSize({width:844,height:390});
   await enterGame(page);
   await page.evaluate(()=>{
@@ -284,47 +286,58 @@ test('.24 game: consumables bottom-left, bigger hand right, signal outside board
   });
   const game=await page.evaluate(()=>{
     const box=sel=>{const r=document.querySelector(sel).getBoundingClientRect();return{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
-    const value=sel=>{const e=document.querySelector(sel),r=e.getBoundingClientRect();return{...box(sel),font:parseFloat(getComputedStyle(e).fontSize),align:getComputedStyle(e).textAlign}};
+    const hit=sel=>{const e=document.querySelector(sel),r=e.getBoundingClientRect();
+      return document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest(sel)===e};
     return{wordmark:box('#menuButton'),mode:box('#modeIndicator'),board:box('#board'),signal:box('#signalHud'),
-      target:value('#target'),score:value('#score'),targetCard:box('#targetDetail'),scoreCard:box('#scoreDetail'),
-      actions:box('.railActions'),hint:box('#hint'),hand:box('.handRail'),
+      targetCard:box('#targetDetail'),scoreCard:box('#scoreDetail'),
+      actions:box('.railActions'),hint:box('#hint'),handLabel:box('.handHeader>.label'),
+      letters:[...document.querySelectorAll('#menuButton>span')].map(e=>e.getBoundingClientRect().top),
       hintScroll:(()=>{const h=document.getElementById('hint');return{scrollHeight:h.scrollHeight,clientHeight:h.clientHeight}})(),
       dominoes:[...document.querySelectorAll('#hand .domino')].map(e=>{const r=e.getBoundingClientRect();return{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}}),
+      hits:{menu:hit('#menuButton'),shop:hit('#shopButton'),tile:hit('#hand .tile')},
       appBg:getComputedStyle(document.querySelector('.app')).backgroundColor,
       boardBg:getComputedStyle(document.getElementById('board')).backgroundColor};
   });
-  // Consumables bottom-left, hand right of the board.
+  // MONOID top-to-bottom on the left edge, mode symbol centred under it.
+  expect(game.wordmark.height).toBeGreaterThan(game.wordmark.width*2);
+  expect(game.letters.length).toBe(6);
+  for(let i=1;i<game.letters.length;i++)expect(game.letters[i]).toBeGreaterThan(game.letters[i-1]);
+  expect(game.mode.top).toBeGreaterThanOrEqual(game.wordmark.bottom-1);
+  expect(Math.abs((game.mode.left+game.mode.right)/2-(game.wordmark.left+game.wordmark.right)/2)).toBeLessThanOrEqual(2);
+  // Target left of the board, Score right of it; board keeps 3:4.
+  expect(game.targetCard.right).toBeLessThanOrEqual(game.board.left);
+  expect(game.scoreCard.left).toBeGreaterThanOrEqual(game.board.right);
+  expect(game.board.width/game.board.height).toBeGreaterThan(0.72);
+  expect(game.board.width/game.board.height).toBeLessThan(0.78);
+  // Consumables bottom-left as in .24; help text not clipped.
   expect(game.actions.right).toBeLessThanOrEqual(game.board.left);
   expect(game.actions.bottom).toBeGreaterThan(390-16);
-  expect(game.hand.left).toBeGreaterThanOrEqual(game.board.right);
-  // Hand tiles bigger than .23 (88x44), none cut by the viewport.
+  expect(game.hintScroll.scrollHeight).toBeLessThanOrEqual(game.hintScroll.clientHeight+1);
+  expect(game.hint.bottom).toBeLessThanOrEqual(game.actions.top);
+  // HAND vertical between board and tiles; tiles under Score, smaller
+  // than .24, none cut by the viewport.
+  expect(game.handLabel.height).toBeGreaterThan(game.handLabel.width);
+  expect(game.handLabel.left).toBeGreaterThanOrEqual(game.board.right-1);
   expect(game.dominoes.length).toBeGreaterThanOrEqual(3);
   for(const d of game.dominoes){
-    expect(d.width).toBeGreaterThan(88);expect(d.height).toBeGreaterThan(44);
+    expect(d.top).toBeGreaterThanOrEqual(game.scoreCard.bottom-1);
+    expect(d.left).toBeGreaterThanOrEqual(game.handLabel.right-1);
+    expect(d.width).toBeLessThanOrEqual(112);expect(d.width).toBeGreaterThanOrEqual(88);
+    expect(d.width/d.height).toBeGreaterThan(1.9);expect(d.width/d.height).toBeLessThan(2.1);
     expect(d.left).toBeGreaterThanOrEqual(0);expect(d.right).toBeLessThanOrEqual(844);
     expect(d.top).toBeGreaterThanOrEqual(0);expect(d.bottom).toBeLessThanOrEqual(390);
   }
-  // Signal sign top-right of the board, outside it.
-  expect(game.signal.left).toBeGreaterThan(game.board.right);
+  // Signal sign clear of the board edge, left of the HAND rail.
+  expect(game.signal.left).toBeGreaterThanOrEqual(game.board.right+4);
+  expect(game.signal.right).toBeLessThanOrEqual(game.handLabel.left+2);
   expect(game.signal.top).toBeLessThan(40);
-  expect(game.signal.right).toBeLessThanOrEqual(game.hand.left);
-  // MONOID larger, mode symbol below and centred with it.
-  expect(game.wordmark.width).toBeGreaterThan(120);
-  expect(game.mode.top).toBeGreaterThan(game.wordmark.top+24);
-  expect(Math.abs((game.mode.left+game.mode.right)/2-(game.wordmark.left+game.wordmark.right)/2)).toBeLessThanOrEqual(2);
-  // Score/Target left-justified in their rail, same baseline and digit size.
-  expect(game.targetCard.left).toBeLessThan(game.board.left);
-  expect(game.scoreCard.right).toBeLessThanOrEqual(game.board.left);
-  expect(game.target.align).toBe('left');expect(game.score.align).toBe('left');
-  expect(Math.abs(game.target.bottom-game.score.bottom)).toBeLessThanOrEqual(1);
-  expect(game.target.font).toBe(game.score.font);
-  // Help text not clipped; rails share the board background.
-  expect(game.hintScroll.scrollHeight).toBeLessThanOrEqual(game.hintScroll.clientHeight+1);
-  expect(game.hint.bottom).toBeLessThanOrEqual(game.actions.top);
-  expect(game.appBg).toBe(game.boardBg);
+  // Table surface: the portrait stage grey, not the board paper.
+  expect(game.appBg).toBe('rgb(247, 247, 244)');
+  expect(game.appBg).not.toBe(game.boardBg);
+  expect(game.hits).toEqual({menu:true,shop:true,tile:true});
 });
 
-test('.24 landscape long Target/Score shrink to fit their lane, same size and baseline',async({page})=>{
+test('.25 landscape long Target/Score shrink to fit their lane, same size and baseline',async({page})=>{
   await page.setViewportSize({width:844,height:390});
   // QA preset declared: Peaks R40 natively shows Target 1.49e28 / Score 1.43Sp.
   await page.goto('http://127.0.0.1:4173/?qa=germanPeaksR40&ci=1');
@@ -340,8 +353,19 @@ test('.24 landscape long Target/Score shrink to fit their lane, same size and ba
     const [target,score]=await measure();
     return target.scrollWidth<=target.clientWidth&&score.scrollWidth<=score.clientWidth;
   }).toBe(true);
+  // .25 lanes are wider (168px): the QA values fit at base size, so
+  // lengthen both to prove the shared shrink still engages.
+  await page.evaluate(()=>{
+    document.getElementById('target').textContent='1.49e288888';
+    document.getElementById('score').textContent='1.43SpSpSp';
+    window.__monoidOrientation.fitScoreValues();
+  });
+  await expect.poll(async()=>{
+    const [t,sc]=await measure();
+    return t.scrollWidth<=t.clientWidth&&sc.scrollWidth<=sc.clientWidth;
+  }).toBe(true);
   const [target,score]=await measure();
-  expect(target.clientWidth).toBe(98);
+  expect(target.clientWidth).toBe(168);
   expect(target.font).toBe(score.font);
   expect(target.font).toBeLessThan(34);
   expect(Math.abs(target.bottom-score.bottom)).toBeLessThanOrEqual(1);
@@ -409,4 +433,111 @@ test('.24 touch point matches the finger after rotating twice',async({page})=>{
   await expect.poll(()=>page.evaluate(()=>document.documentElement.dataset.layout)).toBe('landscape');
   await page.waitForTimeout(400);
   await checkTouch('landscape after second rotation');
+});
+
+test('.25 menus recreated at 844x390: Market 4 cards, Tile Shop NEXT SET, How to Play last row, hit-tests',async({page})=>{
+  await page.setViewportSize({width:844,height:390});
+  await enterGame(page);
+  const measure=()=>page.evaluate(()=>{
+    const box=el=>{const r=el.getBoundingClientRect();return{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
+    const hit=el=>{const r=el.getBoundingClientRect();
+      const found=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+      return found===el||el.contains(found)};
+    const modal=document.querySelector('.commerceModal,.auxModal');
+    return{
+      modal:box(modal),
+      bodyScroll:(()=>{const b=document.getElementById('overlayBody');return{scrollHeight:b.scrollHeight,clientHeight:b.clientHeight,scrollWidth:b.scrollWidth,clientWidth:b.clientWidth}})(),
+      primary:{...box(document.getElementById('overlayPrimary')),hit:hit(document.getElementById('overlayPrimary')),
+        text:document.getElementById('overlayPrimary').textContent},
+      offers:[...document.querySelectorAll('.marketOffer')].map(el=>({
+        id:el.dataset.marketOffer,...box(el),
+        buy:(()=>{const b=el.querySelector('.shopBuy');return b?{...box(b),hit:hit(b)}:null})(),
+        diagram:(()=>{const d=el.querySelector('.marketOfferDiagram svg');return d?box(d):null})(),
+        effect:(()=>{const e=el.querySelector('.marketOfferEffect');return e?box(e):null})(),
+      })),
+      shopOffers:[...document.querySelectorAll('.compactShop .shopOfferGrid .shopCompactOffer')].map(el=>({...box(el),hit:hit(el.querySelector('.shopBuy'))})),
+      nextSetTitle:(()=>{const t=document.querySelector('.compactShop>.marketChoiceTitle');return t?box(t):null})(),
+      nextSet:[...document.querySelectorAll('.compactShop .exactShopOffer')].map(el=>({...box(el),buyHit:hit(el.querySelector('.shopBuy'))})),
+      rules:[...document.querySelectorAll('.rulebookItem')].map(el=>({
+        ...box(el),hit:hit(el),
+        clipped:el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1,
+      })),
+    };
+  });
+  const insideViewport=(b,label)=>{
+    expect(b.left,label).toBeGreaterThanOrEqual(0);expect(b.right,label).toBeLessThanOrEqual(844);
+    expect(b.top,label).toBeGreaterThanOrEqual(0);expect(b.bottom,label).toBeLessThanOrEqual(390);
+  };
+
+  // How to Play: every row visible, columns never overlap, no scroll.
+  await page.locator('#menuButton').click();
+  await page.locator('.pauseRulebook').first().click();
+  await expect(page.locator('.rulebookList')).toBeVisible();
+  const howto=await measure();
+  expect(howto.rules.length).toBe(14);
+  expect(howto.bodyScroll.scrollHeight).toBeLessThanOrEqual(howto.bodyScroll.clientHeight+1);
+  for(const rule of howto.rules){insideViewport(rule,'rule');expect(rule.clipped).toBe(false);expect(rule.hit).toBe(true)}
+  const lastRowTop=Math.max(...howto.rules.map(r=>r.top));
+  const lastRow=howto.rules.filter(r=>Math.abs(r.top-lastRowTop)<2);
+  expect(lastRow.length).toBeGreaterThanOrEqual(2); // última fila visible
+  for(const rule of lastRow)expect(rule.bottom).toBeLessThanOrEqual(howto.primary.top+1);
+  for(let i=0;i<howto.rules.length;i++)for(let j=i+1;j<howto.rules.length;j++){
+    const a=howto.rules[i],b=howto.rules[j];
+    const overlap=a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1;
+    expect(overlap,`rules ${i}/${j} overlap`).toBe(false);
+  }
+  expect(howto.primary.hit).toBe(true);
+  await page.locator('#overlayPrimary').click();
+
+  // Tile Shop: RANDOM/ADAPTER left, complete NEXT SET right, discreet
+  // CLOSE that covers nothing.
+  await page.evaluate(()=>{window.__monoidGame.state().coins=11});
+  await page.locator('#shopButton').click();
+  await expect(page.locator('.compactShop')).toBeVisible();
+  const shop=await measure();
+  insideViewport(shop.modal,'shop modal');
+  expect(shop.shopOffers.length).toBe(2);
+  expect(shop.nextSet.length).toBe(4);
+  for(const offer of shop.shopOffers){insideViewport(offer,'shop offer');expect(offer.hit).toBe(true)}
+  for(const offer of shop.nextSet){
+    insideViewport(offer,'next set');
+    expect(offer.left).toBeGreaterThan(Math.max(...shop.shopOffers.map(o=>o.right))-1);
+    expect(offer.bottom).toBeLessThanOrEqual(shop.primary.top+1);
+    expect(offer.buyHit).toBe(true);
+  }
+  expect(shop.nextSetTitle.left).toBeGreaterThan(Math.max(...shop.shopOffers.map(o=>o.right))-1);
+  expect(shop.primary.text).toContain('CLOSE');
+  expect(shop.primary.width).toBeLessThan(260); // discreet, not a black bar
+  expect(shop.primary.hit).toBe(true);
+
+  // Market: SIGNAL + three mods in one row (Germán's capture), diagram
+  // large, text below it, BUY at each card's foot, CONTINUE clear.
+  await page.evaluate(()=>{
+    const s=window.__monoidGame.state();
+    s.coins=11;s.gameMode='eyes';s.shopOpen=true;s.shopType='market';
+    s.shopOffers=['pivot','long-run','bank'];s.marketBuys=[];
+  });
+  await page.locator('#overlayPrimary').click();
+  await expect(page.locator('.compactMarket')).toBeVisible();
+  await expect(page.locator('.marketOffer')).toHaveCount(4);
+  const market=await measure();
+  insideViewport(market.modal,'market modal');
+  expect(market.offers.map(o=>o.id)).toEqual(['signal','pivot','long-run','bank']);
+  const tops=new Set(market.offers.map(o=>Math.round(o.top)));
+  expect(tops.size).toBe(1); // una fila, la 4ª (BANK) sin corte
+  for(const offer of market.offers){
+    insideViewport(offer,'market card '+offer.id);
+    expect(offer.bottom).toBeLessThanOrEqual(market.primary.top+1);
+    expect(offer.buy).not.toBeNull();
+    insideViewport(offer.buy,'buy '+offer.id);
+    expect(offer.buy.hit).toBe(true);
+    expect(Math.abs(offer.buy.bottom-(offer.bottom-9))).toBeLessThanOrEqual(2); // BUY al pie
+    if(offer.diagram){
+      expect(offer.diagram.width).toBeGreaterThan(120); // diagrama grande
+      expect(offer.effect.top).toBeGreaterThanOrEqual(offer.diagram.bottom-1); // texto debajo
+    }
+  }
+  expect(market.primary.text).toContain('CONTINUE');
+  expect(market.primary.hit).toBe(true);
+  insideViewport(market.primary,'continue');
 });
