@@ -24,15 +24,21 @@
 
   function clamp(value,min,max){return Math.max(min,Math.min(max,value))}
   function boardRatioLimit(){const engine=root.IterionEngine,size=engine?.getBoardSize?.()||{G:Number(engine?.G)||18,H:Number(engine?.H)||24},base=root.IterionData?.BOARD_SIZES?.[0]||[18,24],gx=Math.max(1,Number(size.G)||18),hy=Math.max(1,Number(size.H)||24),bg=Math.max(1,Number(base[0])||18),bh=Math.max(1,Number(base[1])||24);return Math.max(MIN_SCALE,Math.min(gx/bg,hy/bh))}
-  function limits(scale=state.scale){const w=board.offsetWidth,h=board.offsetHeight;return{x:Math.max(0,w*(scale-1)/2),y:Math.max(0,h*(scale-1)/2)}}
-  function syncViewport(){windowEl.style.left=`${board.offsetLeft}px`;windowEl.style.top=`${board.offsetTop}px`;windowEl.style.width=`${board.offsetWidth}px`;windowEl.style.height=`${board.offsetHeight}px`}
-  function clipToViewport(){const s=state.scale,w=board.offsetWidth,h=board.offsetHeight;if(s<=1.001){board.style.clipPath='';return}const left=Math.max(0,(w*(s-1)/2-state.x)/s),right=Math.max(0,(w*(s-1)/2+state.x)/s),top=Math.max(0,(h*(s-1)/2-state.y)/s),bottom=Math.max(0,(h*(s-1)/2+state.y)/s);board.style.clipPath=`inset(${top.toFixed(3)}px ${right.toFixed(3)}px ${bottom.toFixed(3)}px ${left.toFixed(3)}px)`}
-  function viewportRect(){const box=board.getBoundingClientRect(),w=board.offsetWidth,h=board.offsetHeight,cx=box.left+box.width/2-state.x,cy=box.top+box.height/2-state.y;return{left:cx-w/2,top:cy-h/2,width:w,height:h,right:cx+w/2,bottom:cy+h/2}}
+  /* Table board (.26): in landscape the board content counter-rotates
+     90deg (dataset.boardRotation, set by orientation.js). Pan stays in
+     screen axes; only the visual box swaps width/height and the clip
+     window is inverse-rotated into local board coordinates. */
+  function rotation(){return Number(doc.documentElement.dataset.boardRotation)||0}
+  function visualSize(){const w=board.offsetWidth,h=board.offsetHeight;return rotation()?{width:h,height:w}:{width:w,height:h}}
+  function limits(scale=state.scale){const v=visualSize();return{x:Math.max(0,v.width*(scale-1)/2),y:Math.max(0,v.height*(scale-1)/2)}}
+  function syncViewport(){const v=visualSize(),cx=board.offsetLeft+board.offsetWidth/2,cy=board.offsetTop+board.offsetHeight/2;windowEl.style.left=`${cx-v.width/2}px`;windowEl.style.top=`${cy-v.height/2}px`;windowEl.style.width=`${v.width}px`;windowEl.style.height=`${v.height}px`}
+  function clipToViewport(){const s=state.scale,w=board.offsetWidth,h=board.offsetHeight;if(s<=1.001){board.style.clipPath='';return}const v=visualSize(),r=rotation(),corners=[[-v.width/2,-v.height/2],[v.width/2,-v.height/2],[-v.width/2,v.height/2],[v.width/2,v.height/2]].map(([sx,sy])=>{const dx=(sx-state.x)/s,dy=(sy-state.y)/s;return r===-90?[-dy,dx]:r===90?[dy,-dx]:[dx,dy]}),xs=corners.map(c=>c[0]),ys=corners.map(c=>c[1]),left=Math.max(0,w/2+Math.min(...xs)),right=Math.max(0,w/2-Math.max(...xs)),top=Math.max(0,h/2+Math.min(...ys)),bottom=Math.max(0,h/2-Math.max(...ys));board.style.clipPath=`inset(${top.toFixed(3)}px ${right.toFixed(3)}px ${bottom.toFixed(3)}px ${left.toFixed(3)}px)`}
+  function viewportRect(){const box=board.getBoundingClientRect(),v=visualSize(),cx=box.left+box.width/2-state.x,cy=box.top+box.height/2-state.y;return{left:cx-v.width/2,top:cy-v.height/2,width:v.width,height:v.height,right:cx+v.width/2,bottom:cy+v.height/2}}
   function apply(next={},animate=true){
     state.scale=clamp(Number(next.scale??state.scale),MIN_SCALE,boardRatioLimit());const limit=limits();state.x=clamp(Number(next.x??state.x),-limit.x,limit.x);state.y=clamp(Number(next.y??state.y),-limit.y,limit.y);
-    frame.classList.toggle('cameraGesture',!animate);board.style.setProperty('--camera-scale',state.scale.toFixed(4));board.style.setProperty('--camera-x',`${state.x.toFixed(2)}px`);board.style.setProperty('--camera-y',`${state.y.toFixed(2)}px`);board.style.transform=`translate3d(${state.x.toFixed(2)}px,${state.y.toFixed(2)}px,0) scale(${state.scale.toFixed(6)})`;clipToViewport();syncViewport();frame.classList.toggle('cameraZoomed',state.scale>1.001);return snapshot()
+    frame.classList.toggle('cameraGesture',!animate);board.style.setProperty('--camera-scale',state.scale.toFixed(4));board.style.setProperty('--camera-x',`${state.x.toFixed(2)}px`);board.style.setProperty('--camera-y',`${state.y.toFixed(2)}px`);board.style.transform=`translate3d(${state.x.toFixed(2)}px,${state.y.toFixed(2)}px,0) rotate(${rotation()}deg) scale(${state.scale.toFixed(6)})`;clipToViewport();syncViewport();frame.classList.toggle('cameraZoomed',state.scale>1.001);return snapshot()
   }
-  function snapshot(){return{scale:state.scale,x:state.x,y:state.y,maxScale:boardRatioLimit(),temporary:state.temporary}}
+  function snapshot(){return{scale:state.scale,x:state.x,y:state.y,rotation:rotation(),maxScale:boardRatioLimit(),temporary:state.temporary}}
   function reset(animate=true){state.temporary=false;return apply({scale:1,x:0,y:0},animate)}
   function syncCellSize(){const columns=Math.max(1,Number(root.IterionEngine?.G)||18);board.style.setProperty('--board-cell-px',`${board.offsetWidth/columns}px`);syncViewport();apply({},true)}
   function canUse(){const game=root.__monoidGame?.state?.();return!board.classList.contains('dragging')&&!game?.running&&!game?.pendingCircuit&&!game?.pendingModPlacement&&!doc.querySelector('.overlay.show')}
@@ -63,11 +69,11 @@
     const boxes=nodes.map(node=>({left:parseFloat(node.style.left)/100*board.offsetWidth,top:parseFloat(node.style.top)/100*board.offsetHeight,width:parseFloat(node.style.width)/100*board.offsetWidth,height:parseFloat(node.style.height)/100*board.offsetHeight}));
     const left=Math.min(...boxes.map(b=>b.left)),top=Math.min(...boxes.map(b=>b.top)),right=Math.max(...boxes.map(b=>b.left+b.width)),bottom=Math.max(...boxes.map(b=>b.top+b.height)),padding=28,w=board.offsetWidth,h=board.offsetHeight;
     const fit=clamp(Math.min((w-padding*2)/Math.max(1,right-left),(h-padding*2)/Math.max(1,bottom-top)),MIN_SCALE,state.scale);if(fit>=state.scale-.01)return false;
-    cascadeRestore=snapshot();state.temporary=true;const cx=(left+right)/2-w/2,cy=(top+bottom)/2-h/2;apply({scale:fit,x:-cx*fit,y:-cy*fit},true);return true
+    cascadeRestore=snapshot();state.temporary=true;const cx=(left+right)/2-w/2,cy=(top+bottom)/2-h/2,r=rotation(),pan=r===-90?{x:-cy*fit,y:cx*fit}:r===90?{x:cy*fit,y:-cx*fit}:{x:-cx*fit,y:-cy*fit};apply({scale:fit,...pan},true);return true
   }
   function endCascade(){if(!cascadeRestore)return;const restore=cascadeRestore;cascadeRestore=null;state.temporary=false;apply(restore,true)}
 
   frame.addEventListener('pointerdown',onDown,{passive:true});frame.addEventListener('pointermove',onMove,{passive:false});frame.addEventListener('pointerup',onEnd,{passive:true});frame.addEventListener('pointercancel',onEnd,{passive:true});
-  new ResizeObserver(syncCellSize).observe(board);new MutationObserver(syncCellSize).observe(board,{childList:true});syncCellSize();
+  root.addEventListener('resize',()=>apply({},false));root.addEventListener('orientationchange',()=>apply({},false));new MutationObserver(()=>apply({},false)).observe(doc.documentElement,{attributes:true,attributeFilter:['data-board-rotation']});new ResizeObserver(syncCellSize).observe(board);new MutationObserver(syncCellSize).observe(board,{childList:true});syncCellSize();
   root.MonoidBoardCamera=Object.freeze({snapshot,viewport:viewportRect,set:(next,animate=true)=>apply(next,animate),reset,beginCascade:focusForFork,endCascade,sync:syncCellSize});
 })(window);

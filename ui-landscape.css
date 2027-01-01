@@ -691,3 +691,40 @@ html[data-layout="landscape"] .auxModal:has(.rulebookList) .modalActions{margin-
 html[data-layout="landscape"] .auxModal:has(.rulebookList) .modalActions button{min-height:38px!important;height:38px!important}
 html[data-layout="landscape"] .commerceModal .compactMarket .modDiagramScene.compact svg{height:50px!important}
 html[data-layout="landscape"] .commerceModal .compactMarket .marketOffer[data-market-kind="signal"]::before{height:50px}
+
+/* ================= .26 table board, for real =================
+   .25 kept the machine upright relative to the screen, so on the phone
+   the board still rotated with the hand. The board is a table: in
+   landscape its content counter-rotates 90deg (orientation.js picks the
+   sign from the physical rotation), so the machine keeps the exact
+   orientation it had in portrait and the board's long axis takes the
+   horizontal width. HUD rails stay legible and unchanged from .25.
+   Local board box keeps its 3:4 portrait ratio; rotated, the visual
+   box is 4:3. Sizing fits the visual box inside the frame: visual
+   width = local height <= frame width, visual height = local width
+   <= frame height. Explicit container units, no auto/aspect sizing
+   for Safari to collapse. */
+html[data-layout="landscape"] body .app .board{
+  width:min(75cqw,100cqh)!important;
+  height:min(100cqw,133.333333cqh)!important;
+  max-width:none!important;max-height:none!important;flex:none!important;
+  transform:rotate(var(--monoid-board-rotation,-90deg));
+  transform-origin:50% 50%;
+}
+
+/* Signal sign: the wide table board leaves no lane between board and
+   HAND, so the sign sits in the air above the board's top-right corner,
+   outside the board surface. */
+html[data-layout="landscape"] body:not(.tutorialCoachTop) .app .signalHud{
+  left:auto!important;right:2px!important;top:2px!important;
+}
+/* The wide table earns its space: rails give 16px each to the centre
+   column so the rotated board (and its cells) grow, HUD unchanged. */
+html[data-layout="landscape"] body:not(.tutorialCoachTop) .app{
+  grid-template-columns:46px 152px minmax(0,1fr) 28px 152px!important;column-gap:8px!important;
+}
+@media(max-width:700px){
+  html[data-layout="landscape"] body:not(.tutorialCoachTop) .app{
+    grid-template-columns:40px 118px minmax(0,1fr) 24px 118px!important;column-gap:7px!important;
+  }
+}
