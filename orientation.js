@@ -148,3 +148,5 @@
   apply(false);
   window.__monoidOrientation={get:()=>pref,layout:()=>layout,boardRotation:()=>boardRotation,rotating:()=>rotating,set,syncViewport,fitScoreValues};
 })();
+
+// rotation polish .27
