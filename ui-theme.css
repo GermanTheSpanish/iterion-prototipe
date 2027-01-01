@@ -550,13 +550,11 @@ html[data-layout="landscape"] .board{--board-unit:min(75cqw,100cqh)}
    tiny inside the old 104px landscape domino). 20% of the pip field
    reproduces the portrait 4px on a 30px half. */
 .hand .spip,.dragFloat .spip{width:20%;height:20%}
-/* .27 clean rotation: while the phone turns, an opaque stage-colour
-   cover hides the mixed-orientation frames Safari composites during
-   its rotation snapshot, and every transition/animation is frozen so
-   nothing interpolates between layouts. orientation.js lifts it once
-   the viewport settles. */
-.monoidRotationCover{position:fixed;inset:0;z-index:9999;background:var(--bg,#f7f7f4);opacity:0;pointer-events:none}
-html[data-rotating="1"] .monoidRotationCover[data-on="1"]{opacity:1}
+/* .28 fixed table: no rotation cover. The board keeps the same physical
+   place on the glass across the turn (orientation.js + ui-landscape.css
+   table coordinates), so there is no mixed frame to hide. Transitions
+   and animations only freeze briefly across the flip so the HUD swap
+   never interpolates. */
 html[data-rotating="1"] *,html[data-rotating="1"] *::before,html[data-rotating="1"] *::after{
   transition:none!important;animation-play-state:paused!important;
 }
@@ -667,7 +665,6 @@ body.endlessPalette .currencyMark,body.infinitePalette .currencyMark{color:curre
 #devMenu .menuAction{display:block;width:100%;text-align:left}
 #devMenu [hidden]{display:none!important}
 #devMenu legend{float:left;width:100%}
-#devMenu #starAssistSetting .routePreviewChoices{grid-template-columns:repeat(2,minmax(0,1fr))}
 #devMenu #musicSettings{display:block!important;margin:2px 0 6px;padding:6px 0 12px;border:0}
 #gameMenu.pauseMenu button:focus-visible,#devMenu button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 @media(max-height:700px){#gameMenu.pauseMenu{gap:8px;padding-top:max(12px,env(safe-area-inset-top))}.pauseResume{min-height:46px}.pauseSettings{padding:10px 14px}.pauseRulebook{min-height:44px}.pauseDangerButton{min-height:40px}}

@@ -35,9 +35,9 @@ assert.match(ui,/<span>\$\{mark\.label\[0\]\}<\/span><span>\$\{mark\.label\[1\]\
 assert.match(html,/\.piece\.h>\.tileModMark\{grid-template-columns:1fr 1fr/,'Horizontal modifiers read left to right across halves');
 assert.match(html,/\.piece\.v>\.tileModMark\{grid-template-rows:1fr 1fr/,'Vertical modifiers read top to bottom across halves');
 assert.doesNotMatch(html,/\.tileModMark>span\{[^}]*background:/,'No grey pill behind the modifier letters');
-assert.match(html,/body:not\(\.starAssist\) \.upgradeDot\{color:transparent/,'Line marker glyph is opt-in visual assistance, off by default');
-assert.match(ui,/monoid\.starAssist\.v1/,'Line marker assistance preference persists');
-assert.match(html,/id="starAssistSetting"/,'Line marker assistance lives in the game menu');
+assert.match(html,/body:not\(\.collectorStars\) \.upgradeDot\{color:transparent/,'COLLECTOR glyph hidden outside Full preview; the coloured line is the level');
+assert.match(ui,/collectorStars.*routePreviewMode\(\)==='full'/,'COLLECTOR glyph follows the effective Full preview mode only');
+assert.doesNotMatch(html,/id="starAssistSetting"/,'No separate line-marker toggle: Full preview is the only gate');
 
 assert.match(html,/background:transparent;color:rgba\(21,21,21,\.68\);font:900 8px/,'Modifier lettering must remain a bold direct print, not a badge');
 assert.match(html,/<div class="boardTop">[^\n]*id="machineModStatus"/,'COLLECTOR status belongs above the board, not in the header');

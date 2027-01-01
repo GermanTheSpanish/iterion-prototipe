@@ -360,8 +360,9 @@ test('.25 landscape long Target/Score shrink to fit their lane, same size and ba
     const [target,score]=await measure();
     return target.scrollWidth<=target.clientWidth&&score.scrollWidth<=score.clientWidth;
   }).toBe(true);
-  // .27 lanes are ~131px: lengthen both values to prove the shared
-  // shrink still engages inside the narrower lane.
+  // .28 fixed table: the Target lane is the table space left of the
+  // board (~106px clockwise at 844x390). Lengthen both values to prove
+  // the shared shrink still engages inside the narrower lane.
   await page.evaluate(()=>{
     document.getElementById('target').textContent='1.49e288888';
     document.getElementById('score').textContent='1.43SpSpSp';
@@ -372,7 +373,7 @@ test('.25 landscape long Target/Score shrink to fit their lane, same size and ba
     return t.scrollWidth<=t.clientWidth&&sc.scrollWidth<=sc.clientWidth;
   }).toBe(true);
   const [target,score]=await measure();
-  expect(target.clientWidth).toBeGreaterThan(112);expect(target.clientWidth).toBeLessThan(140);
+  expect(target.clientWidth).toBeGreaterThan(96);expect(target.clientWidth).toBeLessThan(118);
   expect(target.font).toBe(score.font);
   expect(target.font).toBeLessThan(34);
   expect(Math.abs(target.bottom-score.bottom)).toBeLessThanOrEqual(1);
@@ -650,7 +651,7 @@ test('.26 table board: machine keeps its space orientation, placement by finger 
   await placeByFinger('landscape placement after second rotation');
 });
 
-test('.27 rotation is instant and clean: absolute sizes and pip stability across two turns',async({page})=>{
+test('.28 fixed table: same physical board place and size across two turns, no cover, no blink',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto('http://127.0.0.1:4173/?qa=classic14&ci=1');
   await expect(page.locator('#board .piece').first()).toBeVisible();
@@ -665,8 +666,10 @@ test('.27 rotation is instant and clean: absolute sizes and pip stability across
     const spip=document.querySelector('#hand .spip')?.getBoundingClientRect();
     const board=document.getElementById('board');
     return{layout:document.documentElement.dataset.layout,
+      rotation:document.documentElement.dataset.boardRotation,
       rotating:document.documentElement.dataset.rotating||null,
-      coverOn:document.querySelector('.monoidRotationCover')?.dataset.on||null,
+      coverCount:document.querySelectorAll('.monoidRotationCover').length,
+      table:window.__monoidOrientation.tableRect(),
       board:box('#board'),boardLocal:[board.offsetWidth,board.offsetHeight],
       pip:{width:pip.width,height:pip.height},
       handPip:spip?{width:spip.width,height:spip.height}:null,
@@ -677,35 +680,51 @@ test('.27 rotation is instant and clean: absolute sizes and pip stability across
   });
   const portrait=await measure();
   expect(portrait.layout).toBe('portrait');
+  expect(portrait.coverCount).toBe(0); // .28: no rotation cover at all
   expect(portrait.board.width).toBeGreaterThanOrEqual(360);
+  expect(Math.abs(portrait.board.left-9)).toBeLessThanOrEqual(1);
+  expect(Math.abs(portrait.board.top-178)).toBeLessThanOrEqual(1);
   expect(Math.abs(portrait.pip.width-portrait.pip.height)).toBeLessThanOrEqual(.1); // round
   expect(portrait.pip.width).toBeGreaterThanOrEqual(1.4);
+  const portraitCx=portrait.board.left+portrait.board.width/2;
+  const portraitCy=portrait.board.top+portrait.board.height/2;
 
   for(let turn=1;turn<=2;turn++){
     await page.setViewportSize({width:844,height:390});
-    // First frame after the flip: layout already landscape, transitions
-    // frozen under the rotation cover, pip already at final size.
+    // First frame after the flip: the board already compensates the
+    // browser turn — same physical rect, no cover, pip at final size.
     await expect.poll(()=>page.evaluate(()=>document.documentElement.dataset.layout)).toBe('landscape');
     const immediate=await measure();
-    expect(immediate.rotating,`turn ${turn} cover`).toBe('1');
-    expect(immediate.coverOn,`turn ${turn} cover`).toBe('1');
-    expect(immediate.boardTransition).toBe('none');
+    expect(immediate.coverCount,`turn ${turn} no cover`).toBe(0);
+    expect(Math.abs(immediate.board.left-(844-portraitCy-portrait.board.height/2)),`turn ${turn} immediate left`).toBeLessThanOrEqual(1);
+    expect(Math.abs(immediate.board.top-(portraitCx-portrait.board.width/2)),`turn ${turn} immediate top`).toBeLessThanOrEqual(1);
     await page.waitForTimeout(1000);
     const settled=await measure();
-    expect(settled.rotating).toBeNull(); // cover lifts once settled
-    expect(settled.coverOn).toBeNull();
-    // Pip size identical immediate vs settled: no seconds-long drift,
-    // and round in both samples.
+    expect(settled.rotating).toBeNull(); // transition freeze lifts
+    expect(settled.coverCount).toBe(0);
+    // Immediate rect is the settled rect: nothing drifts or blinks in.
+    expect(Math.abs(immediate.board.left-settled.board.left)).toBeLessThanOrEqual(1);
+    expect(Math.abs(immediate.board.top-settled.board.top)).toBeLessThanOrEqual(1);
+    expect(Math.abs(immediate.board.width-settled.board.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(immediate.board.height-settled.board.height)).toBeLessThanOrEqual(1);
+    // Fixed table, clockwise turn: visual size swaps, centre maps to
+    // the same point on the glass, local board size is identical.
+    expect(Math.abs(settled.board.width-portrait.board.height)).toBeLessThanOrEqual(1);
+    expect(Math.abs(settled.board.height-portrait.board.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(settled.board.left+settled.board.width/2-(844-portraitCy))).toBeLessThanOrEqual(1);
+    expect(Math.abs(settled.board.top+settled.board.height/2-portraitCx)).toBeLessThanOrEqual(1);
+    expect(settled.boardLocal).toEqual(portrait.boardLocal);
+    expect(Math.abs(settled.table.width-portrait.table.width)).toBeLessThanOrEqual(.01);
+    expect(Math.abs(settled.table.centerV-portrait.table.centerV)).toBeLessThanOrEqual(.01);
+    // Pip size identical immediate vs settled and round in both.
     expect(Math.abs(immediate.pip.width-settled.pip.width)).toBeLessThanOrEqual(.05);
     expect(Math.abs(immediate.pip.height-settled.pip.height)).toBeLessThanOrEqual(.05);
     expect(Math.abs(settled.pip.width-settled.pip.height)).toBeLessThanOrEqual(.1);
-    expect(Math.abs(settled.pip.width-portrait.pip.width)).toBeLessThanOrEqual(.35);
-    // Board protagonist: fills frame height, cells match portrait.
+    expect(Math.abs(settled.pip.width-portrait.pip.width)).toBeLessThanOrEqual(.05);
+    // Board protagonist: fills the short side, cells match portrait.
     expect(settled.board.width).toBeGreaterThanOrEqual(480);
-    expect(settled.board.width/settled.innerWidth).toBeGreaterThan(.55);
     expect(settled.board.height).toBeGreaterThanOrEqual(settled.innerHeight*.9);
-    expect(Math.abs(settled.boardLocal[0]-portrait.boardLocal[0])).toBeLessThanOrEqual(6);
-    // HUD .25 arrangement preserved around the bigger board.
+    // Only the HUD rearranges, clear of the table on both sides.
     expect(settled.wordmark.height).toBeGreaterThan(settled.wordmark.width*2);
     expect(settled.target.right).toBeLessThanOrEqual(settled.board.left+1);
     expect(settled.score.left).toBeGreaterThanOrEqual(settled.board.right-1);
@@ -719,25 +738,161 @@ test('.27 rotation is instant and clean: absolute sizes and pip stability across
     expect(settled.domino.height).toBeLessThanOrEqual(44);
     expect(settled.handPip.width).toBeGreaterThanOrEqual(4.5);
     expect(Math.abs(settled.handPip.width-settled.handPip.height)).toBeLessThanOrEqual(.6);
+    // The flip freezes transitions briefly, without any cover.
+    const frozen=await page.evaluate(()=>{
+      window.dispatchEvent(new Event('orientationchange'));
+      return{rotating:document.documentElement.dataset.rotating||null,
+        cover:document.querySelectorAll('.monoidRotationCover').length,
+        transition:getComputedStyle(document.getElementById('board')).transitionProperty};
+    });
+    expect(frozen).toEqual({rotating:'1',cover:0,transition:'none'});
+    await page.waitForTimeout(600);
+    expect((await measure()).rotating).toBeNull();
 
     await page.setViewportSize({width:390,height:844});
     await expect.poll(()=>page.evaluate(()=>document.documentElement.dataset.layout)).toBe('portrait');
     await page.waitForTimeout(1000);
     const back=await measure();
     expect(back.rotating).toBeNull();
-    // Portrait intact after every turn: same board and pip size.
+    expect(back.coverCount).toBe(0);
+    // Portrait intact after every turn: same board rect and pip size.
+    expect(Math.abs(back.board.left-portrait.board.left)).toBeLessThanOrEqual(1);
+    expect(Math.abs(back.board.top-portrait.board.top)).toBeLessThanOrEqual(1);
     expect(Math.abs(back.board.width-portrait.board.width)).toBeLessThanOrEqual(1);
     expect(Math.abs(back.board.height-portrait.board.height)).toBeLessThanOrEqual(1);
     expect(Math.abs(back.pip.width-portrait.pip.width)).toBeLessThanOrEqual(.05);
     expect(back.domino.width).toBeLessThanOrEqual(32);
   }
 
-  // ADAPTER keeps its '?' in landscape.
+  // Counter-clockwise turn (angle 270): the same table rectangle maps
+  // to the mirror centre, HUD lanes swap their spare space, and the
+  // board still does not move on the glass.
+  await page.evaluate(()=>{
+    Object.defineProperty(window.screen,'orientation',
+      {value:{angle:270,addEventListener(){}},configurable:true});
+  });
   await page.setViewportSize({width:844,height:390});
   await expect.poll(()=>page.evaluate(()=>document.documentElement.dataset.layout)).toBe('landscape');
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(800);
+  const ccw=await measure();
+  expect(ccw.rotation).toBe('90');
+  expect(ccw.coverCount).toBe(0);
+  expect(Math.abs(ccw.board.width-portrait.board.height)).toBeLessThanOrEqual(1);
+  expect(Math.abs(ccw.board.height-portrait.board.width)).toBeLessThanOrEqual(1);
+  expect(Math.abs(ccw.board.left+ccw.board.width/2-portraitCy)).toBeLessThanOrEqual(1);
+  expect(Math.abs(ccw.board.top+ccw.board.height/2-portraitCx)).toBeLessThanOrEqual(1);
+  expect(ccw.boardLocal).toEqual(portrait.boardLocal);
+  expect(ccw.target.right).toBeLessThanOrEqual(ccw.board.left+1);
+  expect(ccw.score.left).toBeGreaterThanOrEqual(ccw.board.right-1);
+  expect(ccw.handLabel.left).toBeGreaterThanOrEqual(ccw.board.right-1);
+  expect(ccw.domino.width).toBeGreaterThanOrEqual(80);
+  expect(ccw.domino.width).toBeLessThanOrEqual(88);
+
+  // ADAPTER keeps its '?' in landscape.
   await page.locator('#shopButton').click();
   const question=page.locator('.adapterQuestion').first();
   await expect(question).toBeVisible();
   await expect(question).toHaveText('?');
+});
+
+test('.29 audit fixes: MOVES subtext whole inside its button and TO DRAW legible, both turns',async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('iterion.entryBypass.v1','true'));
+  await page.setViewportSize({width:844,height:390});
+  await page.goto('http://127.0.0.1:4173/');
+  await expect(page.locator('.app')).toBeVisible();
+  const measure=()=>page.evaluate(()=>{
+    const box=sel=>{const r=document.querySelector(sel).getBoundingClientRect();
+      return{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
+    const small=document.querySelector('#moveTool small'),range=document.createRange();
+    range.selectNodeContents(small);const text=range.getBoundingClientRect();
+    return{rotation:document.documentElement.dataset.boardRotation,board:box('#board'),
+      move:box('#moveTool'),small:box('#moveTool small'),smallText:small.textContent,
+      text:{left:text.left,right:text.right,top:text.top,bottom:text.bottom,width:text.width,height:text.height},
+      handLabel:box('.handHeader>.label'),reserveStrong:box('#handReserveCount strong'),
+      reserveSpan:box('#handReserveCount span'),
+      reserveSpanText:document.querySelector('#handReserveCount span').textContent,
+      hand:box('#hand'),innerHeight};
+  });
+  const checkHud=(m,label)=>{
+    // Fixed table untouched by the .29 presentation fixes.
+    expect(Math.abs(m.board.width-496),`${label} board width`).toBeLessThanOrEqual(1);
+    expect(Math.abs(m.board.height-372),`${label} board height`).toBeLessThanOrEqual(1);
+    expect(Math.abs(m.board.top-9),`${label} board top`).toBeLessThanOrEqual(1);
+    // 'ADD +1 · 0' on one line, whole inside the MOVES button.
+    expect(m.smallText).toMatch(/^ADD \+1 · \d+$/);
+    expect(m.text.height,`${label} subtext one line`).toBeLessThan(14);
+    expect(m.text.left,`${label} subtext left inside`).toBeGreaterThanOrEqual(m.move.left);
+    expect(m.text.right,`${label} subtext right inside`).toBeLessThanOrEqual(m.move.right);
+    expect(m.text.top,`${label} subtext top inside`).toBeGreaterThanOrEqual(m.move.top);
+    expect(m.text.bottom,`${label} subtext bottom inside`).toBeLessThanOrEqual(m.move.bottom);
+    // TO DRAW complete and legible under HAND: vertical, clear of the
+    // board and of the hand tiles, inside the viewport.
+    expect(m.reserveSpanText).toBe('TO DRAW');
+    expect(m.reserveSpan.height,`${label} TO DRAW vertical`).toBeGreaterThan(m.reserveSpan.width*3);
+    expect(m.reserveSpan.top,`${label} TO DRAW below count`).toBeGreaterThanOrEqual(m.reserveStrong.bottom-1);
+    expect(m.reserveStrong.top,`${label} count below HAND`).toBeGreaterThanOrEqual(m.handLabel.bottom-1);
+    expect(m.reserveSpan.left,`${label} TO DRAW clear of board`).toBeGreaterThanOrEqual(m.board.right-1);
+    expect(m.reserveSpan.right,`${label} TO DRAW clear of hand`).toBeLessThanOrEqual(m.hand.left+1);
+    expect(m.reserveSpan.bottom,`${label} TO DRAW in viewport`).toBeLessThanOrEqual(m.innerHeight);
+  };
+  await page.waitForTimeout(600);
+  const cw=await measure();
+  expect(cw.rotation).toBe('-90');
+  expect(Math.abs(cw.board.left-170)).toBeLessThanOrEqual(1); // narrow 106px left lane
+  checkHud(cw,'CW');
+  // A two-digit owned count still fits the CW button whole.
+  await page.evaluate(()=>{document.querySelector('#moveTool small').textContent='ADD +1 · 12'});
+  const cwTwoDigit=await measure();
+  expect(cwTwoDigit.text.right).toBeLessThanOrEqual(cwTwoDigit.move.right);
+  expect(cwTwoDigit.text.left).toBeGreaterThanOrEqual(cwTwoDigit.move.left);
+  expect(cwTwoDigit.text.bottom).toBeLessThanOrEqual(cwTwoDigit.move.bottom);
+
+  await page.evaluate(()=>{
+    Object.defineProperty(window.screen,'orientation',
+      {value:{angle:270,addEventListener(){}},configurable:true});
+  });
+  await page.setViewportSize({width:390,height:844});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.dataset.layout)).toBe('portrait');
+  await page.setViewportSize({width:844,height:390});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.dataset.layout)).toBe('landscape');
+  await page.waitForTimeout(600);
+  const ccw=await measure();
+  expect(ccw.rotation).toBe('90');
+  expect(Math.abs(ccw.board.left-178)).toBeLessThanOrEqual(1);
+  checkHud(ccw,'CCW');
+});
+
+test('.29 audit fix: ROUND COMPLETE card complete in landscape, TOTAL and TAP TO CONTINUE visible',async({page})=>{
+  await page.setViewportSize({width:844,height:390});
+  await page.addInitScript(()=>{localStorage.setItem('iterion.entryBypass.v1','true');let api;Object.defineProperty(window,'IterionGame',{configurable:true,get:()=>api,set:value=>{api={...value,createGame(E,options){const g=value.createGame(E,{...options,seed:71002,TARGETS:Array(15).fill(20)}),s=g.state();s.round=0;s.cleared=true;s.intermissionResolved=true;s.nextShopType='none';s.score=42;s.scoreExact='42';s.coins=12;s.wins=[{round:1,target:20,output:42,moves:1,reward:9,rewardBreakdown:{base:3,quick:1,exact:5,total:9},upgradeCoins:2}];s.events.push({type:'mint-coins',round:1,roundTurn:1,amount:1,coins:3});window.__rewardFixture=g;return g}}}})});
+  await page.goto('http://127.0.0.1:4173/');
+  await expect(page.locator('#overlayTitle')).toHaveText('ROUND COMPLETE');
+  await expect(page.locator('.roundRewardRow')).toHaveCount(5); // fullest breakdown
+  await page.locator('#overlayBody').click(); // finish the reveal cascade
+  await expect(page.locator('.roundAdvanceModal')).toHaveClass(/roundRewardComplete/);
+  const card=await page.evaluate(()=>{
+    const box=sel=>{const r=document.querySelector(sel).getBoundingClientRect();
+      return{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
+    const body=document.getElementById('overlayBody');
+    return{modal:box('.roundAdvanceModal'),score:box('.roundClearScore'),reward:box('.roundReward'),
+      total:box('.roundRewardTotal'),hint:box('.roundAdvanceHint'),
+      bodyScrollHeight:body.scrollHeight,bodyClientHeight:body.clientHeight,
+      innerWidth,innerHeight};
+  });
+  // Whole card inside the short side, no scrolling to reach the foot.
+  expect(card.modal.top).toBeGreaterThanOrEqual(0);
+  expect(card.modal.bottom).toBeLessThanOrEqual(card.innerHeight);
+  expect(card.modal.left).toBeGreaterThanOrEqual(0);
+  expect(card.modal.right).toBeLessThanOrEqual(card.innerWidth);
+  expect(card.bodyScrollHeight).toBeLessThanOrEqual(card.bodyClientHeight+1);
+  // Recreated wide: Score left, EARNED right, hint across the foot.
+  expect(card.reward.left).toBeGreaterThan(card.score.right);
+  expect(card.total.bottom).toBeLessThanOrEqual(card.modal.bottom);
+  expect(card.total.bottom).toBeLessThan(card.hint.top);
+  expect(card.hint.bottom).toBeLessThanOrEqual(card.modal.bottom);
+  await expect(page.locator('.roundRewardTotal')).toContainText('TOTAL');
+  await expect(page.locator('.roundAdvanceHint')).toHaveText('TAP TO CONTINUE');
+  // The tap still advances the round.
+  await page.locator('#overlayBody').click();
+  await expect.poll(()=>page.evaluate(()=>window.__rewardFixture.state().round)).toBe(1);
 });

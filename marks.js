@@ -95,12 +95,17 @@
 #markPlateDialog::backdrop{background:rgba(18,16,13,.74)}
 .markPlateWrap{display:grid;justify-items:center;gap:14px;width:min(360px,100%)}
 .markPlate{position:relative;width:100%;padding:30px 40px 34px;border-radius:14px;overflow:hidden;color:#f4f4f2;text-shadow:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.028) 0 1px,transparent 1px 3px),repeating-linear-gradient(0deg,rgba(0,0,0,.10) 0 1px,transparent 1px 5px),radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.14),transparent 55%),linear-gradient(160deg,#3b3e41,#232527 46%,#313438 72%,#1c1e20);border:1px solid #565b60;box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.6);text-align:center;animation:markFix .18s ease-out}
-.markPlate::before{content:"";position:absolute;inset:-45%;pointer-events:none;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.20) 50%,transparent 58%);transform:translate(var(--mark-sheen-x,0%),var(--mark-sheen-y,0%));animation:markSheen 7s ease-in-out infinite alternate}
+/* .28 sheen: with a gyroscope the reflection chases the tilt with
+   inertia (marks.js lerps --mark-sheen-x/y in rAF). Without one —
+   no sensor, permission pending or denied — a single sweep crosses
+   the plate as it appears and then the plate is still. */
+.markPlate::before{content:"";position:absolute;inset:-45%;pointer-events:none;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.20) 50%,transparent 58%);transform:translate(var(--mark-sheen-x,0%),var(--mark-sheen-y,0%))}
+.markPlate.sheenSweep::before{animation:markSheenOnce 1.7s ease-in-out 1 both}
 .markPlate.hasTilt::before{animation:none}
-@keyframes markSheen{from{transform:translate(-13%,-3%)}to{transform:translate(13%,3%)}}
+@keyframes markSheenOnce{from{transform:translate(-17%,-4%)}to{transform:translate(17%,4%)}}
 .markPlate>*{position:relative;z-index:1}
 @keyframes markFix{from{transform:scale(1.04);opacity:.4}to{transform:scale(1);opacity:1}}
-@media(prefers-reduced-motion:reduce){.markPlate{animation:none}.markPlate::before{animation:none}}
+@media(prefers-reduced-motion:reduce){.markPlate{animation:none}.markPlate::before,.markPlate.sheenSweep::before{animation:none}}
 .markScrew{position:absolute;top:50%;z-index:2;width:17px;height:17px;border:1px solid #141517;border-radius:50%;transform:translateY(-50%);background:radial-gradient(circle at 35% 30%,#a7adb4,#5b6066 55%,#2b2e31);box-shadow:inset 0 1px 1px rgba(255,255,255,.35),0 1px 2px rgba(0,0,0,.6)}
 .markScrew::after{content:"";position:absolute;left:2px;right:2px;top:50%;height:2px;border-radius:1px;background:#191b1d;transform:translateY(-50%) rotate(-24deg)}
 .markScrewR::after{transform:translateY(-50%) rotate(32deg)}
@@ -168,19 +173,82 @@
     }
     function dryClick(){root.dispatchEvent(new CustomEvent('monoid:audio',{detail:{type:'ui',kind:'confirm'}}))}
 
-    /* Polished-iron sheen: a diagonal reflection that follows the
-       gyroscope when available. iOS permission is requested only from
-       a user gesture (the TILT button, or COLLECT/CLOSE itself) and
-       never blocks the plate; without permission the sheen drifts on
-       a slow CSS animation instead. */
-    let tiltGranted=false,tiltListening=false,activePlate=null;
+    /* Polished-iron sheen (.28): a diagonal reflection with weight.
+       With a gyroscope it chases the tilt with inertia — the target
+       comes from deviceorientation, the painted position lerps toward
+       it in rAF (tau ~160ms), so the reflection lags and settles like
+       light on heavy iron instead of snapping to the sensor. iOS
+       permission is requested only from a user gesture (the TILT
+       button, or COLLECT/CLOSE itself) and never blocks the plate.
+       Without a responding sensor — permission pending or denied, no
+       DeviceOrientationEvent, or silence after listening starts — one
+       sweep crosses the plate as it appears and then it is still. */
+    let tiltGranted=false,tiltDenied=false,tiltListening=false,activePlate=null;
     const clampTilt=value=>Math.max(-1,Math.min(1,value));
+    const sheen={x:0,y:0,targetX:0,targetY:0,raf:0,last:0,tiltSeen:false,sweepTimer:0};
+    const reducedMotion=()=>typeof root.matchMedia==='function'
+      &&root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function paintSheen(){
+      if(!activePlate)return;
+      activePlate.style.setProperty('--mark-sheen-x',sheen.x.toFixed(2)+'%');
+      activePlate.style.setProperty('--mark-sheen-y',sheen.y.toFixed(2)+'%');
+    }
+    function stepSheen(now){
+      sheen.raf=0;
+      if(!activePlate)return;
+      const dt=Math.min(64,Math.max(1,now-(sheen.last||now)));
+      sheen.last=now;
+      const k=1-Math.exp(-dt/160);
+      sheen.x+=(sheen.targetX-sheen.x)*k;
+      sheen.y+=(sheen.targetY-sheen.y)*k;
+      if(Math.abs(sheen.targetX-sheen.x)<.02&&Math.abs(sheen.targetY-sheen.y)<.02){
+        sheen.x=sheen.targetX;sheen.y=sheen.targetY;paintSheen();return;
+      }
+      paintSheen();
+      sheen.raf=root.requestAnimationFrame(stepSheen);
+    }
     function onTilt(event){
       if(!activePlate||event.gamma==null&&event.beta==null)return;
-      const x=clampTilt((event.gamma||0)/30),y=clampTilt(((event.beta||0)-45)/30);
-      activePlate.style.setProperty('--mark-sheen-x',(x*26).toFixed(1)+'%');
-      activePlate.style.setProperty('--mark-sheen-y',(y*10).toFixed(1)+'%');
-      activePlate.classList.add('hasTilt');
+      sheen.targetX=clampTilt((event.gamma||0)/30)*26;
+      sheen.targetY=clampTilt(((event.beta||0)-45)/30)*10;
+      if(!sheen.tiltSeen){
+        sheen.tiltSeen=true;
+        clearTimeout(sheen.sweepTimer);
+        activePlate.classList.remove('sheenSweep');
+        activePlate.classList.add('hasTilt');
+        activePlate.dataset.sheen='tilt';
+      }
+      if(reducedMotion()){sheen.x=sheen.targetX;sheen.y=sheen.targetY;paintSheen();return}
+      if(!sheen.raf){sheen.last=0;sheen.raf=root.requestAnimationFrame(stepSheen)}
+    }
+    function sweepOnce(){
+      if(!activePlate||sheen.tiltSeen)return;
+      activePlate.dataset.sheen='sweep';
+      if(reducedMotion()){activePlate.dataset.sheen='still';return}
+      activePlate.classList.add('sheenSweep');
+      activePlate.addEventListener('animationend',event=>{
+        if(event.animationName!=='markSheenOnce')return;
+        if(activePlate&&!sheen.tiltSeen)activePlate.dataset.sheen='still';
+      });
+    }
+    function startSheen(){
+      sheen.x=0;sheen.y=0;sheen.targetX=0;sheen.targetY=0;
+      sheen.tiltSeen=false;sheen.last=0;
+      clearTimeout(sheen.sweepTimer);
+      if(sheen.raf)root.cancelAnimationFrame(sheen.raf);
+      sheen.raf=0;
+      if(!activePlate)return;
+      activePlate.dataset.sheen='waiting';
+      paintSheen();
+      /* Known no-sensor states sweep as the plate appears; a listening
+         sensor gets a short grace period to answer first. */
+      if(tiltNeedsPermission()||tiltDenied||!root.DeviceOrientationEvent)sweepOnce();
+      else sheen.sweepTimer=setTimeout(sweepOnce,700);
+    }
+    function stopSheen(){
+      clearTimeout(sheen.sweepTimer);
+      if(sheen.raf)root.cancelAnimationFrame(sheen.raf);
+      sheen.raf=0;sheen.tiltSeen=false;
     }
     function listenTilt(){
       if(tiltListening||typeof root.addEventListener!=='function')return;
@@ -191,14 +259,15 @@
     }
     function requestTilt(onGranted){
       const DOE=root.DeviceOrientationEvent;
-      if(!DOE)return;
-      if(typeof DOE.requestPermission!=='function'){tiltGranted=true;listenTilt();onGranted?.();return}
+      if(!DOE){tiltDenied=true;sweepOnce();return}
+      if(typeof DOE.requestPermission!=='function'){tiltGranted=true;tiltDenied=false;listenTilt();onGranted?.();return}
       if(tiltGranted){listenTilt();onGranted?.();return}
       try{
         DOE.requestPermission().then(result=>{
-          if(result==='granted'){tiltGranted=true;listenTilt();onGranted?.()}
-        }).catch(()=>{});
-      }catch(_){/* denied/unavailable: fallback animation stays */}
+          if(result==='granted'){tiltGranted=true;tiltDenied=false;listenTilt();onGranted?.()}
+          else{tiltDenied=true;sweepOnce()}
+        }).catch(()=>{tiltDenied=true;sweepOnce()});
+      }catch(_){tiltDenied=true;sweepOnce()}
     }
 
     function showPlate(mark,options={}){
@@ -215,8 +284,9 @@
         plateOpen=true;dryClick();
         activePlate=dialog.querySelector('.markPlate');
         if(!tiltNeedsPermission())listenTilt();
+        startSheen();
         let done=false;
-        const finish=result=>{if(done)return;done=true;plateOpen=false;activePlate=null;if(dialog.open)dialog.close();dialog.remove();resolve(result)};
+        const finish=result=>{if(done)return;done=true;plateOpen=false;stopSheen();activePlate=null;if(dialog.open)dialog.close();dialog.remove();resolve(result)};
         dialog.addEventListener('click',event=>{
           const tilt=event.target.closest('[data-mark-tilt]');
           if(tilt){requestTilt(()=>tilt.remove());return}
