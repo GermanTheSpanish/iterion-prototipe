@@ -204,7 +204,7 @@ test('iPhone landscape: hand tiles have real size, board fills centre, no header
     };
   });
   expect(game.dominoes.length).toBeGreaterThanOrEqual(3);
-  for(const d of game.dominoes){expect(d.width).toBeGreaterThanOrEqual(72);expect(d.height).toBeGreaterThanOrEqual(36);expect(d.width/d.height).toBeGreaterThan(1.9);expect(d.width/d.height).toBeLessThan(2.1)}
+  for(const d of game.dominoes){expect(d.width).toBeGreaterThanOrEqual(68);expect(d.width).toBeLessThanOrEqual(76);expect(d.height).toBeGreaterThanOrEqual(34);expect(d.height).toBeLessThanOrEqual(38);expect(d.width/d.height).toBeGreaterThan(1.9);expect(d.width/d.height).toBeLessThan(2.1)}
   expect(game.board.width/game.board.height).toBeGreaterThan(1.28);
   expect(game.board.width).toBeGreaterThanOrEqual(480); // .27: board is the protagonist
   expect(game.board.height).toBeGreaterThanOrEqual(game.innerHeight*0.9);
@@ -326,7 +326,7 @@ test('.25 table board: MONOID vertical, Target left, Score right, HAND vertical,
   for(const d of game.dominoes){
     expect(d.top).toBeGreaterThanOrEqual(game.scoreCard.bottom-1);
     expect(d.left).toBeGreaterThanOrEqual(game.handLabel.right-1);
-    expect(d.width).toBeLessThanOrEqual(92);expect(d.width).toBeGreaterThanOrEqual(76); // .27: 84px, proportioned to the machine
+    expect(d.width).toBeLessThanOrEqual(76);expect(d.width).toBeGreaterThanOrEqual(68); // .30: 72px, smaller than the machine
     expect(d.width/d.height).toBeGreaterThan(1.9);expect(d.width/d.height).toBeLessThan(2.1);
     expect(d.left).toBeGreaterThanOrEqual(0);expect(d.right).toBeLessThanOrEqual(844);
     expect(d.top).toBeGreaterThanOrEqual(0);expect(d.bottom).toBeLessThanOrEqual(390);
@@ -360,9 +360,8 @@ test('.25 landscape long Target/Score shrink to fit their lane, same size and ba
     const [target,score]=await measure();
     return target.scrollWidth<=target.clientWidth&&score.scrollWidth<=score.clientWidth;
   }).toBe(true);
-  // .28 fixed table: the Target lane is the table space left of the
-  // board (~106px clockwise at 844x390). Lengthen both values to prove
-  // the shared shrink still engages inside the narrower lane.
+  // .30 lane-balanced table: the Target lane is 124px at 844x390.
+  // Lengthen both values to prove the shared shrink still engages.
   await page.evaluate(()=>{
     document.getElementById('target').textContent='1.49e288888';
     document.getElementById('score').textContent='1.43SpSpSp';
@@ -373,7 +372,7 @@ test('.25 landscape long Target/Score shrink to fit their lane, same size and ba
     return t.scrollWidth<=t.clientWidth&&sc.scrollWidth<=sc.clientWidth;
   }).toBe(true);
   const [target,score]=await measure();
-  expect(target.clientWidth).toBeGreaterThan(96);expect(target.clientWidth).toBeLessThan(118);
+  expect(target.clientWidth).toBeGreaterThan(116);expect(target.clientWidth).toBeLessThan(132);
   expect(target.font).toBe(score.font);
   expect(target.font).toBeLessThan(34);
   expect(Math.abs(target.bottom-score.bottom)).toBeLessThanOrEqual(1);
@@ -607,7 +606,7 @@ test('.26 table board: machine keeps its space orientation, placement by finger 
   };
   const geometry=()=>page.evaluate(()=>{
     const box=sel=>{const r=document.querySelector(sel).getBoundingClientRect();return{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
-    const piece=document.querySelector('#board .piece');
+    const piece=document.querySelector('#board .piece')||document.querySelector('#hand .domino');
     return{rotation:document.documentElement.dataset.boardRotation,
       transform:getComputedStyle(document.getElementById('board')).transform,
       board:box('#board'),piece:piece?box('#board .piece'):null,
@@ -651,7 +650,7 @@ test('.26 table board: machine keeps its space orientation, placement by finger 
   await placeByFinger('landscape placement after second rotation');
 });
 
-test('.28 fixed table: same physical board place and size across two turns, no cover, no blink',async({page})=>{
+test('.30 table: identical board size across two turns, lane-balanced centre, no cover, no blink',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto('http://127.0.0.1:4173/?qa=classic14&ci=1');
   await expect(page.locator('#board .piece').first()).toBeVisible();
@@ -692,11 +691,11 @@ test('.28 fixed table: same physical board place and size across two turns, no c
   for(let turn=1;turn<=2;turn++){
     await page.setViewportSize({width:844,height:390});
     // First frame after the flip: the board already compensates the
-    // browser turn — same physical rect, no cover, pip at final size.
+    // browser turn at the lane-balanced centre, no cover, pip final.
     await expect.poll(()=>page.evaluate(()=>document.documentElement.dataset.layout)).toBe('landscape');
     const immediate=await measure();
     expect(immediate.coverCount,`turn ${turn} no cover`).toBe(0);
-    expect(Math.abs(immediate.board.left-(844-portraitCy-portrait.board.height/2)),`turn ${turn} immediate left`).toBeLessThanOrEqual(1);
+    expect(Math.abs(immediate.board.left-188),`turn ${turn} immediate left (124px Target lane)`).toBeLessThanOrEqual(1);
     expect(Math.abs(immediate.board.top-(portraitCx-portrait.board.width/2)),`turn ${turn} immediate top`).toBeLessThanOrEqual(1);
     await page.waitForTimeout(1000);
     const settled=await measure();
@@ -707,11 +706,11 @@ test('.28 fixed table: same physical board place and size across two turns, no c
     expect(Math.abs(immediate.board.top-settled.board.top)).toBeLessThanOrEqual(1);
     expect(Math.abs(immediate.board.width-settled.board.width)).toBeLessThanOrEqual(1);
     expect(Math.abs(immediate.board.height-settled.board.height)).toBeLessThanOrEqual(1);
-    // Fixed table, clockwise turn: visual size swaps, centre maps to
-    // the same point on the glass, local board size is identical.
+    // Same geometry, clockwise turn: visual size swaps exactly, local
+    // board size identical, centre shifted right for the Target lane.
     expect(Math.abs(settled.board.width-portrait.board.height)).toBeLessThanOrEqual(1);
     expect(Math.abs(settled.board.height-portrait.board.width)).toBeLessThanOrEqual(1);
-    expect(Math.abs(settled.board.left+settled.board.width/2-(844-portraitCy))).toBeLessThanOrEqual(1);
+    expect(Math.abs(settled.board.left+settled.board.width/2-436)).toBeLessThanOrEqual(1);
     expect(Math.abs(settled.board.top+settled.board.height/2-portraitCx)).toBeLessThanOrEqual(1);
     expect(settled.boardLocal).toEqual(portrait.boardLocal);
     expect(Math.abs(settled.table.width-portrait.table.width)).toBeLessThanOrEqual(.01);
@@ -731,11 +730,11 @@ test('.28 fixed table: same physical board place and size across two turns, no c
     expect(settled.hand.top).toBeGreaterThanOrEqual(settled.score.bottom-1);
     expect(settled.handLabel.height).toBeGreaterThan(settled.handLabel.width);
     expect(settled.handLabel.left).toBeGreaterThanOrEqual(settled.board.right-1);
-    // Hand proportioned: 84x42 absolute, pips scale with the tile.
-    expect(settled.domino.width).toBeGreaterThanOrEqual(80);
-    expect(settled.domino.width).toBeLessThanOrEqual(88);
-    expect(settled.domino.height).toBeGreaterThanOrEqual(40);
-    expect(settled.domino.height).toBeLessThanOrEqual(44);
+    // Hand smaller (.30): 72x36 absolute, pips scale with the tile.
+    expect(settled.domino.width).toBeGreaterThanOrEqual(68);
+    expect(settled.domino.width).toBeLessThanOrEqual(76);
+    expect(settled.domino.height).toBeGreaterThanOrEqual(34);
+    expect(settled.domino.height).toBeLessThanOrEqual(38);
     expect(settled.handPip.width).toBeGreaterThanOrEqual(4.5);
     expect(Math.abs(settled.handPip.width-settled.handPip.height)).toBeLessThanOrEqual(.6);
     // The flip freezes transitions briefly, without any cover.
@@ -764,9 +763,8 @@ test('.28 fixed table: same physical board place and size across two turns, no c
     expect(back.domino.width).toBeLessThanOrEqual(32);
   }
 
-  // Counter-clockwise turn (angle 270): the same table rectangle maps
-  // to the mirror centre, HUD lanes swap their spare space, and the
-  // board still does not move on the glass.
+  // Counter-clockwise turn (angle 270): same board size, and the
+  // lane-balanced centre balances both HUD lanes in this direction.
   await page.evaluate(()=>{
     Object.defineProperty(window.screen,'orientation',
       {value:{angle:270,addEventListener(){}},configurable:true});
@@ -779,14 +777,14 @@ test('.28 fixed table: same physical board place and size across two turns, no c
   expect(ccw.coverCount).toBe(0);
   expect(Math.abs(ccw.board.width-portrait.board.height)).toBeLessThanOrEqual(1);
   expect(Math.abs(ccw.board.height-portrait.board.width)).toBeLessThanOrEqual(1);
-  expect(Math.abs(ccw.board.left+ccw.board.width/2-portraitCy)).toBeLessThanOrEqual(1);
+  expect(Math.abs(ccw.board.left+ccw.board.width/2-436)).toBeLessThanOrEqual(1);
   expect(Math.abs(ccw.board.top+ccw.board.height/2-portraitCx)).toBeLessThanOrEqual(1);
   expect(ccw.boardLocal).toEqual(portrait.boardLocal);
   expect(ccw.target.right).toBeLessThanOrEqual(ccw.board.left+1);
   expect(ccw.score.left).toBeGreaterThanOrEqual(ccw.board.right-1);
   expect(ccw.handLabel.left).toBeGreaterThanOrEqual(ccw.board.right-1);
-  expect(ccw.domino.width).toBeGreaterThanOrEqual(80);
-  expect(ccw.domino.width).toBeLessThanOrEqual(88);
+  expect(ccw.domino.width).toBeGreaterThanOrEqual(68);
+  expect(ccw.domino.width).toBeLessThanOrEqual(76);
 
   // ADAPTER keeps its '?' in landscape.
   await page.locator('#shopButton').click();
@@ -838,7 +836,7 @@ test('.29 audit fixes: MOVES subtext whole inside its button and TO DRAW legible
   await page.waitForTimeout(600);
   const cw=await measure();
   expect(cw.rotation).toBe('-90');
-  expect(Math.abs(cw.board.left-170)).toBeLessThanOrEqual(1); // narrow 106px left lane
+  expect(Math.abs(cw.board.left-188)).toBeLessThanOrEqual(1); // .30: 124px left lane
   checkHud(cw,'CW');
   // A two-digit owned count still fits the CW button whole.
   await page.evaluate(()=>{document.querySelector('#moveTool small').textContent='ADD +1 · 12'});
@@ -858,7 +856,7 @@ test('.29 audit fixes: MOVES subtext whole inside its button and TO DRAW legible
   await page.waitForTimeout(600);
   const ccw=await measure();
   expect(ccw.rotation).toBe('90');
-  expect(Math.abs(ccw.board.left-178)).toBeLessThanOrEqual(1);
+  expect(Math.abs(ccw.board.left-188)).toBeLessThanOrEqual(1); // same balanced lane, other turn
   checkHud(ccw,'CCW');
 });
 
@@ -895,4 +893,88 @@ test('.29 audit fix: ROUND COMPLETE card complete in landscape, TOTAL and TAP TO
   // The tap still advances the round.
   await page.locator('#overlayBody').click();
   await expect.poll(()=>page.evaluate(()=>window.__rewardFixture.state().round)).toBe(1);
+});
+
+test('.30: clean star, Endless pause blur, buttons clear of board, menu aligned',async({page})=>{
+  // Menu first (landscape): MONOID spans selector + actions, buttons
+  // share the selector's top and bottom edges.
+  await page.setViewportSize({width:956,height:440});
+  await page.goto('http://127.0.0.1:4173/');
+  await page.locator('#titleCard').click();
+  await expect(page.locator('#gameSelection')).toBeVisible();
+  await page.evaluate(()=>{
+    const cont=document.getElementById('continueRun');cont.hidden=false;cont.textContent='CONTINUE RUN';
+    document.getElementById('startRun').textContent='NEW RUN';
+    const first=document.getElementById('firstRunChoice');if(first)first.hidden=true;
+    const tut=document.getElementById('tutorialHubButton');if(tut)tut.hidden=false;
+  });
+  const menu=await page.evaluate(()=>{
+    const box=id=>{const r=document.getElementById(id).getBoundingClientRect();
+      return{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
+    return{h1:box('selectionTitle'),carousel:box('modeCarouselFrame'),cont:box('continueRun'),
+      start:box('startRun'),tut:box('tutorialHubButton'),collection:box('modCollectionSelectionButton'),
+      font:parseFloat(getComputedStyle(document.getElementById('selectionTitle')).fontSize)};
+  });
+  expect(menu.font).toBeGreaterThanOrEqual(88); // mucho más grande que .29 (60px)
+  expect(menu.h1.left).toBeLessThanOrEqual(menu.carousel.left+1);
+  expect(menu.h1.right).toBeGreaterThanOrEqual(menu.cont.right-1); // abarca las dos áreas
+  expect(Math.abs(menu.cont.top-menu.carousel.top)).toBeLessThanOrEqual(1);
+  expect(Math.abs(menu.collection.bottom-menu.carousel.bottom)).toBeLessThanOrEqual(1);
+  expect(menu.start.top).toBeGreaterThan(menu.cont.bottom);
+  expect(menu.tut.top).toBeGreaterThan(menu.start.bottom);
+  expect(menu.collection.top).toBeGreaterThan(menu.tut.bottom);
+
+  // Game: left buttons whole and clear of the board, hand smaller.
+  await page.locator('#startRun').click();
+  await expect(page.locator('.app')).toBeVisible();
+  const coach=page.locator('.boardCoachActions button').first();
+  if(await coach.isVisible().catch(()=>false))await coach.click();
+  const game=await page.evaluate(()=>{
+    const box=sel=>{const r=document.querySelector(sel).getBoundingClientRect();
+      return{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
+    const hit=sel=>{const e=document.querySelector(sel),r=e.getBoundingClientRect();
+      const found=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+      return found===e||e.contains(found)};
+    // Clean star probe on a board piece, Full preview on.
+    document.body.classList.add('collectorStars');
+    const piece=document.querySelector('#board .piece')||document.querySelector('#hand .domino');
+    const star=document.createElement('i');star.className='upgradeDot u3';star.textContent='★';
+    piece.appendChild(star);
+    const starStyle=getComputedStyle(star);
+    return{board:box('#board'),move:box('#moveTool'),reroll:box('#reroll'),
+      undo:box('#undoTool'),shop:box('#shopButton'),target:box('#targetDetail'),
+      score:box('#scoreDetail'),domino:box('#hand .domino'),
+      hits:{move:hit('#moveTool'),reroll:hit('#reroll'),shop:hit('#shopButton')},
+      star:{bg:starStyle.backgroundColor,shadow:starStyle.textShadow,color:starStyle.color}};
+  });
+  for(const btn of [game.move,game.reroll,game.undo,game.shop]){
+    expect(btn.right).toBeLessThanOrEqual(game.board.left+1); // nunca pisados
+    expect(btn.width).toBeGreaterThanOrEqual(54);
+  }
+  expect(game.hits).toEqual({move:true,reroll:true,shop:true});
+  expect(game.target.right).toBeLessThanOrEqual(game.board.left+1);
+  expect(game.score.left).toBeGreaterThanOrEqual(game.board.right-1);
+  expect(game.domino.width).toBeGreaterThanOrEqual(68);
+  expect(game.domino.width).toBeLessThanOrEqual(76);
+  expect(game.star.bg).toBe('rgba(0, 0, 0, 0)'); // estrella limpia, sin fondo claro
+  expect(game.star.shadow).not.toBe('none'); // legible sobre la ficha
+
+  // Endless pause: backdrop blurs the game so Danger Zone / DEV read.
+  await page.evaluate(()=>document.body.classList.add('endlessPalette'));
+  await page.locator('#menuButton').click();
+  await expect(page.locator('#gameMenu')).toBeVisible();
+  const pause=await page.evaluate(()=>{
+    const menu=document.getElementById('gameMenu');
+    const backdrop=getComputedStyle(menu,'::backdrop');
+    const box=sel=>{const r=document.querySelector(sel).getBoundingClientRect();
+      return{top:r.top,bottom:r.bottom,left:r.left,right:r.right}};
+    return{filter:backdrop.backdropFilter||backdrop.webkitBackdropFilter||'',
+      bg:backdrop.backgroundColor,danger:box('.pauseDanger'),dev:box('.pauseDev'),
+      innerHeight,innerWidth};
+  });
+  expect(pause.filter).toContain('blur(16px)');
+  expect(pause.danger.bottom).toBeLessThanOrEqual(pause.innerHeight);
+  expect(pause.dev.bottom).toBeLessThanOrEqual(pause.innerHeight);
+  await expect(page.locator('.pauseDanger')).toContainText('DANGER ZONE');
+  await expect(page.locator('.pauseDev')).toContainText('DEV');
 });

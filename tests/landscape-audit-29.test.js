@@ -1,7 +1,7 @@
 const assert=require('assert'),fs=require('fs'),path=require('path');
 const root=path.join(__dirname,'..');
 const landscape=fs.readFileSync(path.join(root,'ui-landscape.css'),'utf8');
-const section=landscape.slice(landscape.indexOf('.29 audit fixes'));
+const section=landscape.slice(landscape.indexOf('.29 audit fixes'),landscape.indexOf('.30 stars, pause, lanes, menu'));
 assert(section.length>0,'.29 audit-fix section exists');
 
 // (1) MOVES subtext: taller consumable buttons, subtext on one line
