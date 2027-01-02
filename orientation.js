@@ -2,17 +2,16 @@
    the layout. Presentation only; never touches game state. The matching
    inline script in index.html sets the first frame before CSS paints.
 
-   Fixed table (.28): the board lives in table coordinates that do not
+   Fixed table (.28, lane-balanced centre .30): the board size does not
    depend on which way the phone is turned. Its size comes from the short
-   and long viewport sides (plus the portrait HUD reserve), its centre
-   sits on the short axis and just under the portrait HUD on the long
-   axis. Turning the phone only changes which screen axis is which: the
-   board counter-rotates around the same physical centre, at the same
-   physical size and place on the glass, in the same frame as the layout
-   flip. There is no rotation cover and no blink to hide: Safari's
-   rotation snapshot and the live board already agree, and only the HUD
-   rearranges around the table. Transitions freeze briefly across the
-   flip so nothing interpolates between the two HUD arrangements.
+   and long viewport sides (plus the portrait HUD reserve); in portrait
+   its centre sits on the short axis just under the portrait HUD, and in
+   landscape it shifts right to balance the Target and Score lanes
+   (see computeTable). Turning the phone counter-rotates the board at
+   the same physical size, in the same frame as the layout flip. There
+   is no rotation cover and no blink to hide. Transitions freeze briefly
+   across the flip so nothing interpolates between the two HUD
+   arrangements.
 
    Touch-shell sync (.24): iOS Safari can leave the visual viewport offset
    or sized for the previous orientation after a rotation while the layout
@@ -76,10 +75,10 @@
     const style=getComputedStyle(safeProbe);
     const env={top:parseFloat(style.paddingTop)||0,right:parseFloat(style.paddingRight)||0,
       bottom:parseFloat(style.paddingBottom)||0,left:parseFloat(style.paddingLeft)||0};
-    if(physical()==='portrait')return{top:env.top,bottom:env.bottom};
+    if(physical()==='portrait')return{top:env.top,bottom:env.bottom,left:env.left,right:env.right};
     return window.screen?.orientation?.angle===270
-      ?{top:env.left,bottom:env.right}
-      :{top:env.right,bottom:env.left};
+      ?{top:env.left,bottom:env.right,left:env.left,right:env.right}
+      :{top:env.right,bottom:env.left,left:env.left,right:env.right};
   }
   function tableRotation(next){
     /* Rotating the phone clockwise (angle 90) counter-rotates the board
@@ -93,8 +92,19 @@
      the board, hand/actions below it (compressed on short phones, the
      same breakpoints the portrait CSS uses). The board is as wide as
      the short side allows and as tall as the long side leaves between
-     those HUD bands; in landscape the HUD lanes take whatever table
-     space remains on each side (ui-landscape.css). */
+     those HUD bands. Its size is one geometry for both orientations:
+     width/height derive only from the short/long sides and the
+     portrait HUD reserve, never from which way the phone is turned,
+     so rotating never recalculates the board or its cells.
+     In landscape (.30) the board shifts right of the old fixed-table
+     centre so the Target lane (wordmark + Target/meta/actions) keeps
+     a usable 124px even when the notch eats the left safe area --
+     the .29 centre left that lane ~40px on device and the board
+     covered 7 MOVES/REROLL/TILE SHOP. The shift is lane-balanced:
+     the centre is placed for a 124px left lane, capped so the
+     Score/HAND lane keeps 100px; turning the other way mirrors the
+     safe areas and the same formula balances both lanes. Size and
+     vertical centre are untouched; only the landscape centre moves. */
   function computeTable(next,rotation){
     const short=Math.min(window.innerWidth,window.innerHeight);
     const long=Math.max(window.innerWidth,window.innerHeight);
@@ -104,7 +114,8 @@
     const width=Math.max(0,Math.min(short-18,(long-reserve)*.75));
     const height=width*4/3;
     const centerU=short/2,centerV=hudTop+height/2;
-    const cx=next!=='landscape'?centerU:(rotation===90?centerV:long-centerV);
+    const laneCx=Math.min(safe.left+188+height/2,long-safe.right-146-height/2);
+    const cx=next!=='landscape'?centerU:laneCx;
     const cy=next!=='landscape'?centerV:centerU;
     const visualWidth=next==='landscape'?height:width;
     const visualHeight=next==='landscape'?width:height;

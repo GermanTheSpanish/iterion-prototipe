@@ -808,13 +808,11 @@ html[data-layout="landscape"]{
   --monoid-board-top:calc(var(--monoid-board-cy) - var(--monoid-table-w)/2);
   --monoid-board-bottom:calc(var(--monoid-board-cy) + var(--monoid-table-w)/2);
 }
-html[data-layout="landscape"][data-board-rotation="-90"]{
-  --monoid-board-cx:calc(100dvw - var(--monoid-table-hud-top) - var(--monoid-table-h)/2);
-  --monoid-board-left:calc(var(--monoid-board-cx) - var(--monoid-table-h)/2);
-  --monoid-board-right:calc(var(--monoid-board-cx) + var(--monoid-table-h)/2);
-}
-html[data-layout="landscape"][data-board-rotation="90"]{
-  --monoid-board-cx:calc(var(--monoid-table-hud-top) + var(--monoid-table-h)/2);
+/* .30 lane-balanced centre, no-JS first frame: same formula as
+   orientation.js (124px Target lane, capped for a 100px Score lane).
+   Board size vars above are unchanged: one geometry, both turns. */
+html[data-layout="landscape"]{
+  --monoid-board-cx:min(calc(env(safe-area-inset-left) + 188px + var(--monoid-table-h)/2),calc(100dvw - env(safe-area-inset-right) - 146px - var(--monoid-table-h)/2));
   --monoid-board-left:calc(var(--monoid-board-cx) - var(--monoid-table-h)/2);
   --monoid-board-right:calc(var(--monoid-board-cx) + var(--monoid-table-h)/2);
 }
@@ -997,4 +995,86 @@ html[data-layout="landscape"] .roundAdvanceModal .roundAdvanceHint:not([data-our
 html[data-layout="landscape"] .roundAdvanceModal .modalActions{margin-top:6px!important}
 html[data-layout="landscape"] .roundAdvanceModal .modalActions button{
   min-height:38px!important;padding:8px 11px!important;
+}
+
+/* ================= .30 stars, pause, lanes, menu =================
+   Presentation only. Board size is the .28 table geometry in both
+   orientations; the landscape centre shifts right (orientation.js)
+   so the Target lane keeps 124px and 7 MOVES/REROLL/TILE SHOP are
+   never under the board, while the Score/HAND lane keeps 100px. */
+
+/* Right hand smaller than the machine it feeds: 72x36 (was 84x42),
+   explicit width so Safari cannot collapse it; six tiles step down. */
+html[data-layout="landscape"] body:not(.tutorialCoachTop) .app .hand .domino{width:72px!important}
+html[data-layout="landscape"] body:not(.tutorialCoachTop) .app .hand.handOverflow[data-hand-count="6"] .domino{width:62px!important}
+html[data-layout="landscape"] body:not(.tutorialCoachTop) .app .hand .swildPip{font-size:15px!important}
+/* Consumables whole inside the restored lane: labels never spill
+   sideways into the board. */
+html[data-layout="landscape"] body:not(.tutorialCoachTop) .app .railActions .btn{
+  min-width:0!important;overflow:hidden!important;white-space:normal!important;
+  font-size:10px!important;letter-spacing:-.01em!important;
+}
+
+/* ---------- Main menu: MONOID across both areas ----------
+   Kicker and a much larger MONOID span the selector + actions width;
+   below, the mode selector (left) and the action buttons (right)
+   share the same top and bottom edges. COLLECTION keeps the foot
+   row so its bottom aligns with the selector even with no CONTINUE. */
+html[data-layout="landscape"] .entryFlow .gameSelection[hidden]{display:none!important}
+html[data-layout="landscape"] .entryFlow .gameSelection{
+  width:min(100%,1040px)!important;height:min(var(--monoid-vv-height,100dvh),100dvh)!important;
+  max-height:100dvh!important;margin:auto!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) min(320px,34vw)!important;
+  grid-template-rows:auto auto 48px 48px 48px 34px!important;
+  column-gap:36px!important;row-gap:8px!important;
+  align-content:center!important;justify-items:stretch!important;
+  padding:10px calc(16px + env(safe-area-inset-right)) 10px calc(16px + env(safe-area-inset-left))!important;
+}
+html[data-layout="landscape"] .gameSelection .entryKicker{
+  grid-column:1/-1!important;grid-row:1!important;width:auto!important;margin:0!important;text-align:center!important;
+}
+html[data-layout="landscape"] .gameSelection h1{
+  grid-column:1/-1!important;grid-row:2!important;width:auto!important;
+  font-size:clamp(52px,22dvh,118px)!important;line-height:1.02!important;
+  letter-spacing:.2em!important;text-indent:.2em;text-align:center!important;
+}
+html[data-layout="landscape"] .gameSelection #modeCarouselFrame,
+html[data-layout="landscape"] .gameSelection #modeClassic{
+  grid-column:1!important;grid-row:3/7!important;
+  width:min(500px,100%)!important;min-width:0!important;height:100%!important;
+  justify-self:center!important;align-self:stretch!important;align-content:center!important;
+}
+html[data-layout="landscape"] .gameSelection>#continueRun{grid-column:2!important;grid-row:3!important}
+html[data-layout="landscape"] .gameSelection>#startRun{grid-column:2!important;grid-row:4!important}
+html[data-layout="landscape"] .gameSelection:has(>#continueRun[hidden])>#startRun{grid-row:3!important}
+html[data-layout="landscape"] .gameSelection>#firstRunChoice,
+html[data-layout="landscape"] .gameSelection>#tutorialHubButton{grid-column:2!important;grid-row:5!important}
+html[data-layout="landscape"] .gameSelection:has(>#continueRun[hidden])>#firstRunChoice,
+html[data-layout="landscape"] .gameSelection:has(>#continueRun[hidden])>#tutorialHubButton{grid-row:4!important}
+html[data-layout="landscape"] .gameSelection>#modCollectionSelectionButton{
+  grid-column:2!important;grid-row:6!important;align-self:stretch!important;
+}
+html[data-layout="landscape"] .gameSelection>#continueRun,
+html[data-layout="landscape"] .gameSelection>#startRun,
+html[data-layout="landscape"] .gameSelection>#firstRunChoice,
+html[data-layout="landscape"] .gameSelection>#tutorialHubButton,
+html[data-layout="landscape"] .gameSelection>#modCollectionSelectionButton{
+  width:100%!important;min-width:0!important;align-self:stretch!important;
+}
+html[data-layout="landscape"] .gameSelection .entryPrimary,
+html[data-layout="landscape"] .gameSelection .entrySecondary{
+  width:100%!important;height:100%!important;min-height:0!important;
+}
+html[data-layout="landscape"] .gameSelection>#firstRunChoice button{width:100%!important;height:100%!important}
+html[data-layout="landscape"] .gameSelection>#modCollectionSelectionButton{min-height:0!important}
+@media(max-width:640px){
+  html[data-layout="landscape"] .entryFlow .gameSelection{
+    grid-template-columns:minmax(0,1fr) min(180px,38vw)!important;column-gap:14px!important;padding:10px!important;
+  }
+  html[data-layout="landscape"] .gameSelection h1{font-size:clamp(34px,13vw,58px)!important}
+  html[data-layout="landscape"] .gameSelection #modeCarouselFrame,
+  html[data-layout="landscape"] .gameSelection #modeClassic{width:100%!important}
+  html[data-layout="landscape"] .gameSelection .entryPrimary,
+  html[data-layout="landscape"] .gameSelection .entrySecondary{font-size:11px!important}
 }

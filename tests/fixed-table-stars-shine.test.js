@@ -13,7 +13,7 @@ assert.match(orientation,/Math\.min\(window\.innerWidth,window\.innerHeight\)/,'
 assert.match(orientation,/Math\.max\(window\.innerWidth,window\.innerHeight\)/,'table size derives from the long side');
 assert.match(orientation,/--monoid-table-w/,'table width is published for CSS');
 assert.match(orientation,/--monoid-board-cx/,'board centre is published for CSS');
-assert.match(orientation,/rotation===90\?centerV:long-centerV/,'both turn directions map the same table centre');
+assert.match(orientation,/laneCx=Math\.min\(safe\.left\+188\+height\/2,long-safe\.right-146-height\/2\)/,'.30 centre balances Target/Score lanes in both turns');
 assert.match(landscape,/position:fixed!important;z-index:5/,'board is fixed in table coordinates');
 assert.match(landscape,/grid-template-columns:40px calc\(var\(--monoid-board-left\)/,'landscape HUD lanes size from the board edges');
 assert.match(theme,/html\[data-rotating="1"\]/,'transition freeze across the flip remains, without a cover');

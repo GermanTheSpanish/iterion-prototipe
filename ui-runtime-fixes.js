@@ -210,7 +210,7 @@
   function installPhaseA(){
     if(root.__monoidPhaseAInstalled)return;
     root.__monoidPhaseAInstalled=true;
-    const BUILD_ID='20261225.29';
+    const BUILD_ID='20261225.30';
     const COMPACT_THRESHOLD=50000;
     const UNITS=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];
     const $=id=>doc.getElementById(id);
@@ -357,7 +357,7 @@
       body.endlessPalette.infinitePalette,body.endlessPalette.ouroborosPalette{--bg:#350b09!important;--paper:#43100d!important;--paper2:#551713!important;--ink:#f7eee8!important;--muted:#c8aaa3!important;--line:#6f2a24!important}
       body.endlessPalette.infinitePalette[data-stage-round="2"],body.endlessPalette.ouroborosPalette[data-stage-round="2"]{--bg:#2c0807!important;--paper:#3b0d0b!important;--paper2:#4a120f!important}
       body.endlessPalette.infinitePalette[data-stage-round="3"],body.endlessPalette.ouroborosPalette[data-stage-round="3"]{--bg:#230605!important;--paper:#320a08!important;--paper2:#40100d!important}
-      body.endlessPalette .overlay,body.endlessPalette .gameMenu::backdrop{background:rgba(24,24,22,.78)!important}
+      body.endlessPalette .overlay,body.endlessPalette .gameMenu::backdrop{background:rgba(24,24,22,.84)!important;backdrop-filter:blur(16px) saturate(1.05)!important;-webkit-backdrop-filter:blur(16px) saturate(1.05)!important}
       body.endlessPalette.infinitePalette .overlay,body.endlessPalette.infinitePalette .gameMenu::backdrop,body.endlessPalette.ouroborosPalette .overlay,body.endlessPalette.ouroborosPalette .gameMenu::backdrop{background:rgba(35,6,5,.92)!important}
       body.endlessPalette.monoidCommerceActive .commerceModal{
         background:var(--paper)!important;color:var(--ink)!important;border-color:var(--line)!important
